@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, CheckCircle2, Send } from 'lucide-react';
+import { Bell, CheckCircle2, Headphones, Send } from 'lucide-react';
 import { useAuth } from '../../../app/context/AuthContext';
 import { useTranslation } from '../../../app/context/LanguageContext';
 import { superAdminApi } from '../../../src/api/superAdminApi';
+import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/Toast';
 import Select from '../../../src/components/ui/Select';
 import type { BroadcastHistoryItem, SupportTicketItem } from '../../../src/types/superAdmin';
@@ -46,16 +47,16 @@ const SupportPage = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-foreground">
-          {isAr ? 'الدعم الفني، الرقابة، والإعلانات' : 'Support, Moderation & Broadcasts'}
-        </h1>
-        <p className="text-xs text-muted-foreground">
-          {isAr
+      <PageHeader
+        title={isAr ? 'الدعم الفني، الرقابة، والإعلانات' : 'Support, Moderation & Broadcasts'}
+        subtitle={
+          isAr
             ? 'تذاكر الدعم، بلاغات المحتوى المخالف، وإرسال إشعارات FCM المستهدفة'
-            : 'Help tickets, content moderation reports, and targeted FCM push broadcasts'}
-        </p>
-      </div>
+            : 'Help tickets, content moderation reports, and targeted FCM push broadcasts'
+        }
+        icon={Headphones}
+        iconVariant="cyan"
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Support & Moderation Queue */}

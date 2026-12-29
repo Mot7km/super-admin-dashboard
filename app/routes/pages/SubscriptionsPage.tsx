@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Save } from 'lucide-react';
+import { Save, Tags } from 'lucide-react';
 import { useAuth } from '../../../app/context/AuthContext';
 import { useTranslation } from '../../../app/context/LanguageContext';
 import { superAdminApi } from '../../../src/api/superAdminApi';
+import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/Toast';
 import type {
   PaymentGatewayConfig,
@@ -48,16 +49,16 @@ const SubscriptionsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-foreground">
-          {isAr ? 'الباقات، العروض، وإعدادات InstaPay' : 'Plans, Promo Codes & InstaPay Config'}
-        </h1>
-        <p className="text-xs text-muted-foreground">
-          {isAr
+      <PageHeader
+        title={isAr ? 'الباقات، العروض، وإعدادات InstaPay' : 'Plans, Promo Codes & InstaPay Config'}
+        subtitle={
+          isAr
             ? 'تعديل حدود Option A وأكواد الخصم ورقم التحويل ديناميكياً بدون إعادة نشر'
-            : 'Configure Option A plan limits, promo codes, and manual InstaPay number'}
-        </p>
-      </div>
+            : 'Configure Option A plan limits, promo codes, and manual InstaPay number'
+        }
+        icon={Tags}
+        iconVariant="purple"
+      />
 
       {/* 3 Plans */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

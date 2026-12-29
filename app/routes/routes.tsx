@@ -1,45 +1,35 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import AppLayout from '../../src/components/layout/AppLayout';
 import ProtectedRoute from '../../src/components/common/ProtectedRoute';
-
-import LoginPage from './pages/LoginPage';
-import HomePage from './pages/HomePage';
-import PaymentsPage from './pages/PaymentsPage';
-import BusinessesPage from './pages/BusinessesPage';
-import SubscriptionsPage from './pages/SubscriptionsPage';
-import AiImportsPage from './pages/AiImportsPage';
-import GrowthPage from './pages/GrowthPage';
-import SupportPage from './pages/SupportPage';
-import SecurityPage from './pages/SecurityPage';
-import NotFoundPage from './pages/NotFoundPage';
+import { lazyPage } from '../../src/components/common/lazyPage';
 
 export const router = createBrowserRouter([
   {
     path: '/login',
-    element: <LoginPage />,
+    element: lazyPage(() => import('./pages/LoginPage')),
   },
   {
     path: '/',
     element: <ProtectedRoute />,
-    errorElement: <NotFoundPage />,
+    errorElement: lazyPage(() => import('./pages/NotFoundPage')),
     children: [
       {
         element: <AppLayout />,
         children: [
           // P0: Core Command Center
-          { index: true, element: <HomePage /> },
-          { path: 'payments', element: <PaymentsPage /> },
-          { path: 'tenants', element: <BusinessesPage /> },
-          { path: 'tenants/:id', element: <BusinessesPage /> },
-          { path: 'plans', element: <SubscriptionsPage /> },
+          { index: true, element: lazyPage(() => import('./pages/HomePage')) },
+          { path: 'payments', element: lazyPage(() => import('./pages/PaymentsPage')) },
+          { path: 'tenants', element: lazyPage(() => import('./pages/BusinessesPage')) },
+          { path: 'tenants/:id', element: lazyPage(() => import('./pages/BusinessesPage')) },
+          { path: 'plans', element: lazyPage(() => import('./pages/SubscriptionsPage')) },
 
           // P1: Operations & Growth
-          { path: 'ai-imports', element: <AiImportsPage /> },
-          { path: 'growth', element: <GrowthPage /> },
-          { path: 'support', element: <SupportPage /> },
+          { path: 'ai-imports', element: lazyPage(() => import('./pages/AiImportsPage')) },
+          { path: 'growth', element: lazyPage(() => import('./pages/GrowthPage')) },
+          { path: 'support', element: lazyPage(() => import('./pages/SupportPage')) },
 
           // P2: Governance & Team
-          { path: 'security', element: <SecurityPage /> },
+          { path: 'security', element: lazyPage(() => import('./pages/SecurityPage')) },
 
           // Clean redirects for legacy bookmarks
           { path: 'overview', element: <Navigate to="/" replace /> },
@@ -53,6 +43,6 @@ export const router = createBrowserRouter([
   },
   {
     path: '*',
-    element: <NotFoundPage />,
+    element: lazyPage(() => import('./pages/NotFoundPage')),
   },
 ]);

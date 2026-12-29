@@ -12,11 +12,13 @@ import {
   Plus,
   Search,
   Sparkles,
+  Store,
   Upload,
 } from 'lucide-react';
 import { useAuth } from '../../../app/context/AuthContext';
 import { useTranslation } from '../../../app/context/LanguageContext';
 import { superAdminApi } from '../../../src/api/superAdminApi';
+import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/Toast';
 import Select from '../../../src/components/ui/Select';
 import Tabs from '../../../src/components/ui/Tabs';
@@ -498,16 +500,17 @@ const BusinessesPage = () => {
   // ─── TENANTS DIRECTORY (/tenants) ─────────────────────────────────────────
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-foreground">
-          {isAr ? 'دليل المطاعم والمشتركين (360°)' : 'Tenants 360° Directory'}
-        </h1>
-        <p className="text-xs text-muted-foreground">
-          {isAr
+      <PageHeader
+        title={isAr ? 'دليل المطاعم والمشتركين (360°)' : 'Tenants 360° Directory'}
+        subtitle={
+          isAr
             ? 'بحث فوري وفلاتر جاهزة لمتابعة التجارب والترقيات'
-            : 'Instant search and actionable lifecycle filters'}
-        </p>
-      </div>
+            : 'Instant search and actionable lifecycle filters'
+        }
+        icon={Store}
+        iconVariant="primary"
+        badges={[{ text: `${tenants.length} ${isAr ? 'مطعم' : 'tenants'}`, variant: 'primary' }]}
+      />
 
       {/* Smart 1-Click Filter Pills */}
       <div className="flex flex-wrap gap-2">

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Activity, ShieldCheck, Users } from 'lucide-react';
+import { Activity, Database, HardDrive, ShieldCheck, Users } from 'lucide-react';
 import { useAuth } from '../../../app/context/AuthContext';
 import { useTranslation } from '../../../app/context/LanguageContext';
 import { superAdminApi } from '../../../src/api/superAdminApi';
+import { PageHeader } from '../../../src/components/common/header';
+import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
 import { useToast } from '../../../src/components/common/Toast';
 import Select from '../../../src/components/ui/Select';
 import type {
@@ -53,47 +55,50 @@ const SecurityPage = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-foreground">
-          {isAr ? 'سجل التدقيق، فريق المشرفين، وصحة النظام' : 'Audit Logs, Admin Team & System Health'}
-        </h1>
-        <p className="text-xs text-muted-foreground">
-          {isAr
+      <PageHeader
+        title={isAr ? 'سجل التدقيق، فريق المشرفين، وصحة النظام' : 'Audit Logs, Admin Team & System Health'}
+        subtitle={
+          isAr
             ? 'سجل AdminAuditLogs غير قابل للتعديل + إدارة صلاحيات الفريق + مراقبة API وSupabase'
-            : 'Immutable AdminAuditLogs, RBAC team management, and infrastructure health'}
-        </p>
-      </div>
+            : 'Immutable AdminAuditLogs, RBAC team management, and infrastructure health'
+        }
+        icon={ShieldCheck}
+        iconVariant="primary"
+      />
 
-      {/* System Health Strip */}
       {health && (
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <div className="rounded-2xl border border-border bg-surface p-4">
-            <span className="text-xs text-muted-foreground flex items-center gap-1.5">
-              <Activity className="h-3.5 w-3.5 text-emerald-500" />
-              API Status
-            </span>
-            <p className="text-lg font-black mt-1">
-              {health.apiStatus.toUpperCase()} ({health.apiLatencyMs}ms)
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border bg-surface p-4">
-            <span className="text-xs text-muted-foreground">Hangfire Jobs</span>
-            <p className="text-lg font-black mt-1 tabular-nums">
-              {health.hangfireQueuePending} pending · {health.hangfireFailedJobs} failed
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border bg-surface p-4">
-            <span className="text-xs text-muted-foreground">Supabase Storage</span>
-            <p className="text-lg font-black mt-1 tabular-nums">
-              {health.supabaseStorageUsedMb} / {health.supabaseStorageQuotaMb} MB
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border bg-surface p-4">
-            <span className="text-xs text-muted-foreground">Temp menu-imports</span>
-            <p className="text-lg font-black mt-1 tabular-nums">
-              {health.menuImportsTempFilesCount} files
-            </p>
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <TelemetryKpiCard
+            title="API Status"
+            value={health.apiStatus.toUpperCase()}
+            subValue={`${health.apiLatencyMs}ms latency`}
+            icon={Activity}
+            variant="success"
+            badge={{ text: 'LIVE', isLive: true }}
+          />
+          <TelemetryKpiCard
+            title="Hangfire Jobs"
+            value={`${health.hangfireQueuePending} pending`}
+            subValue={`${health.hangfireFailedJobs} failed`}
+            icon={Database}
+            variant={health.hangfireFailedJobs > 0 ? 'warning' : 'info'}
+          />
+          <TelemetryKpiCard
+            title="Supabase Storage"
+            value={`${health.supabaseStorageUsedMb} MB`}
+            subValue={`of ${health.supabaseStorageQuotaMb} MB`}
+            icon={HardDrive}
+            variant="primary"
+            progress={{
+              value: Math.round((health.supabaseStorageUsedMb / health.supabaseStorageQuotaMb) * 100),
+            }}
+          />
+          <TelemetryKpiCard
+            title="Temp menu-imports"
+            value={`${health.menuImportsTempFilesCount} files`}
+            icon={HardDrive}
+            variant="cyan"
+          />
         </div>
       )}
 

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   Clock,
+  CreditCard,
   ExternalLink,
   MessageCircle,
   RotateCw,
@@ -14,6 +15,7 @@ import {
 import { useAuth } from '../../../app/context/AuthContext';
 import { useTranslation } from '../../../app/context/LanguageContext';
 import { superAdminApi } from '../../../src/api/superAdminApi';
+import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/Toast';
 import Select from '../../../src/components/ui/Select';
 import SegmentedControl from '../../../src/components/ui/SegmentedControl';
@@ -145,18 +147,23 @@ const PaymentsPage = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-foreground">
-            {isAr ? 'مراجعة تحويلات InstaPay (01278988474)' : 'InstaPay Verification Queue (01278988474)'}
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            {isAr
-              ? 'مراجعة الإيصالات وتفعيل الاشتراكات خلال أقل من 20 ثانية'
-              : 'Split-pane receipt review & instant subscription activation'}
-          </p>
-        </div>
-
+      <PageHeader
+        title={isAr ? 'مراجعة تحويلات InstaPay (01278988474)' : 'InstaPay Verification Queue (01278988474)'}
+        subtitle={
+          isAr
+            ? 'مراجعة الإيصالات وتفعيل الاشتراكات خلال أقل من 20 ثانية'
+            : 'Split-pane receipt review & instant subscription activation'
+        }
+        icon={CreditCard}
+        iconVariant="emerald"
+        badges={[
+          {
+            text: `${requests.filter((r) => r.status === 'pending_verification').length} ${isAr ? 'معلّق' : 'pending'}`,
+            variant: 'warning',
+            isLive: true,
+          },
+        ]}
+      >
         <SegmentedControl
           selectedValue={statusFilter}
           onChange={(val) => setStatusFilter(val)}
@@ -167,7 +174,7 @@ const PaymentsPage = () => {
             { value: 'all', label: isAr ? 'الكل' : 'All' },
           ]}
         />
-      </div>
+      </PageHeader>
 
       {/* Split-Pane Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">

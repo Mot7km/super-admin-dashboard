@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Gift, TrendingUp } from 'lucide-react';
+import { Gift, MessageCircle, TrendingUp } from 'lucide-react';
 import { useAuth } from '../../../app/context/AuthContext';
 import { useTranslation } from '../../../app/context/LanguageContext';
 import { superAdminApi } from '../../../src/api/superAdminApi';
+import { PageHeader } from '../../../src/components/common/header';
+import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
 import { useToast } from '../../../src/components/common/Toast';
 import type { GrowthFunnelData, ReferralLeaderItem } from '../../../src/types/superAdmin';
 
@@ -52,35 +54,30 @@ const GrowthPage = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-foreground">
-          {isAr ? 'النمو الفيروسي والإحالات (Powered by Mot7km)' : 'Growth Funnel & Viral Referrals'}
-        </h1>
-        <p className="text-xs text-muted-foreground">
-          {isAr
+      <PageHeader
+        title={isAr ? 'النمو الفيروسي والإحالات (Powered by Mot7km)' : 'Growth Funnel & Viral Referrals'}
+        subtitle={
+          isAr
             ? 'قمع التفعيل، معامل K-factor، ومكافآت المطاعم الجالبة للعملاء'
-            : 'Activation funnel, K-factor referral leaderboard, and WhatsApp commission savings'}
-        </p>
-      </div>
+            : 'Activation funnel, K-factor referral leaderboard, and WhatsApp commission savings'
+        }
+        icon={TrendingUp}
+        iconVariant="emerald"
+      />
 
-      {/* WhatsApp & Commission Saved */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-border bg-surface p-4">
-          <span className="text-xs text-muted-foreground">
-            {isAr ? 'إجمالي طلبات واتساب المرسلة' : 'Total WhatsApp Orders Sent'}
-          </span>
-          <p className="text-2xl font-black mt-1 tabular-nums">
-            {funnel.whatsappOrdersTotal.toLocaleString()}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-border bg-surface p-4">
-          <span className="text-xs text-muted-foreground">
-            {isAr ? 'العمولات الموفّرة للمطاعم' : 'Estimated Commission Saved'}
-          </span>
-          <p className="text-2xl font-black mt-1 tabular-nums text-emerald-600 dark:text-emerald-400">
-            {funnel.estimatedCommissionSavedEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
-          </p>
-        </div>
+        <TelemetryKpiCard
+          title={isAr ? 'إجمالي طلبات واتساب المرسلة' : 'Total WhatsApp Orders Sent'}
+          value={funnel.whatsappOrdersTotal.toLocaleString()}
+          icon={MessageCircle}
+          variant="primary"
+        />
+        <TelemetryKpiCard
+          title={isAr ? 'العمولات الموفّرة للمطاعم' : 'Estimated Commission Saved'}
+          value={`${funnel.estimatedCommissionSavedEgp.toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`}
+          icon={TrendingUp}
+          variant="success"
+        />
       </div>
 
       {/* Activation Funnel */}

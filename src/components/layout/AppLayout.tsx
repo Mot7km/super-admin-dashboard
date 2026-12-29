@@ -54,6 +54,7 @@ const AppLayout = () => {
   useEffect(() => {
     let active = true;
     const loadBadges = async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       const [overview, aiJobs, tickets] = await Promise.all([
         superAdminApi.getOverview(),
         superAdminApi.getAiImports('failed'),
@@ -70,9 +71,14 @@ const AppLayout = () => {
     };
     void loadBadges();
     const timer = setInterval(loadBadges, 30_000);
+    const onVisibilityChange = () => {
+      if (!document.hidden) void loadBadges();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       active = false;
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 
@@ -159,18 +165,24 @@ const AppLayout = () => {
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-surface border-e border-border">
+    <div className="flex h-full flex-col justify-between bg-[var(--surface)] border-e border-[var(--color-border)]">
       <div className="p-3 space-y-4">
-        {/* Brand Header */}
-        <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between'} px-2 py-1.5`}>
+        {/* Mot7km Brand Header */}
+        <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between'} px-2 py-2`}>
           {!collapsed && (
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground font-black text-sm shadow-xs">
-                M
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--card)] border border-[var(--color-border)] p-1 shadow-[var(--card-shadow)]">
+                <img
+                  src="/assets/logo/Mot7km_Logo.png"
+                  alt="Mot7km"
+                  className="h-full w-full object-contain"
+                />
               </div>
               <div>
-                <p className="text-sm font-bold text-foreground leading-tight">Mot7km</p>
-                <p className="text-[11px] text-muted-foreground leading-tight">
+                <p className="text-sm font-extrabold bg-brand-gradient text-gradient leading-tight">
+                  Mot7km
+                </p>
+                <p className="text-[11px] font-medium text-[var(--text-muted)] leading-tight">
                   {isAr ? 'لوحة السوبر أدمن' : 'Super Admin'}
                 </p>
               </div>
@@ -179,7 +191,7 @@ const AppLayout = () => {
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="hidden lg:flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-surface-subtle hover:text-foreground cursor-pointer"
+            className="hidden lg:flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--elevated)] hover:text-[var(--text-primary)] cursor-pointer"
             aria-label={isAr ? 'طي القائمة' : 'Toggle sidebar'}
           >
             {collapsed ? (
@@ -187,6 +199,14 @@ const AppLayout = () => {
             ) : (
               isRtl ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />
             )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            className="lg:hidden flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--elevated)] hover:text-[var(--text-primary)] cursor-pointer"
+            aria-label={isAr ? 'إغلاق القائمة' : 'Close menu'}
+          >
+            <X className="h-4 w-4" />
           </button>
         </div>
 
@@ -202,22 +222,33 @@ const AppLayout = () => {
                 onClick={() => setMobileOpen(false)}
                 title={collapsed ? (isAr ? item.labelAr : item.labelEn) : undefined}
                 className={({ isActive }) =>
-                  `flex items-center ${
+                  `relative flex items-center ${
                     collapsed ? 'justify-center px-0' : 'justify-between px-3'
-                  } py-2.5 rounded-xl text-xs font-semibold transition-colors ${
+                  } py-2.5 rounded-xl text-xs font-semibold transition-all ${
                     isActive
-                      ? 'bg-primary/10 text-primary border border-primary/20'
-                      : 'text-muted-foreground hover:bg-surface-subtle hover:text-foreground border border-transparent'
+                      ? 'bg-gradient-to-r from-[var(--primary)]/15 via-[var(--primary)]/8 to-transparent text-[var(--primary)] font-bold border border-[var(--primary)]/25 shadow-2xs'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--elevated)]/70 hover:text-[var(--text-primary)] border border-transparent'
                   }`
                 }
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Icon className="h-4 w-4 shrink-0" />
-                  {!collapsed && (
-                    <span className="truncate">{isAr ? item.labelAr : item.labelEn}</span>
-                  )}
-                </div>
-                {!collapsed && renderBadge(item.badge, item.badgeTone)}
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <span
+                        className={`absolute inset-y-1.5 w-1 rounded-e-full bg-brand-gradient ${
+                          isRtl ? 'right-0 rounded-s-full rounded-e-none' : 'left-0'
+                        }`}
+                      />
+                    )}
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {!collapsed && (
+                        <span className="truncate">{isAr ? item.labelAr : item.labelEn}</span>
+                      )}
+                    </div>
+                    {!collapsed && renderBadge(item.badge, item.badgeTone)}
+                  </>
+                )}
               </NavLink>
             );
           })}
@@ -264,33 +295,30 @@ const AppLayout = () => {
             className="fixed inset-0 bg-black/50 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="relative z-10 w-68 max-w-[85vw] h-full">{sidebarContent}</div>
-          <button
-            type="button"
-            onClick={() => setMobileOpen(false)}
-            className="relative z-10 m-3 h-9 w-9 rounded-full bg-surface text-foreground flex items-center justify-center shadow-lg"
-            aria-label="Close menu"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="relative z-10 w-72 max-w-[85vw] h-full shadow-2xl">
+            {sidebarContent}
+          </div>
         </div>
       )}
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-surface/90 backdrop-blur-md px-4 lg:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--color-border)] bg-[var(--surface)]/90 backdrop-blur-md px-4 lg:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden h-9 w-9 rounded-lg border border-border flex items-center justify-center text-foreground hover:bg-surface-subtle cursor-pointer"
+              className="lg:hidden h-9 w-9 rounded-lg border border-[var(--color-border)] bg-[var(--card)] flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--elevated)] cursor-pointer"
               aria-label="Open menu"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <span className="text-xs font-semibold text-muted-foreground hidden sm:inline">
-              {isAr ? 'مركز قيادة Mot7km · مصر (EGP)' : 'Mot7km Command Center · Egypt (EGP)'}
-            </span>
+            <div className="hidden sm:flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-brand-gradient" />
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                {isAr ? 'مركز قيادة Mot7km · مصر (EGP)' : 'Mot7km Command Center · Egypt (EGP)'}
+              </span>
+            </div>
           </div>
 
           <div className="flex items-center gap-2">

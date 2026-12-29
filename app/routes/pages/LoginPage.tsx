@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
-  ShieldCheck,
   Lock,
   Mail,
   Globe,
@@ -73,9 +72,10 @@ const LoginPage = () => {
 
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-background px-4 py-10 text-foreground">
-      {/* Subtle ambient background */}
+      {/* Mot7km Brand Ambient Glow */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-40 left-1/2 -translate-x-1/2 h-96 w-175 rounded-full bg-primary/8 blur-3xl" />
+        <div className="absolute -top-36 -inset-e-24 h-96 w-96 rounded-full bg-[var(--accent)]/15 blur-3xl" />
+        <div className="absolute -bottom-36 -inset-s-24 h-96 w-96 rounded-full bg-[var(--primary)]/15 blur-3xl" />
       </div>
 
       {/* Top Controls */}
@@ -104,16 +104,23 @@ const LoginPage = () => {
 
       {/* Login Card */}
       <div className="relative z-10 w-full max-w-md">
-        <div className="rounded-3xl border border-border bg-surface/95 backdrop-blur-xl p-7 sm:p-8 shadow-[0_20px_50px_-15px_rgba(15,23,42,0.12)]">
+        <div className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--card)] p-7 sm:p-8 shadow-[var(--card-shadow)]">
+          {/* Mot7km Brand Top Accent Bar */}
+          <div className="absolute inset-x-0 top-0 h-1 bg-brand-gradient" />
+
           {/* Header */}
           <div className="mb-7 flex flex-col items-center text-center">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-md shadow-primary/20">
-              <ShieldCheck className="h-6 w-6" />
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--color-border)] bg-[var(--surface)] p-2 shadow-[var(--card-shadow)]">
+              <img
+                src="/assets/logo/Mot7km_Logo.png"
+                alt="Mot7km"
+                className="h-full w-full object-contain"
+              />
             </div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground">
-              {isAr ? 'لوحة السوبر أدمن — Mot7km' : 'Mot7km Super Admin'}
+            <h1 className="text-xl font-extrabold tracking-tight bg-brand-gradient text-gradient">
+              {isAr ? 'متحكّم — لوحة السوبر أدمن' : 'Mot7km — Super Admin'}
             </h1>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
               {isAr
                 ? 'مركز القيادة التشغيلي لإدارة المطاعم وتفعيل InstaPay'
                 : 'Operational command center for tenants, InstaPay & growth'}
@@ -185,7 +192,7 @@ const LoginPage = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground shadow-sm hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-60 cursor-pointer"
+              className="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand-gradient py-3 text-sm font-bold text-white shadow-md hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-60 cursor-pointer"
             >
               <span>
                 {submitting

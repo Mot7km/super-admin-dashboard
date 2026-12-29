@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Sparkles, Upload } from 'lucide-react';
+import { AlertTriangle, Coins, Plus, Sparkles, Upload } from 'lucide-react';
 import { useAuth } from '../../../app/context/AuthContext';
 import { useTranslation } from '../../../app/context/LanguageContext';
 import { superAdminApi } from '../../../src/api/superAdminApi';
+import { PageHeader } from '../../../src/components/common/header';
+import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
 import { useToast } from '../../../src/components/common/Toast';
 import type { AiImportJob, AiImportStatus } from '../../../src/types/superAdmin';
 
@@ -39,18 +41,16 @@ const AiImportsPage = () => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-foreground">
-            {isAr ? 'مراقب الذكاء الاصطناعي (AI Menu Importer)' : 'AI Menu Importer Monitor'}
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            {isAr
-              ? 'مراقبة التوكنز والتكلفة، فحص الصور الفاشلة، ورفع المنيو بالنيابة'
-              : 'Unit economics guard, failed-job inspection, and White-Glove imports'}
-          </p>
-        </div>
-
+      <PageHeader
+        title={isAr ? 'مراقب الذكاء الاصطناعي (AI Menu Importer)' : 'AI Menu Importer Monitor'}
+        subtitle={
+          isAr
+            ? 'مراقبة التوكنز والتكلفة، فحص الصور الفاشلة، ورفع المنيو بالنيابة'
+            : 'Unit economics guard, failed-job inspection, and White-Glove imports'
+        }
+        icon={Sparkles}
+        iconVariant="amber"
+      >
         {can('manage_ai') && (
           <div className="flex items-center gap-2">
             <input
@@ -58,7 +58,7 @@ const AiImportsPage = () => {
               value={whiteGloveTenantId}
               onChange={(e) => setWhiteGloveTenantId(e.target.value)}
               placeholder="TenantId (ten-105)"
-              className="w-32 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-mono"
+              className="w-32 rounded-xl border border-[var(--color-border)] bg-[var(--card)] px-3 py-2 text-xs font-mono"
             />
             <button
               type="button"
@@ -70,33 +70,34 @@ const AiImportsPage = () => {
                 );
                 await loadJobs();
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3.5 py-2 text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-gradient text-white px-3.5 py-2 text-xs font-bold shadow-sm cursor-pointer"
             >
               <Upload className="h-3.5 w-3.5" />
               <span>{isAr ? 'رفع منيو بالنيابة' : 'White-Glove Import'}</span>
             </button>
           </div>
         )}
-      </div>
+      </PageHeader>
 
-      {/* Cost & Unit Economics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-2xl border border-border bg-surface p-4">
-          <span className="text-xs text-muted-foreground">{isAr ? 'إجمالي التوكنز' : 'Total Tokens'}</span>
-          <p className="text-2xl font-black mt-1 tabular-nums">{totalTokens.toLocaleString()}</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-surface p-4">
-          <span className="text-xs text-muted-foreground">{isAr ? 'التكلفة التقديرية' : 'Estimated Cost'}</span>
-          <p className="text-2xl font-black mt-1 tabular-nums text-emerald-600 dark:text-emerald-400">
-            {totalCostEgp.toFixed(2)} {isAr ? 'ج.م' : 'EGP'}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-border bg-surface p-4">
-          <span className="text-xs text-muted-foreground">{isAr ? 'مهام فاشلة' : 'Failed Jobs'}</span>
-          <p className="text-2xl font-black mt-1 tabular-nums text-rose-600 dark:text-rose-400">
-            {failedCount}
-          </p>
-        </div>
+        <TelemetryKpiCard
+          title={isAr ? 'إجمالي التوكنز' : 'Total Tokens'}
+          value={totalTokens.toLocaleString()}
+          icon={Sparkles}
+          variant="primary"
+        />
+        <TelemetryKpiCard
+          title={isAr ? 'التكلفة التقديرية' : 'Estimated Cost'}
+          value={`${totalCostEgp.toFixed(2)} ${isAr ? 'ج.م' : 'EGP'}`}
+          icon={Coins}
+          variant="success"
+        />
+        <TelemetryKpiCard
+          title={isAr ? 'مهام فاشلة' : 'Failed Jobs'}
+          value={failedCount}
+          icon={AlertTriangle}
+          variant={failedCount > 0 ? 'destructive' : 'info'}
+        />
       </div>
 
       {/* Status Filter */}

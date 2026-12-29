@@ -132,15 +132,15 @@
 }
 
 :root {
-  /* Brand Tokens */
-  --primary: #1D4ED8;
+  /* Brand Tokens (Mot7km Design System) */
+  --primary: #1683C7;
   --primary-foreground: #FFFFFF;
-  --primary-dark: #1E40AF;
-  --primary-light: #38BDF8;
+  --primary-dark: #0B5A8A;
+  --primary-light: #22D3EE;
 
-  --secondary: #0D9488;
+  --secondary: #0F766E;
   --secondary-foreground: #FFFFFF;
-  --secondary-dark: #0F766E;
+  --secondary-dark: #115E59;
   --secondary-light: #2DD4BF;
 
   --accent: #06B6D4;
@@ -149,18 +149,18 @@
   --accent-light: #67E8F9;
 
   /* Backgrounds & Surfaces */
-  --background: #F8FAFC;
-  --foreground: #0F172A;
-  --surface: #FFFFFF;
-  --surface-subtle: #F1F5F9;
+  --background: #F1F4F8;
+  --foreground: #1E293B;
+  --surface: #F8FAFC;
+  --surface-subtle: #E2E8F0;
 
   /* Cards & Popovers */
   --card: #FFFFFF;
-  --card-foreground: #0F172A;
+  --card-foreground: #1E293B;
   --card-border: rgba(15, 23, 42, 0.08);
   --card-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
 
-  --elevated: #F1F5F9;
+  --elevated: #E2E8F0;
 
   --popover: #FFFFFF;
   --popover-foreground: #0F172A;
