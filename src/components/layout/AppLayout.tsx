@@ -205,12 +205,10 @@ const AppLayout = () => {
                 onClick={() => setMobileOpen(false)}
                 title={collapsed ? (isAr ? item.labelAr : item.labelEn) : undefined}
                 className={({ isActive }) =>
-                  `relative flex items-center ${
-                    collapsed ? 'justify-center px-0' : 'justify-between px-3'
-                  } py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                    isActive
-                      ? 'bg-gradient-to-r from-[var(--primary)]/15 via-[var(--primary)]/8 to-transparent text-[var(--primary)] font-bold border border-[var(--primary)]/25 shadow-2xs'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--elevated)]/70 hover:text-[var(--text-primary)] border border-transparent'
+                  `relative flex items-center ${collapsed ? 'justify-center px-0' : 'justify-between px-3'
+                  } py-2.5 rounded-xl text-xs font-semibold transition-all ${isActive
+                    ? 'bg-gradient-to-r from-[var(--primary)]/15 via-[var(--primary)]/8 to-transparent text-[var(--primary)] font-bold border border-[var(--primary)]/25 shadow-2xs'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--elevated)]/70 hover:text-[var(--text-primary)] border border-transparent'
                   }`
                 }
               >
@@ -218,9 +216,8 @@ const AppLayout = () => {
                   <>
                     {isActive && (
                       <span
-                        className={`absolute inset-y-1.5 w-1 rounded-e-full bg-brand-gradient ${
-                          isRtl ? 'right-0 rounded-s-full rounded-e-none' : 'left-0'
-                        }`}
+                        className={`absolute inset-y-1.5 w-1 rounded-e-full bg-brand-gradient ${isRtl ? 'right-0 rounded-s-full rounded-e-none' : 'left-0'
+                          }`}
                       />
                     )}
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -249,9 +246,8 @@ const AppLayout = () => {
         <button
           type="button"
           onClick={() => void logout()}
-          className={`flex w-full items-center ${
-            collapsed ? 'justify-center' : 'gap-2.5 px-3'
-          } py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer`}
+          className={`flex w-full items-center ${collapsed ? 'justify-center' : 'gap-2.5 px-3'
+            } py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer`}
         >
           <LogOut className="h-4 w-4 shrink-0" />
           {!collapsed && <span>{isAr ? 'تسجيل الخروج' : 'Sign Out'}</span>}
@@ -264,11 +260,11 @@ const AppLayout = () => {
     <div className="flex min-h-dvh bg-background text-foreground">
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden lg:block shrink-0 transition-all duration-200 ${
+        className={`hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-dvh shrink-0 transition-all duration-200 ${
           collapsed ? 'w-16' : 'w-64'
         }`}
       >
-        <div className="sticky top-0 h-dvh">{sidebarContent}</div>
+        {sidebarContent}
       </aside>
 
       {/* Mobile Drawer */}
@@ -306,11 +302,10 @@ const AppLayout = () => {
 
           <div className="flex items-center gap-2">
             <span
-              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
-                isDemo
-                  ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'
-                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
-              }`}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${isDemo
+                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'
+                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+                }`}
             >
               {isDemo
                 ? isAr
