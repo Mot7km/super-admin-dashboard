@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -14,7 +14,12 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../../app/context/AuthContext';
 import { useTranslation } from '../../../app/context/LanguageContext';
-import { superAdminApi } from '../../../src/api/superAdminApi';
+import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
+import {
+  approvePaymentThunk,
+  fetchPaymentRequestsThunk,
+  rejectPaymentThunk,
+} from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/Toast';
 import Select from '../../../src/components/ui/Select';
@@ -34,9 +39,12 @@ const PaymentsPage = () => {
   const { showToast } = useToast();
   const [searchParams] = useSearchParams();
 
+  const dispatch = useAppDispatch();
+  const requests = useAppSelector((state) => state.superAdmin.paymentRequests);
+  const busy = useAppSelector((state) => state.ui.globalLoading);
+
   const [statusFilter, setStatusFilter] = useState<PaymentRequestStatus | 'all'>('pending_verification');
   const [search, setSearch] = useState('');
-  const [requests, setRequests] = useState<ManualPaymentRequest[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(searchParams.get('selected'));
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
@@ -46,31 +54,10 @@ const PaymentsPage = () => {
   const [rejectReason, setRejectReason] = useState(REJECT_REASONS[0].ar);
   const [customRejectNote, setCustomRejectNote] = useState('');
   const [lastApprovedReq, setLastApprovedReq] = useState<ManualPaymentRequest | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const loadRequests = useCallback(async () => {
-    const list = await superAdminApi.getPaymentRequests(statusFilter);
-    setRequests(list);
-    setSelectedId((prev) => {
-      if (prev && list.some((r) => r.id === prev)) return prev;
-      return list[0]?.id ?? null;
-    });
-  }, [statusFilter]);
 
   useEffect(() => {
-    let active = true;
-    superAdminApi.getPaymentRequests(statusFilter).then((list) => {
-      if (!active) return;
-      setRequests(list);
-      setSelectedId((prev) => {
-        if (prev && list.some((r) => r.id === prev)) return prev;
-        return list[0]?.id ?? null;
-      });
-    });
-    return () => {
-      active = false;
-    };
-  }, [statusFilter]);
+    void dispatch(fetchPaymentRequestsThunk(statusFilter));
+  }, [dispatch, statusFilter]);
 
   const filteredRequests = useMemo(() => {
     if (!search.trim()) return requests;
@@ -111,35 +98,39 @@ const PaymentsPage = () => {
 
   const handleApprove = async () => {
     if (!selected) return;
-    setBusy(true);
-    const updated = await superAdminApi.approvePaymentRequest(selected.id, {
-      appliedDiscountPercent: applyFoundingDiscount ? 30 : 0,
-      promoCode: applyFoundingDiscount ? 'FOUNDING30' : selected.promoCode,
-      adminNote: `Approved via InstaPay (${computedAmount} EGP)`,
-    });
-    setBusy(false);
+    const result = await dispatch(
+      approvePaymentThunk({
+        id: selected.id,
+        appliedDiscountPercent: applyFoundingDiscount ? 30 : 0,
+        promoCode: applyFoundingDiscount ? 'FOUNDING30' : selected.promoCode,
+        adminNote: `Approved via InstaPay (${computedAmount} EGP)`,
+        currentFilter: statusFilter,
+      })
+    );
     setApproveModalOpen(false);
-    if (updated) {
-      setLastApprovedReq(updated);
+    if (approvePaymentThunk.fulfilled.match(result) && result.payload) {
+      setLastApprovedReq(result.payload);
       showToast(
         isAr ? `تم تفعيل باقة ${selected.businessName} بنجاح` : `Activated ${selected.businessName}`,
         'success'
       );
-      await loadRequests();
     }
   };
 
   const handleReject = async () => {
     if (!selected) return;
     const note = customRejectNote.trim() || rejectReason;
-    setBusy(true);
-    const updated = await superAdminApi.rejectPaymentRequest(selected.id, note);
-    setBusy(false);
+    const result = await dispatch(
+      rejectPaymentThunk({
+        id: selected.id,
+        adminNote: note,
+        currentFilter: statusFilter,
+      })
+    );
     setRejectModalOpen(false);
     setCustomRejectNote('');
-    if (updated) {
+    if (rejectPaymentThunk.fulfilled.match(result) && result.payload) {
       showToast(isAr ? 'تم رفض الطلب وإرسال السبب للتاجر' : 'Request rejected', 'info');
-      await loadRequests();
     }
   };
 

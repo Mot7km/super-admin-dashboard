@@ -1,9 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Coins, Plus, Sparkles, Upload } from 'lucide-react';
 import { useAuth } from '../../../app/context/AuthContext';
 import { useTranslation } from '../../../app/context/LanguageContext';
-import { superAdminApi } from '../../../src/api/superAdminApi';
+import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
+import {
+  fetchAiImportsThunk,
+  grantAiQuotaThunk,
+  submitWhiteGloveImportThunk,
+} from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
 import { useToast } from '../../../src/components/common/Toast';
@@ -14,26 +19,16 @@ const AiImportsPage = () => {
   const isAr = locale === 'ar';
   const { can } = useAuth();
   const { showToast } = useToast();
+  const dispatch = useAppDispatch();
 
   const [status, setStatus] = useState<AiImportStatus | 'all'>('all');
-  const [jobs, setJobs] = useState<AiImportJob[]>([]);
+  const jobs = useAppSelector((state) => state.superAdmin.aiJobs);
   const [inspected, setInspected] = useState<AiImportJob | null>(null);
   const [whiteGloveTenantId, setWhiteGloveTenantId] = useState('ten-105');
 
-  const loadJobs = useCallback(async () => {
-    const list = await superAdminApi.getAiImports(status);
-    setJobs(list);
-  }, [status]);
-
   useEffect(() => {
-    let active = true;
-    superAdminApi.getAiImports(status).then((list) => {
-      if (active) setJobs(list);
-    });
-    return () => {
-      active = false;
-    };
-  }, [status]);
+    void dispatch(fetchAiImportsThunk(status));
+  }, [dispatch, status]);
 
   const totalTokens = jobs.reduce((sum, j) => sum + j.tokensUsed, 0);
   const totalCostEgp = jobs.reduce((sum, j) => sum + j.estimatedCostEgp, 0);
@@ -63,12 +58,17 @@ const AiImportsPage = () => {
             <button
               type="button"
               onClick={async () => {
-                await superAdminApi.submitWhiteGloveImport(whiteGloveTenantId, 4);
+                await dispatch(
+                  submitWhiteGloveImportThunk({
+                    tenantId: whiteGloveTenantId,
+                    filesCount: 4,
+                    refreshStatus: status,
+                  })
+                );
                 showToast(
                   isAr ? 'تم رفع منيو بالنيابة بنجاح' : 'White-glove AI import queued',
                   'success'
                 );
-                await loadJobs();
               }}
               className="inline-flex items-center gap-1.5 rounded-xl bg-brand-gradient text-white px-3.5 py-2 text-xs font-bold shadow-sm cursor-pointer"
             >
@@ -169,7 +169,13 @@ const AiImportsPage = () => {
                     <button
                       type="button"
                       onClick={async () => {
-                        await superAdminApi.grantAiQuota(job.tenantId, 3, 'Failed job compensation');
+                        await dispatch(
+                          grantAiQuotaThunk({
+                            tenantId: job.tenantId,
+                            extraImports: 3,
+                            reason: 'Failed job compensation',
+                          })
+                        );
                         showToast(isAr ? 'تم منح +3 محاولات' : 'Granted +3 AI imports', 'success');
                       }}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-border hover:border-primary font-semibold cursor-pointer"

@@ -2,12 +2,17 @@ import { useEffect, useState } from 'react';
 import { Save, Tags } from 'lucide-react';
 import { useAuth } from '../../../app/context/AuthContext';
 import { useTranslation } from '../../../app/context/LanguageContext';
-import { superAdminApi } from '../../../src/api/superAdminApi';
+import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
+import {
+  fetchPlansAndConfigThunk,
+  savePaymentConfigThunk,
+  savePlanThunk,
+  upsertPromoCodeThunk,
+} from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/Toast';
 import type {
   PaymentGatewayConfig,
-  PromoCodeItem,
   SubscriptionPlanConfig,
 } from '../../../src/types/superAdmin';
 
@@ -17,34 +22,29 @@ const SubscriptionsPage = () => {
   const { can } = useAuth();
   const { showToast } = useToast();
   const canEdit = can('manage_plans');
+  const dispatch = useAppDispatch();
 
-  const [plans, setPlans] = useState<SubscriptionPlanConfig[]>([]);
-  const [promos, setPromos] = useState<PromoCodeItem[]>([]);
-  const [gateway, setGateway] = useState<PaymentGatewayConfig | null>(null);
+  const storePlans = useAppSelector((state) => state.superAdmin.plans);
+  const promos = useAppSelector((state) => state.superAdmin.promoCodes);
+  const storeGateway = useAppSelector((state) => state.superAdmin.paymentConfig);
+
+  const [draftPlans, setDraftPlans] = useState<Record<string, SubscriptionPlanConfig>>({});
+  const [draftGateway, setDraftGateway] = useState<PaymentGatewayConfig | null>(null);
   const [newPromoCode, setNewPromoCode] = useState('');
   const [newPromoDiscount, setNewPromoDiscount] = useState(30);
 
   useEffect(() => {
-    let active = true;
-    const load = async () => {
-      const [p, pr, gw] = await Promise.all([
-        superAdminApi.getPlans(),
-        superAdminApi.getPromoCodes(),
-        superAdminApi.getPaymentConfig(),
-      ]);
-      if (!active) return;
-      setPlans(p);
-      setPromos(pr);
-      setGateway(gw);
-    };
-    void load();
-    return () => {
-      active = false;
-    };
-  }, []);
+    void dispatch(fetchPlansAndConfigThunk());
+  }, [dispatch]);
 
-  const handlePlanChange = (idx: number, patch: Partial<SubscriptionPlanConfig>) => {
-    setPlans((prev) => prev.map((p, i) => (i === idx ? { ...p, ...patch } : p)));
+  const plans = storePlans.map((p) => draftPlans[p.planId] ?? p);
+  const gateway = draftGateway ?? storeGateway;
+
+  const handlePlanChange = (plan: SubscriptionPlanConfig, patch: Partial<SubscriptionPlanConfig>) => {
+    setDraftPlans((prev) => ({
+      ...prev,
+      [plan.planId]: { ...plan, ...patch },
+    }));
   };
 
   return (
@@ -62,7 +62,7 @@ const SubscriptionsPage = () => {
 
       {/* 3 Plans */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {plans.map((plan, idx) => (
+        {plans.map((plan) => (
           <div key={plan.planId} className="rounded-2xl border border-border bg-surface p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-foreground">
@@ -78,7 +78,7 @@ const SubscriptionsPage = () => {
                   type="number"
                   disabled={!canEdit}
                   value={plan.monthlyPriceEgp}
-                  onChange={(e) => handlePlanChange(idx, { monthlyPriceEgp: Number(e.target.value) })}
+                  onChange={(e) => handlePlanChange(plan, { monthlyPriceEgp: Number(e.target.value) })}
                   className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5"
                 />
               </label>
@@ -88,7 +88,7 @@ const SubscriptionsPage = () => {
                   type="number"
                   disabled={!canEdit}
                   value={plan.annualPriceEgp}
-                  onChange={(e) => handlePlanChange(idx, { annualPriceEgp: Number(e.target.value) })}
+                  onChange={(e) => handlePlanChange(plan, { annualPriceEgp: Number(e.target.value) })}
                   className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5"
                 />
               </label>
@@ -98,7 +98,7 @@ const SubscriptionsPage = () => {
                   type="number"
                   disabled={!canEdit}
                   value={plan.maxBranches}
-                  onChange={(e) => handlePlanChange(idx, { maxBranches: Number(e.target.value) })}
+                  onChange={(e) => handlePlanChange(plan, { maxBranches: Number(e.target.value) })}
                   className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5"
                 />
               </label>
@@ -108,7 +108,7 @@ const SubscriptionsPage = () => {
                   type="number"
                   disabled={!canEdit}
                   value={plan.aiImportsPerMonth}
-                  onChange={(e) => handlePlanChange(idx, { aiImportsPerMonth: Number(e.target.value) })}
+                  onChange={(e) => handlePlanChange(plan, { aiImportsPerMonth: Number(e.target.value) })}
                   className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5"
                 />
               </label>
@@ -118,7 +118,7 @@ const SubscriptionsPage = () => {
               <button
                 type="button"
                 onClick={async () => {
-                  await superAdminApi.updatePlan(plan);
+                  await dispatch(savePlanThunk(plan));
                   showToast(isAr ? `تم حفظ باقة ${plan.planId}` : `Saved ${plan.planId}`, 'success');
                 }}
                 className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-primary-foreground py-2 text-xs font-bold cursor-pointer"
@@ -145,7 +145,7 @@ const SubscriptionsPage = () => {
                   type="text"
                   disabled={!canEdit}
                   value={gateway.instaPayNumber}
-                  onChange={(e) => setGateway({ ...gateway, instaPayNumber: e.target.value })}
+                  onChange={(e) => setDraftGateway({ ...gateway, instaPayNumber: e.target.value })}
                   className="w-full rounded-xl border border-border bg-background px-3 py-2 font-mono"
                 />
               </label>
@@ -155,7 +155,7 @@ const SubscriptionsPage = () => {
                   type="text"
                   disabled={!canEdit}
                   value={gateway.supportWhatsapp}
-                  onChange={(e) => setGateway({ ...gateway, supportWhatsapp: e.target.value })}
+                  onChange={(e) => setDraftGateway({ ...gateway, supportWhatsapp: e.target.value })}
                   className="w-full rounded-xl border border-border bg-background px-3 py-2 font-mono"
                 />
               </label>
@@ -164,7 +164,7 @@ const SubscriptionsPage = () => {
               <button
                 type="button"
                 onClick={async () => {
-                  await superAdminApi.updatePaymentConfig(gateway);
+                  await dispatch(savePaymentConfigThunk(gateway));
                   showToast(isAr ? 'تم تحديث إعدادات الدفع' : 'Payment config saved', 'success');
                 }}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-4 py-2 text-xs font-bold cursor-pointer"
@@ -199,16 +199,17 @@ const SubscriptionsPage = () => {
                 type="button"
                 onClick={async () => {
                   if (!newPromoCode.trim()) return;
-                  const saved = await superAdminApi.upsertPromoCode({
-                    id: `promo-${Date.now()}`,
-                    code: newPromoCode.trim(),
-                    discountPercent: newPromoDiscount,
-                    maxUses: 100,
-                    usedCount: 0,
-                    expiresAt: new Date(Date.now() + 60 * 86_400_000).toISOString(),
-                    isActive: true,
-                  });
-                  setPromos((prev) => [saved, ...prev]);
+                  await dispatch(
+                    upsertPromoCodeThunk({
+                      id: `promo-${Date.now()}`,
+                      code: newPromoCode.trim(),
+                      discountPercent: newPromoDiscount,
+                      maxUses: 100,
+                      usedCount: 0,
+                      expiresAt: new Date(Date.now() + 60 * 86_400_000).toISOString(),
+                      isActive: true,
+                    })
+                  );
                   setNewPromoCode('');
                   showToast(isAr ? 'تمت إضافة الكود' : 'Promo code added', 'success');
                 }}
@@ -237,11 +238,12 @@ const SubscriptionsPage = () => {
                     type="button"
                     disabled={!canEdit}
                     onClick={async () => {
-                      const updated = await superAdminApi.upsertPromoCode({
-                        ...promo,
-                        isActive: !promo.isActive,
-                      });
-                      setPromos((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+                      await dispatch(
+                        upsertPromoCodeThunk({
+                          ...promo,
+                          isActive: !promo.isActive,
+                        })
+                      );
                     }}
                     className={`px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer ${
                       promo.isActive

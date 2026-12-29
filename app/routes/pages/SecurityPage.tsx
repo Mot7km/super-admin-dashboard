@@ -1,18 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Activity, Database, HardDrive, ShieldCheck, Users } from 'lucide-react';
 import { useAuth } from '../../../app/context/AuthContext';
 import { useTranslation } from '../../../app/context/LanguageContext';
-import { superAdminApi } from '../../../src/api/superAdminApi';
+import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
+import {
+  fetchSecurityDataThunk,
+  updateAdminRoleThunk,
+} from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
 import { useToast } from '../../../src/components/common/Toast';
 import Select from '../../../src/components/ui/Select';
-import type {
-  AdminRole,
-  AdminTeamMember,
-  AuditLogEntry,
-  SystemHealthStatus,
-} from '../../../src/types/superAdmin';
+import type { AdminRole } from '../../../src/types/superAdmin';
 
 const SecurityPage = () => {
   const { locale } = useTranslation();
@@ -20,38 +19,15 @@ const SecurityPage = () => {
   const { can } = useAuth();
   const { showToast } = useToast();
   const isOwner = can('manage_security');
+  const dispatch = useAppDispatch();
 
-  const [logs, setLogs] = useState<AuditLogEntry[]>([]);
-  const [team, setTeam] = useState<AdminTeamMember[]>([]);
-  const [health, setHealth] = useState<SystemHealthStatus | null>(null);
-
-  const load = async () => {
-    const [l, t, h] = await Promise.all([
-      superAdminApi.getAuditLogs(),
-      superAdminApi.getAdminTeam(),
-      superAdminApi.getSystemHealth(),
-    ]);
-    setLogs(l);
-    setTeam(t);
-    setHealth(h);
-  };
+  const logs = useAppSelector((state) => state.superAdmin.auditLogs);
+  const team = useAppSelector((state) => state.superAdmin.admins);
+  const health = useAppSelector((state) => state.superAdmin.systemHealth);
 
   useEffect(() => {
-    let active = true;
-    Promise.all([
-      superAdminApi.getAuditLogs(),
-      superAdminApi.getAdminTeam(),
-      superAdminApi.getSystemHealth(),
-    ]).then(([l, t, h]) => {
-      if (!active) return;
-      setLogs(l);
-      setTeam(t);
-      setHealth(h);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+    void dispatch(fetchSecurityDataThunk());
+  }, [dispatch]);
 
   return (
     <div className="space-y-6">
@@ -123,13 +99,14 @@ const SecurityPage = () => {
                   disabled={!isOwner}
                   value={member.role}
                   onChange={async (val) => {
-                    await superAdminApi.updateAdminRole(
-                      member.id,
-                      val as AdminRole,
-                      member.isActive
+                    await dispatch(
+                      updateAdminRoleThunk({
+                        id: member.id,
+                        role: val as AdminRole,
+                        isActive: member.isActive,
+                      })
                     );
                     showToast(isAr ? 'تم تحديث الصلاحية' : 'Role updated', 'success');
-                    await load();
                   }}
                   options={[
                     { value: 'Owner', label: 'Owner' },

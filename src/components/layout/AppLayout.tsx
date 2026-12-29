@@ -22,7 +22,8 @@ import {
 import { useAuth } from '../../../app/context/AuthContext';
 import { useTranslation } from '../../../app/context/LanguageContext';
 import { useTheme } from '../../../app/context/ThemeContext';
-import { superAdminApi } from '../../api/superAdminApi';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { fetchSidebarBadges } from '../../store/slices/superAdminSlice';
 import { DropdownMenu } from '../ui/DropdownMenu';
 
 interface NavEntry {
@@ -43,44 +44,26 @@ const AppLayout = () => {
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [badges, setBadges] = useState({
-    pendingPayments: 0,
-    expiringTrials: 0,
-    failedAi: 0,
-    openTickets: 0,
-    isDemo: true,
-  });
+  const dispatch = useAppDispatch();
+  const badges = useAppSelector((state) => state.ui.badges);
+  const isDemo = useAppSelector((state) => state.ui.isDemoMode);
 
   useEffect(() => {
-    let active = true;
-    const loadBadges = async () => {
+    const loadBadges = () => {
       if (typeof document !== 'undefined' && document.hidden) return;
-      const [overview, aiJobs, tickets] = await Promise.all([
-        superAdminApi.getOverview(),
-        superAdminApi.getAiImports('failed'),
-        superAdminApi.getSupportTickets(),
-      ]);
-      if (!active) return;
-      setBadges({
-        pendingPayments: overview.pendingPaymentsCount,
-        expiringTrials: overview.trialsExpiringIn48h,
-        failedAi: aiJobs.length,
-        openTickets: tickets.filter((t) => t.status === 'open').length,
-        isDemo: superAdminApi.isDemoMode(),
-      });
+      void dispatch(fetchSidebarBadges());
     };
-    void loadBadges();
+    loadBadges();
     const timer = setInterval(loadBadges, 30_000);
     const onVisibilityChange = () => {
-      if (!document.hidden) void loadBadges();
+      if (!document.hidden) loadBadges();
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
-      active = false;
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, []);
+  }, [dispatch]);
 
   const navItems: NavEntry[] = [
     {
@@ -324,12 +307,12 @@ const AppLayout = () => {
           <div className="flex items-center gap-2">
             <span
               className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
-                badges.isDemo
+                isDemo
                   ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'
                   : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
               }`}
             >
-              {badges.isDemo
+              {isDemo
                 ? isAr
                   ? 'وضع معاينة محلي'
                   : 'Demo Mode'

@@ -3,47 +3,33 @@ import { Link } from 'react-router-dom';
 import { Bell, CheckCircle2, Headphones, Send } from 'lucide-react';
 import { useAuth } from '../../../app/context/AuthContext';
 import { useTranslation } from '../../../app/context/LanguageContext';
-import { superAdminApi } from '../../../src/api/superAdminApi';
+import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
+import {
+  fetchSupportDataThunk,
+  sendBroadcastThunk,
+  updateTicketStatusThunk,
+} from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/Toast';
 import Select from '../../../src/components/ui/Select';
-import type { BroadcastHistoryItem, SupportTicketItem } from '../../../src/types/superAdmin';
+import type { BroadcastHistoryItem } from '../../../src/types/superAdmin';
 
 const SupportPage = () => {
   const { locale } = useTranslation();
   const isAr = locale === 'ar';
   const { can } = useAuth();
   const { showToast } = useToast();
+  const dispatch = useAppDispatch();
 
-  const [tickets, setTickets] = useState<SupportTicketItem[]>([]);
-  const [broadcasts, setBroadcasts] = useState<BroadcastHistoryItem[]>([]);
+  const tickets = useAppSelector((state) => state.superAdmin.tickets);
+  const broadcasts = useAppSelector((state) => state.superAdmin.broadcasts);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [segment, setSegment] = useState<BroadcastHistoryItem['targetSegment']>('expired_trial');
 
-  const load = async () => {
-    const [t, b] = await Promise.all([
-      superAdminApi.getSupportTickets(),
-      superAdminApi.getBroadcasts(),
-    ]);
-    setTickets(t);
-    setBroadcasts(b);
-  };
-
   useEffect(() => {
-    let active = true;
-    Promise.all([
-      superAdminApi.getSupportTickets(),
-      superAdminApi.getBroadcasts(),
-    ]).then(([t, b]) => {
-      if (!active) return;
-      setTickets(t);
-      setBroadcasts(b);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+    void dispatch(fetchSupportDataThunk());
+  }, [dispatch]);
 
   return (
     <div className="space-y-6">
@@ -87,9 +73,8 @@ const SupportPage = () => {
                   <button
                     type="button"
                     onClick={async () => {
-                      await superAdminApi.updateTicketStatus(t.id, 'resolved');
+                      await dispatch(updateTicketStatusThunk({ id: t.id, status: 'resolved' }));
                       showToast(isAr ? 'تم إغلاق التذكرة' : 'Ticket resolved', 'success');
-                      await load();
                     }}
                     className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
                   >
@@ -154,15 +139,16 @@ const SupportPage = () => {
               type="button"
               disabled={!can('manage_support') || !title.trim() || !body.trim()}
               onClick={async () => {
-                await superAdminApi.sendBroadcast({
-                  title: title.trim(),
-                  body: body.trim(),
-                  targetSegment: segment,
-                });
+                await dispatch(
+                  sendBroadcastThunk({
+                    title: title.trim(),
+                    body: body.trim(),
+                    targetSegment: segment,
+                  })
+                );
                 setTitle('');
                 setBody('');
                 showToast(isAr ? 'تم إرسال الإشعار للشريحة المحددة' : 'Broadcast sent', 'success');
-                await load();
               }}
               className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-4 py-2 font-bold disabled:opacity-50 cursor-pointer"
             >

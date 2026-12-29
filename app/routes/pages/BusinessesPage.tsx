@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -18,12 +18,22 @@ import {
 import { useAuth } from '../../../app/context/AuthContext';
 import { useTranslation } from '../../../app/context/LanguageContext';
 import { superAdminApi } from '../../../src/api/superAdminApi';
+import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
+import {
+  extendTrialThunk,
+  fetchTenantDetailThunk,
+  fetchTenantsThunk,
+  grantAiQuotaThunk,
+  overrideSubscriptionThunk,
+  submitWhiteGloveImportThunk,
+  suspendTenantThunk,
+} from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/Toast';
 import Select from '../../../src/components/ui/Select';
 import Tabs from '../../../src/components/ui/Tabs';
 import { DropdownMenu } from '../../../src/components/ui/DropdownMenu';
-import type { PlanId, TenantDetail, TenantStatus, TenantSummary } from '../../../src/types/superAdmin';
+import type { PlanId, TenantStatus } from '../../../src/types/superAdmin';
 
 type SmartFilter = 'all' | 'expiring_48h' | 'zero_products' | 'free_limit_reached';
 type DetailTab = 'overview' | 'billing' | 'ai' | 'usage' | 'actions';
@@ -40,14 +50,16 @@ const BusinessesPage = () => {
   const { showToast } = useToast();
   const BackIcon = isAr ? ArrowRight : ArrowLeft;
 
+  const dispatch = useAppDispatch();
+  const tenants = useAppSelector((state) => state.superAdmin.tenants);
+  const detail = useAppSelector((state) => state.superAdmin.tenantDetail);
+
   const [search, setSearch] = useState('');
   const [planFilter, setPlanFilter] = useState<PlanId | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<TenantStatus | 'all'>('all');
   const [smartFilter, setSmartFilter] = useState<SmartFilter>(
     (searchParams.get('filter') as SmartFilter) || 'all'
   );
-  const [tenants, setTenants] = useState<TenantSummary[]>([]);
-  const [detail, setDetail] = useState<TenantDetail | null>(null);
   const [activeTab, setActiveTab] = useState<DetailTab>('overview');
 
   // Action states
@@ -58,44 +70,20 @@ const BusinessesPage = () => {
   const [suspendReason, setSuspendReason] = useState('');
   const [impersonateToken, setImpersonateToken] = useState<string | null>(null);
 
-  const loadDetail = useCallback(async (id: string) => {
-    const data = await superAdminApi.getTenantDetail(id);
-    setDetail(data);
-    if (data) {
-      setOverridePlan(data.planId);
-      setOverrideFounding(data.isFoundingMember);
-    }
-  }, []);
-
   useEffect(() => {
-    let active = true;
     if (tenantIdParam) {
-      superAdminApi.getTenantDetail(tenantIdParam).then((data) => {
-        if (!active) return;
-        setDetail(data);
-        if (data) {
-          setOverridePlan(data.planId);
-          setOverrideFounding(data.isFoundingMember);
-        }
-      });
+      void dispatch(fetchTenantDetailThunk(tenantIdParam));
     } else {
-      superAdminApi
-        .getTenants({
+      void dispatch(
+        fetchTenantsThunk({
           search,
           planId: planFilter,
           status: statusFilter,
           filter: smartFilter,
         })
-        .then((list) => {
-          if (!active) return;
-          setDetail(null);
-          setTenants(list);
-        });
+      );
     }
-    return () => {
-      active = false;
-    };
-  }, [tenantIdParam, search, planFilter, statusFilter, smartFilter]);
+  }, [dispatch, tenantIdParam, search, planFilter, statusFilter, smartFilter]);
 
   const handleSmartFilter = (val: SmartFilter) => {
     setSmartFilter(val);
@@ -202,9 +190,14 @@ const BusinessesPage = () => {
                     type="button"
                     disabled={!can('extend_trial')}
                     onClick={async () => {
-                      await superAdminApi.extendTrial(detail.tenantId, days, `Extended +${days}d`);
+                      await dispatch(
+                        extendTrialThunk({
+                          tenantId: detail.tenantId,
+                          days,
+                          reason: `Extended +${days}d`,
+                        })
+                      );
                       showToast(isAr ? `تم تمديد التجربة +${days} يوم` : `Extended +${days} days`, 'success');
-                      await loadDetail(detail.tenantId);
                     }}
                     className="px-3 py-2 rounded-xl border border-border bg-surface-subtle hover:border-primary text-xs font-bold disabled:opacity-50 cursor-pointer"
                   >
@@ -255,14 +248,16 @@ const BusinessesPage = () => {
                   <button
                     type="button"
                     onClick={async () => {
-                      await superAdminApi.overrideSubscription(detail.tenantId, {
-                        planId: overridePlan,
-                        durationDays: overrideDays,
-                        isFoundingMember: overrideFounding,
-                        reason: overrideReason || 'Manual override',
-                      });
+                      await dispatch(
+                        overrideSubscriptionThunk({
+                          tenantId: detail.tenantId,
+                          planId: overridePlan,
+                          durationDays: overrideDays,
+                          isFoundingMember: overrideFounding,
+                          reason: overrideReason || 'Manual override',
+                        })
+                      );
                       showToast(isAr ? 'تم تحديث الباقة' : 'Subscription updated', 'success');
-                      await loadDetail(detail.tenantId);
                     }}
                     className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold cursor-pointer"
                   >
@@ -310,9 +305,14 @@ const BusinessesPage = () => {
                     <button
                       type="button"
                       onClick={async () => {
-                        await superAdminApi.grantAiQuota(detail.tenantId, 3, 'Support bonus +3');
+                        await dispatch(
+                          grantAiQuotaThunk({
+                            tenantId: detail.tenantId,
+                            extraImports: 3,
+                            reason: 'Support bonus +3',
+                          })
+                        );
                         showToast(isAr ? 'تم منح +3 محاولات AI' : 'Granted +3 AI imports', 'success');
-                        await loadDetail(detail.tenantId);
                       }}
                       className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-1.5 text-xs font-bold hover:border-primary cursor-pointer"
                     >
@@ -322,12 +322,16 @@ const BusinessesPage = () => {
                     <button
                       type="button"
                       onClick={async () => {
-                        await superAdminApi.submitWhiteGloveImport(detail.tenantId, 3);
+                        await dispatch(
+                          submitWhiteGloveImportThunk({
+                            tenantId: detail.tenantId,
+                            filesCount: 3,
+                          })
+                        );
                         showToast(
                           isAr ? 'تم إنشاء مهمة رفع منيو بالنيابة' : 'White-glove AI import queued',
                           'success'
                         );
-                        await loadDetail(detail.tenantId);
                       }}
                       className="inline-flex items-center gap-1 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-xs font-bold cursor-pointer"
                     >
@@ -455,10 +459,12 @@ const BusinessesPage = () => {
                   type="button"
                   onClick={async () => {
                     const nextSuspended = detail.status !== 'suspended';
-                    await superAdminApi.suspendTenant(
-                      detail.tenantId,
-                      nextSuspended,
-                      suspendReason || 'Policy review'
+                    await dispatch(
+                      suspendTenantThunk({
+                        tenantId: detail.tenantId,
+                        isSuspended: nextSuspended,
+                        reason: suspendReason || 'Policy review',
+                      })
                     );
                     showToast(
                       nextSuspended
@@ -470,7 +476,6 @@ const BusinessesPage = () => {
                           : 'Tenant reactivated',
                       'info'
                     );
-                    await loadDetail(detail.tenantId);
                   }}
                   className={`px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer ${
                     detail.status === 'suspended'
@@ -635,7 +640,13 @@ const BusinessesPage = () => {
                         icon: <Clock className="h-3.5 w-3.5" />,
                         disabled: !can('extend_trial'),
                         onClick: async () => {
-                          await superAdminApi.extendTrial(t.tenantId, 7, 'Quick +7d extension');
+                          await dispatch(
+                            extendTrialThunk({
+                              tenantId: t.tenantId,
+                              days: 7,
+                              reason: 'Quick +7d extension',
+                            })
+                          );
                           showToast(isAr ? 'تم تمديد التجربة +7 أيام' : 'Extended +7 days', 'success');
                         },
                       },

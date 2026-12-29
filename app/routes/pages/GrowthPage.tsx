@@ -1,46 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Gift, MessageCircle, TrendingUp } from 'lucide-react';
 import { useAuth } from '../../../app/context/AuthContext';
 import { useTranslation } from '../../../app/context/LanguageContext';
-import { superAdminApi } from '../../../src/api/superAdminApi';
+import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
+import {
+  fetchGrowthDataThunk,
+  grantReferralRewardThunk,
+} from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
 import { useToast } from '../../../src/components/common/Toast';
-import type { GrowthFunnelData, ReferralLeaderItem } from '../../../src/types/superAdmin';
 
 const GrowthPage = () => {
   const { locale } = useTranslation();
   const isAr = locale === 'ar';
   const { can } = useAuth();
   const { showToast } = useToast();
+  const dispatch = useAppDispatch();
 
-  const [funnel, setFunnel] = useState<GrowthFunnelData | null>(null);
-  const [leaders, setLeaders] = useState<ReferralLeaderItem[]>([]);
-
-  const load = async () => {
-    const [f, l] = await Promise.all([
-      superAdminApi.getGrowthFunnel(),
-      superAdminApi.getReferralLeaders(),
-    ]);
-    setFunnel(f);
-    setLeaders(l);
-  };
+  const funnel = useAppSelector((state) => state.superAdmin.funnel);
+  const leaders = useAppSelector((state) => state.superAdmin.referrals);
 
   useEffect(() => {
-    let active = true;
-    Promise.all([
-      superAdminApi.getGrowthFunnel(),
-      superAdminApi.getReferralLeaders(),
-    ]).then(([f, l]) => {
-      if (!active) return;
-      setFunnel(f);
-      setLeaders(l);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+    void dispatch(fetchGrowthDataThunk());
+  }, [dispatch]);
 
   if (!funnel) return null;
 
@@ -137,12 +121,11 @@ const GrowthPage = () => {
                     <button
                       type="button"
                       onClick={async () => {
-                        await superAdminApi.grantReferralReward(row.tenantId);
+                        await dispatch(grantReferralRewardThunk(row.tenantId));
                         showToast(
                           isAr ? 'تم منح شهر Pro مجاني كمكافأة إحالة' : 'Granted 1 free Pro Brand month',
                           'success'
                         );
-                        await load();
                       }}
                       className="inline-flex items-center gap-1 rounded-lg bg-primary/10 text-primary border border-primary/25 px-2.5 py-1 text-xs font-bold hover:bg-primary/20 cursor-pointer"
                     >

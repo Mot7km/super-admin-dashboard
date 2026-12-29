@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -11,10 +11,10 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { useTranslation } from '../../../app/context/LanguageContext';
-import { superAdminApi } from '../../../src/api/superAdminApi';
+import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
+import { fetchOverviewData } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
-import type { ManualPaymentRequest, OverviewKpis, TenantSummary } from '../../../src/types/superAdmin';
 
 const HomePage = () => {
   const { locale } = useTranslation();
@@ -22,38 +22,15 @@ const HomePage = () => {
   const navigate = useNavigate();
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
 
-  const [overview, setOverview] = useState<OverviewKpis | null>(null);
-  const [pendingPayments, setPendingPayments] = useState<ManualPaymentRequest[]>([]);
-  const [expiringTenants, setExpiringTenants] = useState<TenantSummary[]>([]);
-  const [refreshing, setRefreshing] = useState(false);
-
-  const loadData = async () => {
-    const [ov, payments, expiring] = await Promise.all([
-      superAdminApi.getOverview(),
-      superAdminApi.getPaymentRequests('pending_verification'),
-      superAdminApi.getTenants({ filter: 'expiring_48h' }),
-    ]);
-    setOverview(ov);
-    setPendingPayments(payments.slice(0, 5));
-    setExpiringTenants(expiring.slice(0, 5));
-  };
+  const dispatch = useAppDispatch();
+  const overview = useAppSelector((state) => state.superAdmin.overview);
+  const refreshing = useAppSelector((state) => state.superAdmin.overviewLoading);
+  const pendingPayments = useAppSelector((state) => state.superAdmin.paymentRequests).slice(0, 5);
+  const expiringTenants = useAppSelector((state) => state.superAdmin.tenants).slice(0, 5);
 
   useEffect(() => {
-    let active = true;
-    Promise.all([
-      superAdminApi.getOverview(),
-      superAdminApi.getPaymentRequests('pending_verification'),
-      superAdminApi.getTenants({ filter: 'expiring_48h' }),
-    ]).then(([ov, payments, expiring]) => {
-      if (!active) return;
-      setOverview(ov);
-      setPendingPayments(payments.slice(0, 5));
-      setExpiringTenants(expiring.slice(0, 5));
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+    void dispatch(fetchOverviewData());
+  }, [dispatch]);
 
   if (!overview) {
     return (
@@ -107,10 +84,8 @@ const HomePage = () => {
               ]
             : []),
         ]}
-        onRefresh={async () => {
-          setRefreshing(true);
-          await loadData();
-          setRefreshing(false);
+        onRefresh={() => {
+          void dispatch(fetchOverviewData());
         }}
         isRefreshing={refreshing}
         primaryAction={{
