@@ -8,7 +8,7 @@
 
 - **Entry & Providers:** `app/main.tsx` (`Provider` → `ThemeProvider` → `LanguageProvider` → `ToastProvider` → `AuthProvider` → `App` + `GlobalLoadingOverlay`)
 - **Router:** `app/routes/routes.tsx` (lazy-loaded via `lazyPage` in `src/components/common/lazyPage.tsx`)
-- **Pages:** `app/routes/pages/{HomePage,LoginPage,PaymentsPage,BusinessesPage,SubscriptionsPage,AiImportsPage,GrowthPage,SupportPage,SecurityPage,NotFoundPage}.tsx`
+- **Pages:** `app/routes/pages/{HomePage,LoginPage,PaymentsPage,BusinessesPage,SubscriptionsPage,AiImportsPage,GrowthPage,SupportPage,SecurityPage,WebsiteSettingsPage,DemoTemplatesPage,BlogCmsPage,FeaturesRoadmapPage,FaqAboutPage,LegalCmsPage,LeadsCrmPage,SeoMediaPage,DeletionQueuePage,NotFoundPage}.tsx`
 - **Redux Store:**
   - `src/store/index.ts` — `store`, `RootState`, `AppDispatch`
   - `src/store/hooks.ts` — `useAppDispatch`, `useAppSelector`
@@ -24,7 +24,7 @@
   - `src/components/common/header/PageHeader.tsx`
   - `src/components/common/kpi/TelemetryKpiCard.tsx`
   - `src/components/ui/{Select,SegmentedControl,Tabs,DropdownMenu}.tsx`
-- **Design Tokens & Docs:** `app/index.css`, `design.md`, `docs/SUPER_ADMIN_PRD_AND_ARCHITECTURE.md`
+- **Design Tokens & Docs:** `app/index.css`, `DESIGN.md`, `docs/SUPER_ADMIN_PRD_AND_ARCHITECTURE.md`
 
 ---
 
@@ -33,7 +33,7 @@
 ### Rule 1 — Always Link State, API Calls & Mutations to Redux
 - **NEVER** call `superAdminApi.*` directly inside React page/UI components for data fetching or mutations (the only allowed direct calls outside slices are `AuthContext.tsx` login/logout and `impersonateReadOnly` token generation).
 - **ALWAYS** add new endpoints as `createAsyncThunk` in `src/store/slices/superAdminSlice.ts`, store results in `superAdmin` slice state, and consume via `useAppDispatch()` + `useAppSelector()` from `src/store/hooks.ts`.
-- Whenever a thunk runs, update `setDemoMode(superAdminApi.isDemoMode())` and refresh `fetchSidebarBadges()` if badge counts (`pendingPayments`, `expiringTrials`, `failedAi`, `openTickets`) can change.
+- Whenever a thunk runs, update `setDemoMode(superAdminApi.isDemoMode())` and refresh `fetchSidebarBadges()` if badge counts (`pendingPayments`, `expiringTrials`, `failedAi`, `openTickets`, `newLeads`, `pendingDeletions`) can change.
 
 ### Rule 2 — Always Use the Unified Loading System (`Loader` & `GlobalLoadingOverlay`)
 - **NEVER** create custom CSS/SVG spinners or ad-hoc `isLoading` full-screen overlays.
@@ -42,16 +42,16 @@
   - `mode="fullscreen"` or `mode="overlay"` for full-viewport blocking states.
 - **ALWAYS** trigger global loading from Redux thunks using `dispatch(startLoading({ mode: 'fullscreen' | 'spinner', text?: string }))` in `try { ... } finally { dispatch(stopLoading()); }` so `<GlobalLoadingOverlay />` handles the UI automatically.
 
-### Rule 3 — Always Reuse Mot7km UI Components & Design Tokens
-- **ALWAYS** import `PageHeader` from `src/components/common/header` for page headers.
-- **ALWAYS** import `TelemetryKpiCard` directly from `src/components/common/kpi/TelemetryKpiCard` (do **NOT** import from `src/components/common/kpi` barrel — that pulls in `recharts` ~340 kB).
-- **NEVER** use raw HTML `<select>` elements; **ALWAYS** use `src/components/ui/Select.tsx`.
-- **ALWAYS** use `SegmentedControl`, `Tabs`, `DropdownMenu`, and `Toast` (`useToast()`) instead of ad-hoc button strips or browser `alert()`.
-- **ALWAYS** use Mot7km CSS variables (`var(--primary)`, `var(--secondary)`, `var(--accent)`, `var(--card)`, `var(--surface)`, `var(--background)`, `var(--color-border)`, `var(--card-shadow)`, `.bg-brand-gradient`, `.text-gradient`) and `/assets/logo/Mot7km_Logo.png` for branding. Never hardcode `#ffffff` / `#000000` backgrounds.
+### Rule 3 — Always Reuse Mot7km Design System v3.0 (Dark Obsidian Luxury)
+- **ALWAYS** lock UI to **Dark Obsidian Luxury ONLY (`#050914` / `#0A1124` / `#0F1830`)** per `DESIGN.md` v3.0 — **NEVER** add a Light/Dark toggle, `#000000` backgrounds, AI purple/violet accents (`#8B5CF6`, `purple-*`, `violet-*`), or banned fonts (`Inter`, `Roboto`, `Cairo`).
+- **ALWAYS** use the 4-font precision stack (`Alexandria`, `IBM Plex Sans Arabic`, `Plus Jakarta Sans`, `JetBrains Mono`) and isolate Latin slugs/numbers/phones/prices in `<LtrNumber />` (`src/components/ui/LtrNumber.tsx`).
+- **ALWAYS** import `PageHeader` from `src/components/common/header`, `TelemetryKpiCard` directly from `src/components/common/kpi/TelemetryKpiCard` (never barrel), and reuse `Mot7kmBackground`, `SpotlightCard`, `ScrollHorizonDivider`, `ResponsiveContainer`, `Select`, `SegmentedControl`, `Tabs`, `DropdownMenu`, and `useToast()`.
+- **ALWAYS** use `.glass-bezel` / `.glass-obsidian` surfaces, `.btn-primary` (Ocean→Sky), `.btn-secondary`, `.btn-whatsapp-solid` (WhatsApp only), `.btn-vip-gold` / `.glass-bezel-gold` (`Pro Brand` & `Founding 30` only), `.btn-danger`, and untouched `/assets/logo/Mot7km_Logo.png`.
 
-### Rule 4 — No 2FA & Strict Scope (No ERP Bloat)
+### Rule 4 — No 2FA & Strict Scope (No Non-Mot7km Bloat)
 - **DO NOT** add 2FA / TOTP inputs, fields, or gates to `LoginPage`, `AuthContext`, or `SecurityPage`.
-- **DO NOT** re-introduce non-PRD routes (`/orders`, `/inventory`, `/employees`, `/branches`, `/menu`, `/users/*`, `/analytics/*`, `/system/storage`). Only the 8 PRD modules (`/`, `/payments`, `/tenants`, `/tenants/:id`, `/plans`, `/ai-imports`, `/growth`, `/support`, `/security`) belong in navigation.
+- **DO NOT** re-introduce non-PRD tenant ERP routes (`/orders`, `/inventory`, `/employees`, `/branches`, `/menu`, `/users/*`, `/analytics/*`, `/system/storage`). Allowed navigation modules are the 8 core SaaS Ops modules (`/`, `/payments`, `/tenants`, `/tenants/:id`, `/plans`, `/ai-imports`, `/growth`, `/support`, `/security`) plus all Mot7km Website CMS & Ops modules (`/website/settings`, `/website/templates`, `/website/blog`, `/website/features`, `/website/content`, `/website/seo-media`, `/website/leads`, `/website/legal`, `/compliance/deletions`, and Website Pricing CMS inside `/plans`).
+- Note: Website CMS mutations target Custom REST APIs + ISR Webhook (`superAdminApi.triggerWebsiteRevalidate`), not direct Supabase browser calls.
 
 ### Rule 5 — Lazy Routing, Fast Refresh & Bi-Directional CSS
 - **ALWAYS** register new routes in `app/routes/routes.tsx` using `lazyPage(() => import('./pages/...'))`.
