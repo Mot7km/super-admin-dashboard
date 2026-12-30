@@ -15,8 +15,8 @@ import {
   Store,
   Upload,
 } from 'lucide-react';
-import { useAuth } from '../../../app/context/AuthContext';
-import { useTranslation } from '../../../app/context/LanguageContext';
+import { useAuth } from '../../../app/context/useAuth';
+import { useTranslation } from '../../../app/context/useTranslation';
 import { superAdminApi } from '../../../src/api/superAdminApi';
 import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
 import {
@@ -29,10 +29,12 @@ import {
   suspendTenantThunk,
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
-import { useToast } from '../../../src/components/common/Toast';
+import { useToast } from '../../../src/components/common/useToast';
 import Select from '../../../src/components/ui/Select';
 import Tabs from '../../../src/components/ui/Tabs';
 import { DropdownMenu } from '../../../src/components/ui/DropdownMenu';
+import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
+import LtrNumber from '../../../src/components/ui/LtrNumber';
 import type { PlanId, TenantStatus } from '../../../src/types/superAdmin';
 
 type SmartFilter = 'all' | 'expiring_48h' | 'zero_products' | 'free_limit_reached';
@@ -99,30 +101,33 @@ const BusinessesPage = () => {
   if (tenantIdParam && detail) {
     return (
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="surface-card rounded-[20px] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => navigate('/tenants')}
-              className="h-9 w-9 rounded-xl border border-border bg-surface flex items-center justify-center hover:bg-surface-subtle cursor-pointer"
+              className="btn-secondary h-10 w-10 rounded-xl flex items-center justify-center cursor-pointer"
               aria-label="Back"
             >
               <BackIcon className="h-4 w-4" />
             </button>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold text-foreground">{detail.businessName}</h1>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-lg font-extrabold heading-metallic pb-[0.12em] -mb-[0.12em]">
+                  {detail.businessName}
+                </h1>
                 {detail.isFoundingMember && (
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F3D98B]/14 border border-[#D4AF37]/45 text-[#F3D98B]">
                     Founding 30%
                   </span>
                 )}
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-surface-subtle text-foreground">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#38BDF8]/12 border border-[#38BDF8]/30 text-[#7DD3FC]">
                   {detail.planId} · {detail.status}
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {detail.ownerName} · {detail.ownerEmail} · {detail.ownerPhone}
+              <p className="text-xs text-[#94A3B8] mt-1">
+                {detail.ownerName} · <LtrNumber variant="mono">{detail.ownerEmail}</LtrNumber> ·{' '}
+                <LtrNumber variant="mono">{detail.ownerPhone}</LtrNumber>
               </p>
             </div>
           </div>
@@ -131,9 +136,9 @@ const BusinessesPage = () => {
             href={`${MENU_BASE_URL}/${detail.slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-bold text-primary hover:border-primary"
+            className="btn-secondary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-[#7DD3FC]"
           >
-            <span>menu.mot7km.store/{detail.slug}</span>
+            <LtrNumber variant="mono">menu.mot7km.store/{detail.slug}</LtrNumber>
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>
@@ -152,37 +157,47 @@ const BusinessesPage = () => {
 
         {activeTab === 'overview' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-2xl border border-border bg-surface p-4">
-              <span className="text-xs text-muted-foreground">{isAr ? 'الفروع' : 'Branches'}</span>
-              <p className="text-xl font-black mt-1 tabular-nums">
-                {detail.branchesUsed} / {detail.branchesLimit}
+            <div className="surface-card rounded-[20px] p-4">
+              <span className="text-xs text-[#94A3B8]">{isAr ? 'الفروع' : 'Branches'}</span>
+              <p className="text-xl font-black text-[#F8FAFC] mt-1">
+                <LtrNumber variant="display">
+                  {detail.branchesUsed} / {detail.branchesLimit}
+                </LtrNumber>
               </p>
             </div>
-            <div className="rounded-2xl border border-border bg-surface p-4">
-              <span className="text-xs text-muted-foreground">{isAr ? 'الأصناف' : 'Products'}</span>
-              <p className="text-xl font-black mt-1 tabular-nums">
-                {detail.productsUsed} / {detail.productsLimit ?? '∞'}
+            <div className="surface-card rounded-[20px] p-4">
+              <span className="text-xs text-[#94A3B8]">{isAr ? 'الأصناف' : 'Products'}</span>
+              <p className="text-xl font-black text-[#F8FAFC] mt-1">
+                <LtrNumber variant="display">
+                  {detail.productsUsed} / {detail.productsLimit ?? '∞'}
+                </LtrNumber>
               </p>
             </div>
-            <div className="rounded-2xl border border-border bg-surface p-4">
-              <span className="text-xs text-muted-foreground">{isAr ? 'استيراد AI' : 'AI Imports'}</span>
-              <p className="text-xl font-black mt-1 tabular-nums">
-                {detail.aiImportsUsed} / {detail.aiImportsLimit}
+            <div className="surface-card rounded-[20px] p-4">
+              <span className="text-xs text-[#94A3B8]">{isAr ? 'استيراد AI' : 'AI Imports'}</span>
+              <p className="text-xl font-black text-[#7DD3FC] mt-1">
+                <LtrNumber variant="display">
+                  {detail.aiImportsUsed} / {detail.aiImportsLimit}
+                </LtrNumber>
               </p>
             </div>
-            <div className="rounded-2xl border border-border bg-surface p-4">
-              <span className="text-xs text-muted-foreground">
+            <div className="surface-card rounded-[20px] p-4">
+              <span className="text-xs text-[#94A3B8]">
                 {isAr ? 'اكتمال الإعداد' : 'Setup Completion'}
               </span>
-              <p className="text-xl font-black mt-1 tabular-nums">{detail.setupCompletionPercent}%</p>
+              <p className="text-xl font-black text-[#5EEAD4] mt-1">
+                <LtrNumber variant="display">{detail.setupCompletionPercent}%</LtrNumber>
+              </p>
             </div>
           </div>
         )}
 
         {activeTab === 'billing' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-border bg-surface p-4 space-y-4">
-              <h3 className="text-sm font-bold">{isAr ? 'تمديد التجربة' : 'Extend Trial'}</h3>
+            <div className="surface-card rounded-[20px] p-5 space-y-4">
+              <h3 className="text-sm font-bold text-[#F8FAFC]">
+                {isAr ? 'تمديد التجربة' : 'Extend Trial'}
+              </h3>
               <div className="flex flex-wrap gap-2">
                 {[7, 14].map((days) => (
                   <button
@@ -199,16 +214,16 @@ const BusinessesPage = () => {
                       );
                       showToast(isAr ? `تم تمديد التجربة +${days} يوم` : `Extended +${days} days`, 'success');
                     }}
-                    className="px-3 py-2 rounded-xl border border-border bg-surface-subtle hover:border-primary text-xs font-bold disabled:opacity-50 cursor-pointer"
+                    className="btn-secondary min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-bold disabled:opacity-45 cursor-pointer"
                   >
-                    +{days} {isAr ? 'أيام' : 'Days'}
+                    +<LtrNumber variant="mono">{days}</LtrNumber> {isAr ? 'أيام' : 'Days'}
                   </button>
                 ))}
               </div>
 
               {can('override_plan') && (
-                <div className="pt-3 border-t border-border space-y-3">
-                  <h3 className="text-sm font-bold">
+                <div className="pt-3 border-t border-[rgba(255,255,255,0.08)] space-y-3">
+                  <h3 className="text-sm font-bold text-[#F8FAFC]">
                     {isAr ? 'ترقية / تعديل الباقة يدوياً' : 'Manual Plan Override'}
                   </h3>
                   <div className="grid grid-cols-2 gap-2">
@@ -227,14 +242,15 @@ const BusinessesPage = () => {
                       max={365}
                       value={overrideDays}
                       onChange={(e) => setOverrideDays(Number(e.target.value) || 30)}
-                      className="rounded-xl border border-border bg-surface px-3 py-2 text-xs"
+                      className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-xs num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
                     />
                   </div>
-                  <label className="flex items-center gap-2 text-xs cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs font-semibold text-[#F3D98B] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={overrideFounding}
                       onChange={(e) => setOverrideFounding(e.target.checked)}
+                      className="accent-[#D4AF37]"
                     />
                     <span>{isAr ? 'تفعيل وسم Founding Member (30%)' : 'Enable Founding Member (30%)'}</span>
                   </label>
@@ -243,7 +259,7 @@ const BusinessesPage = () => {
                     value={overrideReason}
                     onChange={(e) => setOverrideReason(e.target.value)}
                     placeholder={isAr ? 'السبب (يسجل في Audit Log)...' : 'Reason (logged in Audit Log)...'}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
                   />
                   <button
                     type="button"
@@ -259,7 +275,7 @@ const BusinessesPage = () => {
                       );
                       showToast(isAr ? 'تم تحديث الباقة' : 'Subscription updated', 'success');
                     }}
-                    className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold cursor-pointer"
+                    className="btn-primary min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
                   >
                     {isAr ? 'حفظ تعديل الباقة' : 'Apply Plan Override'}
                   </button>
@@ -267,23 +283,40 @@ const BusinessesPage = () => {
               )}
             </div>
 
-            <div className="rounded-2xl border border-border bg-surface p-4 space-y-3">
-              <h3 className="text-sm font-bold">{isAr ? 'سجل طلبات الدفع' : 'Manual Payment History'}</h3>
+            <div className="surface-card rounded-[20px] p-5 space-y-3">
+              <h3 className="text-sm font-bold text-[#F8FAFC]">
+                {isAr ? 'سجل طلبات الدفع' : 'Manual Payment History'}
+              </h3>
               {detail.paymentHistory.length === 0 ? (
-                <p className="text-xs text-muted-foreground py-6 text-center">
+                <p className="text-xs text-[#94A3B8] py-6 text-center">
                   {isAr ? 'لا توجد طلبات دفع سابقة' : 'No payment requests yet'}
                 </p>
               ) : (
                 <div className="space-y-2">
                   {detail.paymentHistory.map((p) => (
-                    <div key={p.id} className="p-3 rounded-xl border border-border text-xs flex justify-between">
+                    <div
+                      key={p.id}
+                      className="glass-obsidian-recessed p-3 text-xs flex justify-between"
+                    >
                       <div>
-                        <p className="font-bold">{p.requestCode} · {p.planId}</p>
-                        <p className="text-muted-foreground">{p.senderReference}</p>
+                        <p className="font-bold text-[#F8FAFC]">
+                          <LtrNumber variant="mono" className="text-[#7DD3FC]">
+                            {p.requestCode}
+                          </LtrNumber>{' '}
+                          · {p.planId}
+                        </p>
+                        <LtrNumber variant="mono" className="text-[11px] text-[#94A3B8]">
+                          {p.senderReference}
+                        </LtrNumber>
                       </div>
                       <div className="text-end">
-                        <p className="font-bold">{p.expectedAmountEgp.toLocaleString()} EGP</p>
-                        <p className="text-[11px] text-muted-foreground">{p.status}</p>
+                        <p className="font-bold text-[#5EEAD4]">
+                          <LtrNumber variant="display">
+                            {p.expectedAmountEgp.toLocaleString()}
+                          </LtrNumber>{' '}
+                          EGP
+                        </p>
+                        <p className="text-[11px] text-[#94A3B8]">{p.status}</p>
                       </div>
                     </div>
                   ))}
@@ -294,9 +327,9 @@ const BusinessesPage = () => {
         )}
 
         {activeTab === 'ai' && (
-          <div className="rounded-2xl border border-border bg-surface p-4 space-y-4">
+          <div className="surface-card rounded-[20px] p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-bold">
+              <h3 className="text-sm font-bold text-[#F8FAFC]">
                 {isAr ? 'استهلاك ومحاولات AI Menu Importer' : 'AI Menu Importer Jobs'}
               </h3>
               <div className="flex flex-wrap gap-2">
@@ -314,7 +347,7 @@ const BusinessesPage = () => {
                         );
                         showToast(isAr ? 'تم منح +3 محاولات AI' : 'Granted +3 AI imports', 'success');
                       }}
-                      className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-1.5 text-xs font-bold hover:border-primary cursor-pointer"
+                      className="btn-secondary min-h-[38px] inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>{isAr ? '+3 محاولات AI' : '+3 AI Quota'}</span>
@@ -333,7 +366,7 @@ const BusinessesPage = () => {
                           'success'
                         );
                       }}
-                      className="inline-flex items-center gap-1 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-xs font-bold cursor-pointer"
+                      className="btn-primary min-h-[38px] inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer"
                     >
                       <Upload className="h-3.5 w-3.5" />
                       <span>{isAr ? 'رفع منيو بالنيابة' : 'White-Glove Import'}</span>
@@ -343,25 +376,33 @@ const BusinessesPage = () => {
               </div>
             </div>
             {detail.aiJobs.length === 0 ? (
-              <p className="text-xs text-muted-foreground py-6 text-center">
+              <p className="text-xs text-[#94A3B8] py-6 text-center">
                 {isAr ? 'لا توجد مهام AI لهذا المطعم' : 'No AI import jobs for this tenant'}
               </p>
             ) : (
               <div className="space-y-2">
                 {detail.aiJobs.map((job) => (
-                  <div key={job.id} className="p-3 rounded-xl border border-border text-xs flex justify-between">
+                  <div
+                    key={job.id}
+                    className="glass-obsidian-recessed p-3 text-xs flex justify-between"
+                  >
                     <div>
-                      <p className="font-bold flex items-center gap-1.5">
-                        <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                        {job.id} · {job.status}
+                      <p className="font-bold text-[#F8FAFC] flex items-center gap-1.5">
+                        <Sparkles className="h-3.5 w-3.5 text-[#38BDF8]" />
+                        <LtrNumber variant="mono">{job.id}</LtrNumber> · {job.status}
                       </p>
-                      <p className="text-muted-foreground">
-                        {job.sourceImagesCount} images · {job.extractedItemsCount} items
+                      <p className="text-[#94A3B8] mt-0.5">
+                        <LtrNumber variant="mono">{job.sourceImagesCount}</LtrNumber> images ·{' '}
+                        <LtrNumber variant="mono">{job.extractedItemsCount}</LtrNumber> items
                       </p>
                     </div>
-                    <div className="text-end font-mono">
-                      <p>{job.tokensUsed.toLocaleString()} tok</p>
-                      <p className="text-muted-foreground">{job.estimatedCostEgp} EGP</p>
+                    <div className="text-end">
+                      <LtrNumber variant="mono" className="text-[#F8FAFC] block">
+                        {job.tokensUsed.toLocaleString()} tok
+                      </LtrNumber>
+                      <LtrNumber variant="mono" className="text-[#5EEAD4]">
+                        {job.estimatedCostEgp} EGP
+                      </LtrNumber>
                     </div>
                   </div>
                 ))}
@@ -372,27 +413,37 @@ const BusinessesPage = () => {
 
         {activeTab === 'usage' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-border bg-surface p-4 space-y-2">
-              <h3 className="text-sm font-bold">{isAr ? 'إحصائيات المنيو' : 'Menu Engagement'}</h3>
-              <p className="text-xs text-muted-foreground">
+            <div className="surface-card rounded-[20px] p-5 space-y-2">
+              <h3 className="text-sm font-bold text-[#F8FAFC]">
+                {isAr ? 'إحصائيات المنيو' : 'Menu Engagement'}
+              </h3>
+              <p className="text-xs text-[#94A3B8]">
                 {isAr ? 'إجمالي مسحات QR:' : 'Total QR Scans:'}{' '}
-                <strong className="text-foreground">{detail.menuScansTotal.toLocaleString()}</strong>
+                <LtrNumber variant="display" className="font-bold text-[#F8FAFC]">
+                  {detail.menuScansTotal.toLocaleString()}
+                </LtrNumber>
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-[#94A3B8]">
                 {isAr ? 'طلبات واتساب:' : 'WhatsApp Orders:'}{' '}
-                <strong className="text-foreground">{detail.whatsappOrdersTotal.toLocaleString()}</strong>
+                <LtrNumber variant="display" className="font-bold text-[#5EEAD4]">
+                  {detail.whatsappOrdersTotal.toLocaleString()}
+                </LtrNumber>
               </p>
             </div>
-            <div className="rounded-2xl border border-border bg-surface p-4 space-y-2">
-              <h3 className="text-sm font-bold">
-                {isAr ? `شكاوى 1–3★ (${detail.lowRatingComplaintsCount})` : `Low-Rating Feedback (${detail.lowRatingComplaintsCount})`}
+            <div className="surface-card rounded-[20px] p-5 space-y-2">
+              <h3 className="text-sm font-bold text-[#F8FAFC]">
+                {isAr
+                  ? `شكاوى 1–3★ (${detail.lowRatingComplaintsCount})`
+                  : `Low-Rating Feedback (${detail.lowRatingComplaintsCount})`}
               </h3>
               {detail.recentComplaints.length === 0 ? (
-                <p className="text-xs text-muted-foreground">{isAr ? 'لا توجد شكاوى مسجلة' : 'No complaints'}</p>
+                <p className="text-xs text-[#94A3B8]">
+                  {isAr ? 'لا توجد شكاوى مسجلة' : 'No complaints'}
+                </p>
               ) : (
                 detail.recentComplaints.map((c) => (
-                  <div key={c.id} className="p-2.5 rounded-xl bg-surface-subtle text-xs">
-                    <span className="font-bold text-amber-500">{c.rating}★</span> — {c.comment}
+                  <div key={c.id} className="glass-obsidian-recessed p-2.5 text-xs text-[#CBD5E1]">
+                    <span className="font-bold text-[#FBBF24]">{c.rating}★</span> — {c.comment}
                   </div>
                 ))
               )}
@@ -403,12 +454,12 @@ const BusinessesPage = () => {
         {activeTab === 'actions' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {can('impersonate_readonly') && (
-              <div className="rounded-2xl border border-border bg-surface p-4 space-y-3">
-                <h3 className="text-sm font-bold flex items-center gap-2">
-                  <Eye className="h-4 w-4 text-primary" />
+              <div className="surface-card rounded-[20px] p-5 space-y-3">
+                <h3 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
+                  <Eye className="h-4 w-4 text-[#38BDF8]" />
                   <span>{isAr ? 'دخول قراءة فقط للدعم (View-as-Tenant)' : 'Read-Only Support Impersonation'}</span>
                 </h3>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-[#94A3B8]">
                   {isAr
                     ? 'يصدر توكن قراءة فقط لمدة 15 دقيقة ويسجل في AdminAuditLogs (Owner فقط).'
                     : 'Issues a 15-minute ReadOnlySupport token logged in AdminAuditLogs (Owner only).'}
@@ -422,22 +473,22 @@ const BusinessesPage = () => {
                       showToast(isAr ? 'تم إصدار جلسة قراءة فقط (15د)' : 'Read-only token issued (15m)', 'info');
                     }
                   }}
-                  className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold cursor-pointer"
+                  className="btn-primary min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
                 >
                   {isAr ? 'إصدار جلسة دعم قراءة فقط' : 'Generate Read-Only Session'}
                 </button>
                 {impersonateToken && (
-                  <p className="text-[11px] font-mono break-all bg-surface-subtle p-2 rounded-lg">
-                    {impersonateToken}
-                  </p>
+                  <div className="glass-obsidian-recessed p-2.5 text-[11px] text-[#7DD3FC] break-all">
+                    <LtrNumber variant="mono">{impersonateToken}</LtrNumber>
+                  </div>
                 )}
               </div>
             )}
 
             {can('suspend_tenant') && (
-              <div className="rounded-2xl border border-rose-500/30 bg-surface p-4 space-y-3">
-                <h3 className="text-sm font-bold flex items-center gap-2 text-rose-600 dark:text-rose-400">
-                  <Ban className="h-4 w-4" />
+              <div className="surface-card rounded-[20px] border-[#F43F5E]/30 p-5 space-y-3">
+                <h3 className="text-sm font-bold flex items-center gap-2 text-[#FDA4AF]">
+                  <Ban className="h-4 w-4 text-[#F43F5E]" />
                   <span>
                     {detail.status === 'suspended'
                       ? isAr
@@ -453,7 +504,7 @@ const BusinessesPage = () => {
                   value={suspendReason}
                   onChange={(e) => setSuspendReason(e.target.value)}
                   placeholder={isAr ? 'السبب الذي يظهر عند فتح المنيو...' : 'Reason shown when opening menu...'}
-                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
+                  className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
                 />
                 <button
                   type="button"
@@ -477,10 +528,8 @@ const BusinessesPage = () => {
                       'info'
                     );
                   }}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer ${
-                    detail.status === 'suspended'
-                      ? 'bg-emerald-600 hover:bg-emerald-700'
-                      : 'bg-rose-600 hover:bg-rose-700'
+                  className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                    detail.status === 'suspended' ? 'btn-primary' : 'btn-danger'
                   }`}
                 >
                   {detail.status === 'suspended' ? (
@@ -501,6 +550,136 @@ const BusinessesPage = () => {
       </div>
     );
   }
+
+  const tenantColumns: DataTableColumn<(typeof tenants)[number]>[] = [
+    {
+      id: 'tenant',
+      header: isAr ? 'المطعم' : 'Tenant',
+      accessorKey: 'businessName',
+      sortable: true,
+      minWidth: '200px',
+      cell: ({ row: t }) => (
+        <div>
+          <Link
+            to={`/tenants/${t.tenantId}`}
+            className="font-bold text-[#F8FAFC] hover:text-[#7DD3FC]"
+          >
+            {t.businessName}
+          </Link>
+          <p className="text-[11px] text-[#94A3B8] mt-0.5">
+            <LtrNumber variant="mono">/{t.slug}</LtrNumber> · {t.city}
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: 'owner',
+      header: isAr ? 'المالك' : 'Owner',
+      accessorKey: 'ownerName',
+      sortable: true,
+      cell: ({ row: t }) => (
+        <div>
+          <p className="font-medium text-[#CBD5E1]">{t.ownerName}</p>
+          <LtrNumber variant="mono" className="text-[11px] text-[#94A3B8]">
+            {t.ownerPhone}
+          </LtrNumber>
+        </div>
+      ),
+    },
+    {
+      id: 'plan',
+      header: isAr ? 'الباقة / الحالة' : 'Plan / Status',
+      accessorKey: 'planId',
+      sortable: true,
+      cell: ({ row: t }) => (
+        <span>
+          <span
+            className={`font-bold ${t.planId === 'pro_brand' ? 'text-[#F3D98B]' : 'text-[#F8FAFC]'}`}
+          >
+            {t.planId}
+          </span>{' '}
+          · <span className="text-[#94A3B8]">{t.status}</span>
+        </span>
+      ),
+    },
+    {
+      id: 'usage',
+      header: isAr ? 'الاستهلاك' : 'Usage',
+      cell: ({ row: t }) => (
+        <span className="text-[#CBD5E1]">
+          <LtrNumber variant="mono">
+            {t.branchesUsed}/{t.branchesLimit}
+          </LtrNumber>{' '}
+          {isAr ? 'فرع' : 'br'} ·{' '}
+          <LtrNumber variant="mono">
+            {t.productsUsed}/{t.productsLimit ?? '∞'}
+          </LtrNumber>{' '}
+          {isAr ? 'صنف' : 'items'}
+        </span>
+      ),
+    },
+    {
+      id: 'setup',
+      header: isAr ? 'الإعداد' : 'Setup',
+      accessorKey: 'setupCompletionPercent',
+      sortable: true,
+      cell: ({ row: t }) => (
+        <LtrNumber variant="mono" className="font-semibold text-[#5EEAD4]">
+          {t.setupCompletionPercent}%
+        </LtrNumber>
+      ),
+    },
+    {
+      id: 'actions',
+      header: '',
+      align: 'end',
+      width: '56px',
+      cell: ({ row: t }) => (
+        <DropdownMenu
+          trigger={
+            <button
+              type="button"
+              className="btn-secondary inline-flex h-8 w-8 items-center justify-center rounded-lg cursor-pointer"
+              aria-label="Actions"
+            >
+              <MoreVertical className="h-4 w-4 text-[#94A3B8]" />
+            </button>
+          }
+          items={[
+            {
+              id: 'view',
+              label: isAr ? 'فتح ملف المطعم 360°' : 'Open 360° View',
+              icon: <Eye className="h-3.5 w-3.5" />,
+              onClick: () => navigate(`/tenants/${t.tenantId}`),
+            },
+            {
+              id: 'extend',
+              label: isAr ? 'تمديد التجربة +7 أيام' : 'Extend Trial +7d',
+              icon: <Clock className="h-3.5 w-3.5" />,
+              disabled: !can('extend_trial'),
+              onClick: async () => {
+                await dispatch(
+                  extendTrialThunk({
+                    tenantId: t.tenantId,
+                    days: 7,
+                    reason: 'Quick +7d extension',
+                  })
+                );
+                showToast(isAr ? 'تم تمديد التجربة +7 أيام' : 'Extended +7 days', 'success');
+              },
+            },
+            {
+              id: 'menu',
+              label: isAr ? 'فتح المنيو العام' : 'Open Public Menu',
+              icon: <ExternalLink className="h-3.5 w-3.5" />,
+              onClick: () =>
+                window.open(`${MENU_BASE_URL}/${t.slug}`, '_blank', 'noopener,noreferrer'),
+            },
+          ]}
+        />
+      ),
+    },
+  ];
 
   // ─── TENANTS DIRECTORY (/tenants) ─────────────────────────────────────────
   return (
@@ -531,10 +710,10 @@ const BusinessesPage = () => {
             key={pill.id}
             type="button"
             onClick={() => handleSmartFilter(pill.id)}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold border cursor-pointer ${
+            className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
               smartFilter === pill.id
-                ? 'bg-primary text-primary-foreground border-primary'
-                : 'bg-surface border-border text-muted-foreground hover:text-foreground'
+                ? 'bg-gradient-to-r from-[#0D5A8A] to-[#188AC2] text-white border-[#38BDF8]/45 shadow-[0_6px_18px_rgba(16,107,163,0.3)]'
+                : 'bg-[rgba(255,255,255,0.04)] border-[rgba(255,255,255,0.10)] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-[rgba(255,255,255,0.18)]'
             }`}
           >
             {isAr ? pill.ar : pill.en}
@@ -545,7 +724,7 @@ const BusinessesPage = () => {
       {/* Search + Plan/Status Filters */}
       <div className="flex flex-wrap gap-3">
         <div className="relative flex-1 min-w-56">
-          <Search className="h-4 w-4 text-muted-foreground absolute top-2.5 inset-s-3" />
+          <Search className="h-4 w-4 text-[#94A3B8] absolute top-3 inset-s-3" />
           <input
             type="text"
             value={search}
@@ -553,7 +732,7 @@ const BusinessesPage = () => {
             placeholder={
               isAr ? 'بحث بالاسم، slug، الإيميل، الموبايل، أو TenantId...' : 'Search name, slug, email, phone, ID...'
             }
-            className="w-full rounded-xl border border-border bg-surface ps-9 pe-3 py-2 text-xs outline-none focus:border-primary"
+            className="w-full min-h-[42px] rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] ps-9 pe-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
           />
         </div>
         <Select
@@ -582,88 +761,18 @@ const BusinessesPage = () => {
       </div>
 
       {/* Tenants Table */}
-      <div className="rounded-2xl border border-border bg-surface overflow-x-auto">
-        <table className="w-full text-xs text-start">
-          <thead className="border-b border-border bg-surface-subtle/50 text-muted-foreground">
-            <tr>
-              <th className="p-3 text-start font-semibold">{isAr ? 'المطعم' : 'Tenant'}</th>
-              <th className="p-3 text-start font-semibold">{isAr ? 'المالك' : 'Owner'}</th>
-              <th className="p-3 text-start font-semibold">{isAr ? 'الباقة / الحالة' : 'Plan / Status'}</th>
-              <th className="p-3 text-start font-semibold">{isAr ? 'الاستهلاك' : 'Usage'}</th>
-              <th className="p-3 text-start font-semibold">{isAr ? 'الإعداد' : 'Setup'}</th>
-              <th className="p-3 text-end font-semibold">{isAr ? 'فتح' : 'Open'}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/60">
-            {tenants.map((t) => (
-              <tr key={t.tenantId} className="hover:bg-surface-subtle/40">
-                <td className="p-3">
-                  <Link to={`/tenants/${t.tenantId}`} className="font-bold text-foreground hover:text-primary">
-                    {t.businessName}
-                  </Link>
-                  <p className="text-[11px] text-muted-foreground">/{t.slug} · {t.city}</p>
-                </td>
-                <td className="p-3">
-                  <p className="font-medium text-foreground">{t.ownerName}</p>
-                  <p className="text-[11px] text-muted-foreground" dir="ltr">{t.ownerPhone}</p>
-                </td>
-                <td className="p-3">
-                  <span className="font-bold">{t.planId}</span> ·{' '}
-                  <span className="text-muted-foreground">{t.status}</span>
-                </td>
-                <td className="p-3 tabular-nums text-muted-foreground">
-                  {t.branchesUsed}/{t.branchesLimit} {isAr ? 'فرع' : 'br'} · {t.productsUsed}/{t.productsLimit ?? '∞'}{' '}
-                  {isAr ? 'صنف' : 'items'}
-                </td>
-                <td className="p-3 tabular-nums">{t.setupCompletionPercent}%</td>
-                <td className="p-3 text-end">
-                  <DropdownMenu
-                    trigger={
-                      <button
-                        type="button"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface hover:bg-surface-subtle cursor-pointer"
-                        aria-label="Actions"
-                      >
-                        <MoreVertical className="h-4 w-4 text-muted-foreground" />
-                      </button>
-                    }
-                    items={[
-                      {
-                        id: 'view',
-                        label: isAr ? 'فتح ملف المطعم 360°' : 'Open 360° View',
-                        icon: <Eye className="h-3.5 w-3.5" />,
-                        onClick: () => navigate(`/tenants/${t.tenantId}`),
-                      },
-                      {
-                        id: 'extend',
-                        label: isAr ? 'تمديد التجربة +7 أيام' : 'Extend Trial +7d',
-                        icon: <Clock className="h-3.5 w-3.5" />,
-                        disabled: !can('extend_trial'),
-                        onClick: async () => {
-                          await dispatch(
-                            extendTrialThunk({
-                              tenantId: t.tenantId,
-                              days: 7,
-                              reason: 'Quick +7d extension',
-                            })
-                          );
-                          showToast(isAr ? 'تم تمديد التجربة +7 أيام' : 'Extended +7 days', 'success');
-                        },
-                      },
-                      {
-                        id: 'menu',
-                        label: isAr ? 'فتح المنيو العام' : 'Open Public Menu',
-                        icon: <ExternalLink className="h-3.5 w-3.5" />,
-                        onClick: () => window.open(`${MENU_BASE_URL}/${t.slug}`, '_blank', 'noopener,noreferrer'),
-                      },
-                    ]}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        data={tenants}
+        columns={tenantColumns}
+        keyExtractor={(t) => t.tenantId}
+        search={false}
+        enableSelection
+        enableDensitySwitcher
+        stickyFirstColumn
+        maxHeight="62dvh"
+        mobileCards
+        pagination={{ pageSize: 10, pageSizeOptions: [10, 25, 50] }}
+      />
     </div>
   );
 };

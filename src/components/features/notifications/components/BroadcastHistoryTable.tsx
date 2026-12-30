@@ -10,7 +10,7 @@ import {
   Eye,
   Copy
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type {
   NotificationBroadcast,
   NotificationChannel,
@@ -172,7 +172,7 @@ const BroadcastHistoryTable: FC<BroadcastHistoryTableProps> = ({
           <select
             value={channelFilter}
             aria-label="Filter by Channel"
-            onChange={(e) => setChannelFilter(e.target.value as any)}
+            onChange={(e) => setChannelFilter(e.target.value as 'all' | NotificationChannel)}
             className="h-9 px-3 rounded-xl bg-surface-subtle border border-border text-xs font-semibold text-foreground focus:outline-none cursor-pointer"
           >
             <option value="all">{t('notifications.filter.allChannels')}</option>
@@ -185,7 +185,7 @@ const BroadcastHistoryTable: FC<BroadcastHistoryTableProps> = ({
           <select
             value={typeFilter}
             aria-label="Filter by Type"
-            onChange={(e) => setTypeFilter(e.target.value as any)}
+            onChange={(e) => setTypeFilter(e.target.value as 'all' | NotificationType)}
             className="h-9 px-3 rounded-xl bg-surface-subtle border border-border text-xs font-semibold text-foreground focus:outline-none cursor-pointer"
           >
             <option value="all">{t('notifications.filter.allTypes')}</option>
@@ -200,7 +200,7 @@ const BroadcastHistoryTable: FC<BroadcastHistoryTableProps> = ({
           <select
             value={statusFilter}
             aria-label="Filter by Status"
-            onChange={(e) => setStatusFilter(e.target.value as any)}
+            onChange={(e) => setStatusFilter(e.target.value as 'all' | BroadcastStatus)}
             className="h-9 px-3 rounded-xl bg-surface-subtle border border-border text-xs font-semibold text-foreground focus:outline-none cursor-pointer"
           >
             <option value="all">{t('notifications.filter.allStatuses')}</option>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useTranslation } from '../../../../app/context/LanguageContext';
-import { useToast } from '../../common/Toast';
+import { useTranslation } from '../../../../app/context/useTranslation';
+import { useToast } from '../../common/useToast';
 import ConfirmDialog from '../../common/ConfirmDialog';
 import { Plus, Store, Clock, ShieldCheck } from 'lucide-react';
 import BranchesLocationsTab from './sections/BranchesLocationsTab';

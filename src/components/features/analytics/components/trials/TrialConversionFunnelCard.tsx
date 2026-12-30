@@ -7,7 +7,7 @@ import {
   Clock,
   ArrowRight,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import {
   TRIAL_CONVERSION_STEPS,
   TRIAL_STATUS_OVERVIEW,

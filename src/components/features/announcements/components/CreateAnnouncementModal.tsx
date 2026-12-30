@@ -11,7 +11,7 @@ import {
   CheckCircle2,
   Check,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { SystemAnnouncement, AnnouncementType, AnnouncementAudience } from '../announcements.types';
 import { AVAILABLE_PLANS, AVAILABLE_BUSINESSES } from '../../feature-flags/feature-flags.mock';
 
@@ -113,7 +113,7 @@ export const CreateAnnouncementModal: FC<CreateAnnouncementModalProps> = memo(({
     }
 
     let targetIds: string[] = [];
-    let targetLabels: string[] = [];
+    let targetLabels: string[];
 
     if (audience === 'plans') {
       if (selectedPlanIds.length === 0) {

@@ -1,5 +1,5 @@
 import { useState, type FC } from 'react';
-import { useTranslation } from '../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../app/context/useTranslation';
 import { INITIAL_BROADCASTS } from './notification.mock';
 import type {
   NotificationBroadcast,

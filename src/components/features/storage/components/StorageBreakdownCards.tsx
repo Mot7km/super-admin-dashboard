@@ -6,7 +6,7 @@ import {
   ScrollText,
   FolderArchive,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { StorageCategoryBreakdown } from '../storage.types';
 
 type StorageBreakdownCardsProps = {

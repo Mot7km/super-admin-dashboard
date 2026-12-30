@@ -6,7 +6,7 @@ import {
   GitBranch,
   ArrowUpRight,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import { PLATFORM_ACTIVITY_DATA } from '../../analytics.mock';
 
 export const BusinessPlatformActivityStrip: FC = memo(() => {

@@ -6,7 +6,7 @@ import {
   Building2,
   CreditCard,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { PulsePoint } from '../analytics.types';
 import { PULSE_CHART_MONTHLY, PULSE_CHART_WEEKLY } from '../analytics.mock';
 

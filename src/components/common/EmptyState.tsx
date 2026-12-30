@@ -1,7 +1,7 @@
 import React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Inbox } from 'lucide-react';
-import { useTranslation } from '../../../app/context/LanguageContext';
+import { useTranslation } from '../../../app/context/useTranslation';
 
 interface EmptyStateProps {
   icon?: LucideIcon;
@@ -31,18 +31,19 @@ const EmptyState: React.FC<EmptyStateProps> = ({
   const displayAction = actionLabelKey ? t(actionLabelKey) : actionLabel;
 
   return (
-    <div className="flex flex-col items-center justify-center p-8 text-center rounded-2xl border border-dashed border-[var(--color-border)] bg-[var(--surface)]/50 my-4">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--primary)]/10 text-[var(--primary)] mb-3 ring-1 ring-[var(--primary)]/20">
+    <div className="surface-card rounded-[20px] border-dashed border-[rgba(255,255,255,0.14)] flex flex-col items-center justify-center p-8 text-center my-4">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#38BDF8]/12 border border-[#38BDF8]/30 text-[#38BDF8] mb-3 shadow-[0_0_20px_rgba(56,189,248,0.16)]">
         <Icon className="h-7 w-7" />
       </div>
-      <h3 className="text-base font-bold text-[var(--text-primary)]">{displayTitle}</h3>
+      <h3 className="text-base font-bold text-[#F8FAFC]">{displayTitle}</h3>
       {displaySubtitle && (
-        <p className="mt-1 text-xs text-[var(--text-muted)] max-w-sm">{displaySubtitle}</p>
+        <p className="mt-1.5 text-xs text-[#94A3B8] max-w-sm leading-relaxed">{displaySubtitle}</p>
       )}
       {displayAction && onAction && (
         <button
+          type="button"
           onClick={onAction}
-          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-[var(--primary-dark)] transition cursor-pointer"
+          className="btn-primary mt-4 min-h-[40px] inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
         >
           {displayAction}
         </button>

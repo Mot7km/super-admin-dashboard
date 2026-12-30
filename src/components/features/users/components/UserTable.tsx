@@ -25,7 +25,7 @@ import {
   Clock,
   ExternalLink,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { GlobalUser, UserModalAction, UserRole, UserStatus, DeviceType } from '../users.types';
 
 type UserTableProps = {
@@ -131,6 +131,7 @@ const getDeviceIcon = (type: DeviceType) => {
 
 const UserTable: FC<UserTableProps> = ({ users, onOpenModal }) => {
   const { t, locale } = useTranslation();
+  const [nowMs] = useState(() => Date.now());
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -159,7 +160,7 @@ const UserTable: FC<UserTableProps> = ({ users, onOpenModal }) => {
 
   const getRelativeTime = (isoString: string) => {
     try {
-      const diffMs = Date.now() - new Date(isoString).getTime();
+      const diffMs = nowMs - new Date(isoString).getTime();
       const diffMinutes = Math.floor(diffMs / (1000 * 60));
       const diffHours = Math.floor(diffMinutes / 60);
       const diffDays = Math.floor(diffHours / 24);

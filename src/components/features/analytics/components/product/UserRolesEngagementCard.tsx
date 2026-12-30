@@ -5,7 +5,7 @@ import {
   Flame,
   Zap,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import { USER_ROLES_DATA, USER_ENGAGEMENT_SEGMENTS } from '../../analytics.mock';
 
 export const UserRolesEngagementCard: FC = memo(() => {

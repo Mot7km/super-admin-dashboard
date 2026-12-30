@@ -9,7 +9,7 @@ import {
   FilterX,
   History,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { IntegrationCategory, IntegrationEnvironment } from '../integrations.types';
 
 type IntegrationsCategoryTabsProps = {

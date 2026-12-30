@@ -14,12 +14,13 @@ import {
   Download,
   Layers,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type {
   AuditFilterState,
   AuditCategory,
   AuditDatePreset,
   AuditLogEntry,
+  AuditStatus,
 } from '../audit.types';
 
 type AuditFilterBarProps = {
@@ -297,7 +298,7 @@ const AuditFilterBar: FC<AuditFilterBarProps> = ({
             <select
               value={filters.status}
               aria-label={t('audit.filter.status')}
-              onChange={(e) => onFilterChange('status', e.target.value as any)}
+              onChange={(e) => onFilterChange('status', e.target.value as 'all' | AuditStatus)}
               className="w-full h-9 pl-8 pr-7 rtl:pl-8 rtl:pr-8 rounded-xl bg-surface-subtle border border-border/70 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer transition-all appearance-none"
             >
               <option value="all">{t('audit.filter.allStatuses')}</option>

@@ -5,7 +5,7 @@ import {
   Trash2,
   ShieldAlert,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { FeatureFlag } from '../feature-flags.types';
 
 type KillSwitchConfirmModalProps = {

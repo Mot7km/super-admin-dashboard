@@ -16,7 +16,7 @@ import {
   Clock,
   KeyRound,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { IntegrationItem, IntegrationStatus } from '../integrations.types';
 
 type IntegrationCardGridProps = {

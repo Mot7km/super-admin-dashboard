@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Activity, Database, HardDrive, ShieldCheck, Users } from 'lucide-react';
-import { useAuth } from '../../../app/context/AuthContext';
-import { useTranslation } from '../../../app/context/LanguageContext';
+import { useAuth } from '../../../app/context/useAuth';
+import { useTranslation } from '../../../app/context/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
 import {
   fetchSecurityDataThunk,
@@ -9,8 +9,10 @@ import {
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
-import { useToast } from '../../../src/components/common/Toast';
+import { useToast } from '../../../src/components/common/useToast';
+import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
 import Select from '../../../src/components/ui/Select';
+import LtrNumber from '../../../src/components/ui/LtrNumber';
 import type { AdminRole } from '../../../src/types/superAdmin';
 
 const SecurityPage = () => {
@@ -28,6 +30,60 @@ const SecurityPage = () => {
   useEffect(() => {
     void dispatch(fetchSecurityDataThunk());
   }, [dispatch]);
+
+  const logColumns: DataTableColumn<(typeof logs)[number]>[] = [
+    {
+      id: 'admin',
+      header: 'Admin',
+      accessorKey: 'adminName',
+      sortable: true,
+      minWidth: '170px',
+      cell: ({ row: log }) => (
+        <span className="font-semibold text-[#F8FAFC]">
+          {log.adminName} <span className="text-[#94A3B8]">({log.adminRole})</span>
+        </span>
+      ),
+    },
+    {
+      id: 'action',
+      header: 'Action',
+      accessorKey: 'action',
+      sortable: true,
+      cell: ({ row: log }) => (
+        <LtrNumber variant="mono" className="font-bold text-[#7DD3FC]">
+          {log.action}
+        </LtrNumber>
+      ),
+    },
+    {
+      id: 'target',
+      header: 'Target',
+      accessorKey: 'targetId',
+      cell: ({ row: log }) => (
+        <LtrNumber variant="mono" className="text-[#CBD5E1]">
+          {log.targetType}:{log.targetId}
+        </LtrNumber>
+      ),
+    },
+    {
+      id: 'note',
+      header: 'Note',
+      accessorKey: 'note',
+      cell: ({ row: log }) => <span className="text-[#94A3B8]">{log.note || '—'}</span>,
+    },
+    {
+      id: 'time',
+      header: 'IP / Time',
+      align: 'end',
+      accessorKey: 'createdAt',
+      sortable: true,
+      cell: ({ row: log }) => (
+        <LtrNumber variant="mono" className="text-[#94A3B8]">
+          {log.ipAddress} · {new Date(log.createdAt).toLocaleString()}
+        </LtrNumber>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -79,20 +135,22 @@ const SecurityPage = () => {
       )}
 
       {/* Admin Team RBAC */}
-      <div className="rounded-2xl border border-border bg-surface p-4 space-y-3">
-        <h2 className="text-sm font-bold flex items-center gap-2">
-          <Users className="h-4 w-4 text-primary" />
+      <div className="surface-card rounded-[20px] p-5 space-y-3">
+        <h2 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
+          <Users className="h-4 w-4 text-[#38BDF8]" />
           <span>{isAr ? 'فريق المشرفين (RBAC)' : 'Admin Team (RBAC)'}</span>
         </h2>
         <div className="space-y-2">
           {team.map((member) => (
             <div
               key={member.id}
-              className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-border text-xs"
+              className="glass-obsidian-recessed flex flex-wrap items-center justify-between gap-2 p-3 text-xs"
             >
               <div>
-                <p className="font-bold text-foreground">{member.name}</p>
-                <p className="text-muted-foreground">{member.email}</p>
+                <p className="font-bold text-[#F8FAFC]">{member.name}</p>
+                <LtrNumber variant="mono" className="text-[#94A3B8]">
+                  {member.email}
+                </LtrNumber>
               </div>
               <div className="w-48">
                 <Select
@@ -122,42 +180,20 @@ const SecurityPage = () => {
       </div>
 
       {/* Immutable Audit Logs */}
-      <div className="rounded-2xl border border-border bg-surface overflow-x-auto">
-        <div className="p-4 border-b border-border flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-primary" />
-          <h2 className="text-sm font-bold">
-            {isAr ? 'سجل التدقيق الإلزامي (AdminAuditLogs)' : 'Immutable AdminAuditLogs'}
-          </h2>
-        </div>
-        <table className="w-full text-xs text-start">
-          <thead className="border-b border-border bg-surface-subtle/50 text-muted-foreground">
-            <tr>
-              <th className="p-3 text-start font-semibold">Admin</th>
-              <th className="p-3 text-start font-semibold">Action</th>
-              <th className="p-3 text-start font-semibold">Target</th>
-              <th className="p-3 text-start font-semibold">Note</th>
-              <th className="p-3 text-end font-semibold">IP / Time</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/60">
-            {logs.map((log) => (
-              <tr key={log.id} className="hover:bg-surface-subtle/40">
-                <td className="p-3 font-semibold">
-                  {log.adminName} <span className="text-muted-foreground">({log.adminRole})</span>
-                </td>
-                <td className="p-3 font-mono font-bold text-primary">{log.action}</td>
-                <td className="p-3 font-mono">
-                  {log.targetType}:{log.targetId}
-                </td>
-                <td className="p-3 text-muted-foreground">{log.note || '—'}</td>
-                <td className="p-3 text-end font-mono text-muted-foreground">
-                  {log.ipAddress} · {new Date(log.createdAt).toLocaleString()}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        title={isAr ? 'سجل التدقيق الإلزامي (AdminAuditLogs)' : 'Immutable AdminAuditLogs'}
+        data={logs}
+        columns={logColumns}
+        keyExtractor={(log) => log.id}
+        enableSelection
+        stickyFirstColumn
+        maxHeight="58dvh"
+        mobileCards
+        search={{
+          placeholder: isAr ? 'بحث بالمشرف أو الإجراء أو الملاحظة...' : 'Search admin, action, note...',
+        }}
+        pagination={{ pageSize: 10, pageSizeOptions: [10, 25, 50, 100] }}
+      />
     </div>
   );
 };

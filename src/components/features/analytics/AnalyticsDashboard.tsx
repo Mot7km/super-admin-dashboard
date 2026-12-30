@@ -6,8 +6,8 @@ import {
   ArrowRight,
   TrendingUp,
 } from 'lucide-react';
-import { useTranslation } from '../../../../app/context/LanguageContext';
-import { useToast } from '../../common/Toast';
+import { useTranslation } from '../../../../app/context/useTranslation';
+import { useToast } from '../../common/useToast';
 import type {
   TimeRange,
   AnalyticsTab,

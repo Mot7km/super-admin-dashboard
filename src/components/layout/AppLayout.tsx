@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useState, type ComponentType } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   CreditCard,
@@ -9,8 +9,6 @@ import {
   TrendingUp,
   Headphones,
   ShieldCheck,
-  Sun,
-  Moon,
   Globe,
   LogOut,
   Menu,
@@ -18,35 +16,65 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ChevronDown,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  FileText,
+  Users,
+  LayoutTemplate,
+  Rocket,
+  HelpCircle,
+  SearchCode,
+  Scale,
+  Trash2,
+  Layers,
 } from 'lucide-react';
-import { useAuth } from '../../../app/context/AuthContext';
-import { useTranslation } from '../../../app/context/LanguageContext';
-import { useTheme } from '../../../app/context/ThemeContext';
+import { useAuth } from '../../../app/context/useAuth';
+import { useTranslation } from '../../../app/context/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { fetchSidebarBadges } from '../../store/slices/superAdminSlice';
 import { DropdownMenu } from '../ui/DropdownMenu';
+import { Mot7kmBackground } from '../ui/Mot7kmBackground';
+import { ScrollHorizonDivider } from '../ui/ScrollHorizonDivider';
+import { ResponsiveContainer } from '../responsive/ResponsiveContainer';
+import { LtrNumber } from '../ui/LtrNumber';
+import Footer from './Footer';
 
 interface NavEntry {
   to: string;
   labelEn: string;
   labelAr: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: ComponentType<{ className?: string }>;
   badge?: number;
   badgeTone?: 'warning' | 'danger' | 'neutral';
-  tier: 'P0' | 'P1' | 'P2';
+}
+
+interface NavCategory {
+  id: string;
+  titleEn: string;
+  titleAr: string;
+  icon: ComponentType<{ className?: string }>;
+  items: NavEntry[];
 }
 
 const AppLayout = () => {
   const { locale, isRtl, toggleLocale } = useTranslation();
-  const { theme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
+  const location = useLocation();
   const isAr = locale === 'ar';
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const dispatch = useAppDispatch();
   const badges = useAppSelector((state) => state.ui.badges);
   const isDemo = useAppSelector((state) => state.ui.isDemoMode);
+
+  const toggleCategory = (categoryId: string) => {
+    setCollapsedGroups((prev) => ({
+      ...prev,
+      [categoryId]: !prev[categoryId],
+    }));
+  };
 
   useEffect(() => {
     const loadBadges = () => {
@@ -65,189 +93,488 @@ const AppLayout = () => {
     };
   }, [dispatch]);
 
-  const navItems: NavEntry[] = [
+  const navCategories: NavCategory[] = [
     {
-      to: '/',
-      labelEn: 'Overview',
-      labelAr: 'نظرة عامة',
-      icon: LayoutDashboard,
-      tier: 'P0',
+      id: 'core_ops',
+      titleEn: 'SaaS Core Ops',
+      titleAr: 'التشغيل والاشتراكات',
+      icon: Layers,
+      items: [
+        {
+          to: '/',
+          labelEn: 'Overview',
+          labelAr: 'نظرة عامة',
+          icon: LayoutDashboard,
+        },
+        {
+          to: '/payments',
+          labelEn: 'InstaPay Queue',
+          labelAr: 'مراجعة التحويلات',
+          icon: CreditCard,
+          badge: badges.pendingPayments,
+          badgeTone: 'danger',
+        },
+        {
+          to: '/tenants',
+          labelEn: 'Tenants',
+          labelAr: 'المطاعم والمشتركين',
+          icon: Store,
+          badge: badges.expiringTrials,
+          badgeTone: 'warning',
+        },
+        {
+          to: '/plans',
+          labelEn: 'Plans & Founding 30',
+          labelAr: 'الباقات وFounding 30',
+          icon: Tags,
+        },
+      ],
     },
     {
-      to: '/payments',
-      labelEn: 'InstaPay Queue',
-      labelAr: 'مراجعة التحويلات',
-      icon: CreditCard,
-      badge: badges.pendingPayments,
-      badgeTone: 'danger',
-      tier: 'P0',
-    },
-    {
-      to: '/tenants',
-      labelEn: 'Tenants',
-      labelAr: 'المطاعم والمشتركين',
-      icon: Store,
-      badge: badges.expiringTrials,
-      badgeTone: 'warning',
-      tier: 'P0',
-    },
-    {
-      to: '/plans',
-      labelEn: 'Plans & Promos',
-      labelAr: 'الباقات والعروض',
-      icon: Tags,
-      tier: 'P0',
-    },
-    {
-      to: '/ai-imports',
-      labelEn: 'AI Importer',
-      labelAr: 'مراقب الـ AI',
-      icon: Sparkles,
-      badge: badges.failedAi,
-      badgeTone: 'danger',
-      tier: 'P1',
-    },
-    {
-      to: '/growth',
-      labelEn: 'Growth & Referrals',
-      labelAr: 'النمو والإحالات',
+      id: 'growth_support',
+      titleEn: 'Growth & Support',
+      titleAr: 'النمو والدعم',
       icon: TrendingUp,
-      tier: 'P1',
+      items: [
+        {
+          to: '/ai-imports',
+          labelEn: 'AI Importer',
+          labelAr: 'مراقب الـ AI',
+          icon: Sparkles,
+          badge: badges.failedAi,
+          badgeTone: 'danger',
+        },
+        {
+          to: '/growth',
+          labelEn: 'Growth & Referrals',
+          labelAr: 'النمو والشركاء (?ref=)',
+          icon: TrendingUp,
+        },
+        {
+          to: '/support',
+          labelEn: 'Support & Broadcast',
+          labelAr: 'الدعم والإعلانات',
+          icon: Headphones,
+          badge: badges.openTickets,
+          badgeTone: 'warning',
+        },
+        {
+          to: '/website/leads',
+          labelEn: 'Leads & Waitlist',
+          labelAr: 'العملاء والـ Waitlist',
+          icon: Users,
+          badge: badges.newLeads,
+          badgeTone: 'warning',
+        },
+      ],
     },
     {
-      to: '/support',
-      labelEn: 'Support & Broadcast',
-      labelAr: 'الدعم والإعلانات',
-      icon: Headphones,
-      badge: badges.openTickets,
-      badgeTone: 'warning',
-      tier: 'P1',
+      id: 'website_cms',
+      titleEn: 'Website CMS',
+      titleAr: 'إدارة الموقع والمحتوى',
+      icon: Globe,
+      items: [
+        {
+          to: '/website/settings',
+          labelEn: 'Brand & Settings',
+          labelAr: 'الإعدادات والهوية',
+          icon: Globe,
+        },
+        {
+          to: '/website/templates',
+          labelEn: 'Demo & Simulator',
+          labelAr: 'القوالب والمحاكي',
+          icon: LayoutTemplate,
+        },
+        {
+          to: '/website/blog',
+          labelEn: 'Blog & Sitemap',
+          labelAr: 'المدونة والـ SEO',
+          icon: FileText,
+        },
+        {
+          to: '/website/features',
+          labelEn: 'Features & Roadmap',
+          labelAr: 'المميزات وخارطة OS',
+          icon: Rocket,
+        },
+        {
+          to: '/website/content',
+          labelEn: 'FAQ, About & Team',
+          labelAr: 'الأسئلة وعن متحكم',
+          icon: HelpCircle,
+        },
+        {
+          to: '/website/seo-media',
+          labelEn: 'SEO, 301s & Media',
+          labelAr: 'السيو والوسائط 301',
+          icon: SearchCode,
+        },
+      ],
     },
     {
-      to: '/security',
-      labelEn: 'Audit & Team',
-      labelAr: 'سجل التدقيق والفريق',
+      id: 'compliance',
+      titleEn: 'Compliance & Security',
+      titleAr: 'الامتثال والحوكمة',
       icon: ShieldCheck,
-      tier: 'P2',
+      items: [
+        {
+          to: '/website/legal',
+          labelEn: 'Legal & Versions',
+          labelAr: 'السياسات القانونية',
+          icon: Scale,
+        },
+        {
+          to: '/compliance/deletions',
+          labelEn: 'Deletion Queue (7d)',
+          labelAr: 'حذف الحسابات (7 أيام)',
+          icon: Trash2,
+          badge: badges.pendingDeletions,
+          badgeTone: 'warning',
+        },
+        {
+          to: '/security',
+          labelEn: 'Audit & Team',
+          labelAr: 'سجل التدقيق والفريق',
+          icon: ShieldCheck,
+        },
+      ],
     },
   ];
+
+  const isRouteActive = (to: string) => {
+    if (to === '/') return location.pathname === '/';
+    return location.pathname === to || location.pathname.startsWith(`${to}/`);
+  };
+
+  const allCollapsed = navCategories.every((c) => Boolean(collapsedGroups[c.id]));
+
+  const handleToggleAllCategories = () => {
+    const nextState: Record<string, boolean> = {};
+    navCategories.forEach((c) => {
+      nextState[c.id] = !allCollapsed;
+    });
+    setCollapsedGroups(nextState);
+  };
 
   const renderBadge = (count?: number, tone: NavEntry['badgeTone'] = 'neutral') => {
     if (!count || count <= 0) return null;
     const cls =
       tone === 'danger'
-        ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
+        ? 'bg-[#F43F5E]/15 text-[#FDA4AF] border-[#F43F5E]/35'
         : tone === 'warning'
-          ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
-          : 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30';
+          ? 'bg-[#F3D98B]/14 text-[#F3D98B] border-[#D4AF37]/35'
+          : 'bg-[rgba(255,255,255,0.06)] text-[#CBD5E1] border-[rgba(255,255,255,0.12)]';
     return (
-      <span className={`px-1.5 py-0.5 text-[11px] font-mono font-bold rounded-md border ${cls}`}>
-        {count}
+      <span className={`px-1.5 py-0.5 text-[10px] font-bold rounded-md border shrink-0 ${cls}`}>
+        <LtrNumber variant="mono">{count}</LtrNumber>
       </span>
     );
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-[var(--surface)] border-e border-[var(--color-border)]">
-      <div className="p-3 space-y-4">
-        {/* Mot7km Brand Header */}
-        <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between'} px-2 py-2`}>
+    <div className="flex h-full flex-col justify-between bg-[#060B18]/96 backdrop-blur-2xl border-e border-[rgba(255,255,255,0.08)]">
+      {/* Brand Header */}
+      <div className="shrink-0">
+        <div
+          className={`flex items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3.5'} h-15`}
+        >
           {!collapsed && (
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--card)] border border-[var(--color-border)] p-1 shadow-[var(--card-shadow)]">
+            <NavLink
+              to="/"
+              onClick={() => setMobileOpen(false)}
+              className="group flex items-center gap-2.5 min-w-0"
+            >
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0A1124] border border-[rgba(255,255,255,0.14)] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] transition-transform duration-300 group-hover:rotate-12">
                 <img
                   src="/assets/logo/Mot7km_Logo.png"
                   alt="Mot7km"
                   className="h-full w-full object-contain"
                 />
               </div>
-              <div>
-                <p className="text-sm font-extrabold bg-brand-gradient text-gradient leading-tight">
-                  Mot7km
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold text-[#F8FAFC] leading-tight flex items-center gap-1.5">
+                  <span>Mot7km</span>
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#38BDF8] shadow-[0_0_8px_#38BDF8]" />
                 </p>
-                <p className="text-[11px] font-medium text-[var(--text-muted)] leading-tight">
-                  {isAr ? 'لوحة السوبر أدمن' : 'Super Admin'}
+                <p className="text-[11px] font-medium text-[#94A3B8] leading-tight truncate">
+                  {isAr ? 'لوحة السوبر أدمن' : 'Super Admin OS'}
                 </p>
               </div>
-            </div>
+            </NavLink>
           )}
-          <button
-            type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            className="hidden lg:flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--elevated)] hover:text-[var(--text-primary)] cursor-pointer"
-            aria-label={isAr ? 'طي القائمة' : 'Toggle sidebar'}
-          >
-            {collapsed ? (
-              isRtl ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />
-            ) : (
-              isRtl ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileOpen(false)}
-            className="lg:hidden flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--elevated)] hover:text-[var(--text-primary)] cursor-pointer"
-            aria-label={isAr ? 'إغلاق القائمة' : 'Close menu'}
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
 
-        {/* Navigation Links */}
-        <nav className="space-y-1" aria-label="Super Admin Navigation">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === '/'}
-                onClick={() => setMobileOpen(false)}
-                title={collapsed ? (isAr ? item.labelAr : item.labelEn) : undefined}
-                className={({ isActive }) =>
-                  `relative flex items-center ${collapsed ? 'justify-center px-0' : 'justify-between px-3'
-                  } py-2.5 rounded-xl text-xs font-semibold transition-all ${isActive
-                    ? 'bg-gradient-to-r from-[var(--primary)]/15 via-[var(--primary)]/8 to-transparent text-[var(--primary)] font-bold border border-[var(--primary)]/25 shadow-2xs'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--elevated)]/70 hover:text-[var(--text-primary)] border border-transparent'
-                  }`
+          <div className="flex items-center gap-1">
+            {!collapsed && (
+              <button
+                type="button"
+                onClick={handleToggleAllCategories}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#94A3B8] hover:bg-[rgba(255,255,255,0.07)] hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                title={
+                  allCollapsed
+                    ? isAr
+                      ? 'فتح كل الفئات'
+                      : 'Expand all groups'
+                    : isAr
+                      ? 'طي كل الفئات'
+                      : 'Collapse all groups'
                 }
+                aria-label={allCollapsed ? 'Expand all categories' : 'Collapse all categories'}
               >
-                {({ isActive }) => (
-                  <>
-                    {isActive && (
+                {allCollapsed ? (
+                  <ChevronsUpDown className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronsDownUp className="h-3.5 w-3.5" />
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setCollapsed((c) => !c)}
+              className="hidden lg:flex h-9 w-9 items-center justify-center rounded-xl text-[#94A3B8] hover:bg-[rgba(255,255,255,0.07)] hover:text-[#F8FAFC] transition-colors cursor-pointer"
+              aria-label={isAr ? 'طي القائمة الجانبية' : 'Toggle sidebar'}
+            >
+              {collapsed ? (
+                isRtl ? (
+                  <PanelLeftClose className="h-4 w-4" />
+                ) : (
+                  <PanelLeftOpen className="h-4 w-4" />
+                )
+              ) : isRtl ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              className="lg:hidden flex h-10 w-10 items-center justify-center rounded-xl text-[#94A3B8] hover:bg-[rgba(255,255,255,0.07)] hover:text-[#F8FAFC] cursor-pointer"
+              aria-label={isAr ? 'إغلاق القائمة' : 'Close menu'}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+        <ScrollHorizonDivider variant="sky" />
+      </div>
+
+      {/* Categorized Collapsible Navigation */}
+      <div
+        className={`flex-1 p-3 space-y-2.5 ${
+          collapsed ? 'overflow-visible' : 'overflow-y-auto hide-scrollbar'
+        }`}
+      >
+        {collapsed && (
+          <div className="flex justify-center pb-2 mb-1 border-b border-[rgba(255,255,255,0.08)]">
+            <NavLink
+              to="/"
+              className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0A1124] border border-[rgba(255,255,255,0.14)] p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+              title="Mot7km Super Admin"
+            >
+              <img
+                src="/assets/logo/Mot7km_Logo.png"
+                alt="Mot7km"
+                className="h-full w-full object-contain"
+              />
+            </NavLink>
+          </div>
+        )}
+
+        <nav className="space-y-2" aria-label="Super Admin Navigation">
+          {navCategories.map((category) => {
+            const CategoryIcon = category.icon;
+            const isOpen = !collapsedGroups[category.id];
+            const hasActiveChild = category.items.some((entry) => isRouteActive(entry.to));
+            const categoryBadgeTotal = category.items.reduce(
+              (sum, entry) => sum + (entry.badge ?? 0),
+              0
+            );
+            const hasDanger = category.items.some(
+              (entry) => (entry.badge ?? 0) > 0 && entry.badgeTone === 'danger'
+            );
+
+            // Collapsed Desktop Mode: Category Icon with Obsidian Flyout Popover
+            if (collapsed) {
+              return (
+                <div key={category.id} className="relative group/cat flex justify-center">
+                  <button
+                    type="button"
+                    aria-label={isAr ? category.titleAr : category.titleEn}
+                    className={`relative flex h-11 w-11 items-center justify-center rounded-xl border transition-all cursor-pointer ${
+                      hasActiveChild
+                        ? 'bg-[#106BA3]/22 border-[#38BDF8]/45 text-[#7DD3FC] shadow-[0_0_16px_rgba(56,189,248,0.22)]'
+                        : 'bg-[rgba(255,255,255,0.03)] border-[rgba(255,255,255,0.08)] text-[#94A3B8] hover:bg-[rgba(255,255,255,0.08)] hover:text-[#F8FAFC]'
+                    }`}
+                  >
+                    {hasActiveChild && (
+                      <span className="absolute inset-y-2 w-1 rounded-e-full bg-brand-gradient inset-s-0 shadow-[0_0_8px_rgba(56,189,248,0.75)]" />
+                    )}
+                    <CategoryIcon className="h-4 w-4" />
+                    {categoryBadgeTotal > 0 && (
                       <span
-                        className={`absolute inset-y-1.5 w-1 rounded-e-full bg-brand-gradient ${isRtl ? 'right-0 rounded-s-full rounded-e-none' : 'left-0'
-                          }`}
+                        className={`absolute -top-1 -inset-e-1 h-2.5 w-2.5 rounded-full ring-2 ring-[#060B18] ${
+                          hasDanger ? 'bg-[#F43F5E]' : 'bg-[#F3D98B]'
+                        }`}
                       />
                     )}
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Icon className="h-4 w-4 shrink-0" />
-                      {!collapsed && (
-                        <span className="truncate">{isAr ? item.labelAr : item.labelEn}</span>
-                      )}
+                  </button>
+
+                  {/* Hover Flyout Popover */}
+                  <div className="pointer-events-none group-hover/cat:pointer-events-auto group-focus-within/cat:pointer-events-auto opacity-0 group-hover/cat:opacity-100 group-focus-within/cat:opacity-100 scale-95 group-hover/cat:scale-100 group-focus-within/cat:scale-100 transition-all duration-150 absolute top-0 inset-s-full ms-2.5 z-50 min-w-[232px] before:content-[''] before:absolute before:inset-y-0 before:-inset-s-3 before:w-3">
+                    <div className="glass-bezel-sky rounded-[18px]">
+                      <div className="glass-obsidian rounded-[16.5px] p-2 space-y-1">
+                        <div className="flex items-center justify-between px-2.5 py-1.5 border-b border-[rgba(255,255,255,0.08)] mb-1">
+                          <div className="flex items-center gap-2">
+                            <CategoryIcon className="h-3.5 w-3.5 text-[#38BDF8]" />
+                            <span className="text-xs font-bold text-[#F8FAFC]">
+                              {isAr ? category.titleAr : category.titleEn}
+                            </span>
+                          </div>
+                          {categoryBadgeTotal > 0 ? (
+                            renderBadge(categoryBadgeTotal, hasDanger ? 'danger' : 'warning')
+                          ) : (
+                            <span className="px-1.5 py-0.5 text-[10px] rounded bg-[rgba(255,255,255,0.06)] text-[#94A3B8]">
+                              <LtrNumber variant="mono">{category.items.length}</LtrNumber>
+                            </span>
+                          )}
+                        </div>
+                        <div className="space-y-0.5">
+                          {category.items.map((item) => {
+                            const Icon = item.icon;
+                            return (
+                              <NavLink
+                                key={item.to}
+                                to={item.to}
+                                end={item.to === '/'}
+                                className={({ isActive }) =>
+                                  `flex min-h-[36px] items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                                    isActive
+                                      ? 'bg-[#106BA3]/22 border border-[#38BDF8]/40 text-[#7DD3FC] font-bold'
+                                      : 'text-[#CBD5E1] hover:bg-[rgba(255,255,255,0.06)] hover:text-[#F8FAFC] border border-transparent'
+                                  }`
+                                }
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                                  <span className="truncate">
+                                    {isAr ? item.labelAr : item.labelEn}
+                                  </span>
+                                </div>
+                                {renderBadge(item.badge, item.badgeTone)}
+                              </NavLink>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
-                    {!collapsed && renderBadge(item.badge, item.badgeTone)}
-                  </>
+                  </div>
+                </div>
+              );
+            }
+
+            // Expanded Mode: Collapsible Category Accordion with Inset Obsidian Rail
+            return (
+              <div key={category.id} className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => toggleCategory(category.id)}
+                  aria-expanded={isOpen}
+                  aria-controls={`sidebar-group-${category.id}`}
+                  className={`flex min-h-[32px] w-full items-center justify-between px-2.5 py-1 rounded-lg text-[11px] font-bold eyebrow-latin transition-colors cursor-pointer ${
+                    hasActiveChild
+                      ? 'text-[#CBD5E1]'
+                      : 'text-[#64748B] hover:text-[#CBD5E1]'
+                  }`}
+                >
+                  <span className="truncate">{isAr ? category.titleAr : category.titleEn}</span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {!isOpen && categoryBadgeTotal > 0 && (
+                      renderBadge(categoryBadgeTotal, hasDanger ? 'danger' : 'warning')
+                    )}
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                        isOpen ? 'rotate-0 text-[#CBD5E1]' : isRtl ? 'rotate-90' : '-rotate-90'
+                      }`}
+                    />
+                  </div>
+                </button>
+
+                {isOpen && (
+                  <div
+                    id={`sidebar-group-${category.id}`}
+                    className="space-y-0.5"
+                  >
+                    {category.items.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <NavLink
+                          key={item.to}
+                          to={item.to}
+                          end={item.to === '/'}
+                          onClick={() => setMobileOpen(false)}
+                          className={({ isActive }) =>
+                            `group/nav relative flex min-h-[38px] items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                              isActive
+                                ? 'bg-[rgba(56,189,248,0.10)] text-[#F8FAFC] font-bold'
+                                : 'text-[#94A3B8] hover:bg-[rgba(255,255,255,0.05)] hover:text-[#F8FAFC]'
+                            }`
+                          }
+                        >
+                          {({ isActive }) => (
+                            <>
+                              {isActive && (
+                                <span
+                                  aria-hidden="true"
+                                  className="absolute inset-y-2 inset-s-0 w-[3px] rounded-e-full bg-[#38BDF8]"
+                                />
+                              )}
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <Icon
+                                  className={`h-3.5 w-3.5 shrink-0 transition-colors ${
+                                    isActive
+                                      ? 'text-[#38BDF8]'
+                                      : 'text-[#94A3B8] group-hover/nav:text-[#F8FAFC]'
+                                  }`}
+                                />
+                                <span className="truncate">
+                                  {isAr ? item.labelAr : item.labelEn}
+                                </span>
+                              </div>
+                              {renderBadge(item.badge, item.badgeTone)}
+                            </>
+                          )}
+                        </NavLink>
+                      );
+                    })}
+                  </div>
                 )}
-              </NavLink>
+              </div>
             );
           })}
         </nav>
       </div>
 
-      {/* User & Logout Footer */}
-      <div className="border-t border-border p-3 space-y-2">
+      {/* User & Sign Out Footer */}
+      <div className="shrink-0 border-t border-[rgba(255,255,255,0.08)] p-3 space-y-2 pb-safe">
         {!collapsed && user && (
-          <div className="px-2 py-1.5 rounded-xl bg-surface-subtle/60 border border-border/60">
-            <p className="text-xs font-bold text-foreground truncate">{user.name}</p>
-            <p className="text-[11px] text-muted-foreground truncate">{user.role}</p>
+          <div className="px-3 py-2.5 rounded-xl glass-obsidian-recessed flex items-center gap-2.5">
+            <span className="h-8 w-8 shrink-0 rounded-lg bg-[#188AC2]/20 border border-[#38BDF8]/35 text-[#7DD3FC] font-extrabold flex items-center justify-center text-xs">
+              {user.name.slice(0, 1).toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[#F8FAFC] truncate">{user.name}</p>
+              <p className="text-[11px] text-[#94A3B8] truncate">{user.role}</p>
+            </div>
           </div>
         )}
         <button
           type="button"
           onClick={() => void logout()}
-          className={`flex w-full items-center ${collapsed ? 'justify-center' : 'gap-2.5 px-3'
-            } py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer`}
+          title={collapsed ? (isAr ? 'تسجيل الخروج' : 'Sign Out') : undefined}
+          className={`flex min-h-[42px] w-full items-center ${
+            collapsed ? 'justify-center' : 'gap-2.5 px-3'
+          } py-2 rounded-xl text-xs font-semibold text-[#FDA4AF] hover:bg-[#F43F5E]/14 border border-transparent hover:border-[#F43F5E]/30 transition-all cursor-pointer`}
         >
           <LogOut className="h-4 w-4 shrink-0" />
           {!collapsed && <span>{isAr ? 'تسجيل الخروج' : 'Sign Out'}</span>}
@@ -257,11 +584,13 @@ const AppLayout = () => {
   );
 
   return (
-    <div className="flex min-h-dvh bg-background text-foreground">
+    <div className="relative flex min-h-[100dvh] bg-[#050914] text-[#F8FAFC]">
+      <Mot7kmBackground />
+
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-dvh shrink-0 transition-all duration-200 ${
-          collapsed ? 'w-16' : 'w-64'
+        className={`relative z-30 hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-[100dvh] shrink-0 transition-all duration-200 ${
+          collapsed ? 'w-[76px]' : 'w-72'
         }`}
       >
         {sidebarContent}
@@ -271,113 +600,108 @@ const AppLayout = () => {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#040813]/80 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="relative z-10 w-72 max-w-[85vw] h-full shadow-2xl">
+          <div className="relative z-10 w-76 max-w-[86vw] h-full shadow-[0_24px_64px_rgba(4,8,19,0.88)]">
             {sidebarContent}
           </div>
         </div>
       )}
 
       {/* Main Content Area */}
-      <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--color-border)] bg-[var(--surface)]/90 backdrop-blur-md px-4 lg:px-6">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              className="lg:hidden h-9 w-9 rounded-lg border border-[var(--color-border)] bg-[var(--card)] flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--elevated)] cursor-pointer"
-              aria-label="Open menu"
-            >
-              <Menu className="h-4 w-4" />
-            </button>
-            <div className="hidden sm:flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-brand-gradient" />
-              <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                {isAr ? 'مركز قيادة Mot7km · مصر (EGP)' : 'Mot7km Command Center · Egypt (EGP)'}
+      <div className="relative z-10 flex flex-1 flex-col min-w-0">
+        <header className="sticky top-0 z-20 bg-[#040813]/82 backdrop-blur-xl pt-safe">
+          <div className="flex h-15 items-center justify-between px-4 lg:px-6 safe-padding">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                className="lg:hidden h-11 w-11 rounded-xl eyebrow-pill flex items-center justify-center text-[#F8FAFC] hover:bg-[rgba(255,255,255,0.08)] cursor-pointer"
+                aria-label="Open menu"
+              >
+                <Menu className="h-4 w-4" />
+              </button>
+              <div className="hidden sm:flex items-center gap-2.5">
+                <span className="h-2 w-2 rounded-full bg-[#38BDF8] shadow-[0_0_8px_#38BDF8]" />
+                <span className="text-xs font-semibold text-[#CBD5E1]">
+                  {isAr ? 'مركز قيادة Mot7km · مصر (EGP)' : 'Mot7km Command Center · Egypt (EGP)'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                  isDemo
+                    ? 'bg-[#F3D98B]/12 text-[#F3D98B] border-[#D4AF37]/35'
+                    : 'bg-[#14B8A6]/14 text-[#5EEAD4] border-[#14B8A6]/35'
+                }`}
+              >
+                {isDemo
+                  ? isAr
+                    ? 'وضع معاينة محلي'
+                    : 'Demo Mode'
+                  : isAr
+                    ? 'متصل بالخادم'
+                    : 'Live API'}
               </span>
+
+              <button
+                type="button"
+                onClick={toggleLocale}
+                className="min-h-[38px] px-3 rounded-xl eyebrow-pill hover:bg-[rgba(255,255,255,0.08)] text-xs font-semibold text-[#F8FAFC] flex items-center gap-1.5 cursor-pointer"
+                title={isAr ? 'Switch to English' : 'التبديل للعربية'}
+              >
+                <Globe className="h-3.5 w-3.5 text-[#7DD3FC]" />
+                <span>{isAr ? 'EN' : 'عربي'}</span>
+              </button>
+
+              {user && (
+                <DropdownMenu
+                  trigger={
+                    <button
+                      type="button"
+                      className="min-h-[38px] px-2.5 rounded-xl eyebrow-pill hover:bg-[rgba(255,255,255,0.08)] text-xs font-semibold text-[#F8FAFC] flex items-center gap-2 cursor-pointer"
+                    >
+                      <span className="h-6 w-6 rounded-lg bg-[#188AC2]/20 border border-[#38BDF8]/35 text-[#7DD3FC] font-bold flex items-center justify-center text-[11px]">
+                        {user.name.slice(0, 1).toUpperCase()}
+                      </span>
+                      <span className="hidden sm:inline max-w-28 truncate">{user.name}</span>
+                      <ChevronDown className="h-3.5 w-3.5 text-[#94A3B8]" />
+                    </button>
+                  }
+                  header={
+                    <div>
+                      <p className="text-xs font-bold text-[#F8FAFC] truncate">{user.name}</p>
+                      <p className="text-[11px] text-[#94A3B8] truncate">
+                        {user.role} · <LtrNumber variant="mono">{user.email}</LtrNumber>
+                      </p>
+                    </div>
+                  }
+                  items={[
+                    {
+                      id: 'logout',
+                      label: isAr ? 'تسجيل الخروج' : 'Sign Out',
+                      icon: <LogOut className="h-3.5 w-3.5" />,
+                      danger: true,
+                      onClick: () => void logout(),
+                    },
+                  ]}
+                />
+              )}
             </div>
           </div>
-
-          <div className="flex items-center gap-2">
-            <span
-              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${isDemo
-                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'
-                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
-                }`}
-            >
-              {isDemo
-                ? isAr
-                  ? 'وضع معاينة محلي'
-                  : 'Demo Mode'
-                : isAr
-                  ? 'متصل بالخادم'
-                  : 'Live API'}
-            </span>
-
-            <button
-              type="button"
-              onClick={toggleLocale}
-              className="h-9 px-2.5 rounded-lg border border-border bg-surface-subtle/50 hover:bg-surface-subtle text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-              title={isAr ? 'Switch to English' : 'التبديل للعربية'}
-            >
-              <Globe className="h-3.5 w-3.5 text-muted-foreground" />
-              <span>{isAr ? 'EN' : 'عربي'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="h-9 w-9 rounded-lg border border-border bg-surface-subtle/50 hover:bg-surface-subtle flex items-center justify-center cursor-pointer"
-              aria-label="Toggle theme"
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4 text-amber-400" />
-              ) : (
-                <Moon className="h-4 w-4 text-slate-600" />
-              )}
-            </button>
-
-            {user && (
-              <DropdownMenu
-                trigger={
-                  <button
-                    type="button"
-                    className="h-9 px-2.5 rounded-lg border border-border bg-surface-subtle/50 hover:bg-surface-subtle text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span className="h-5 w-5 rounded-md bg-primary/15 text-primary font-bold flex items-center justify-center text-[11px]">
-                      {user.name.slice(0, 1).toUpperCase()}
-                    </span>
-                    <span className="hidden sm:inline max-w-28 truncate">{user.name}</span>
-                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                  </button>
-                }
-                header={
-                  <div>
-                    <p className="text-xs font-bold text-foreground truncate">{user.name}</p>
-                    <p className="text-[11px] text-muted-foreground truncate">
-                      {user.role} · {user.email}
-                    </p>
-                  </div>
-                }
-                items={[
-                  {
-                    id: 'logout',
-                    label: isAr ? 'تسجيل الخروج' : 'Sign Out',
-                    icon: <LogOut className="h-3.5 w-3.5" />,
-                    danger: true,
-                    onClick: () => void logout(),
-                  },
-                ]}
-              />
-            )}
-          </div>
+          <ScrollHorizonDivider variant="sky" />
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto">
-          <Outlet />
+        <main className="flex-1 py-5 lg:py-6">
+          <ResponsiveContainer>
+            <Outlet />
+          </ResponsiveContainer>
         </main>
+
+        <Footer />
       </div>
     </div>
   );

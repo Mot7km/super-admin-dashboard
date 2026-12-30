@@ -27,7 +27,7 @@ import {
   Rocket,
   Layers,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { RevenuePoint, SubscriptionPlanShare } from '../home.types';
 
 type HomeChartsProps = {

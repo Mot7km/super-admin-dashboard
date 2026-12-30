@@ -7,7 +7,7 @@ import {
   ShieldCheck,
   Coins,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import { MRR_MOVEMENT_SUMMARY } from '../../analytics.mock';
 
 export const RevenueKpiStrip: FC = memo(() => {

@@ -7,7 +7,7 @@ import {
   CheckCircle2,
   Lock
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { AdminUser, RoleDefinition } from '../admin.types';
 
 type AdminKpiStripProps = {

@@ -4,7 +4,7 @@ import {
   Award,
   Zap,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 
 export const OverviewInsightBanners: FC = memo(() => {
   const { t } = useTranslation();

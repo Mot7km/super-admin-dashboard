@@ -12,12 +12,14 @@ import {
   ChevronDown,
   ArrowUpDown,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type {
   PaymentFilterState,
   PaymentTransaction,
   Invoice,
   PaymentStatus,
+  PaymentProviderId,
+  PaymentMethodType,
 } from '../payments.types';
 
 type PaymentFilterBarProps = {
@@ -247,7 +249,7 @@ const PaymentFilterBar: FC<PaymentFilterBarProps> = ({
             <select
               value={filters.provider}
               aria-label={t('payments.filterByProvider') || 'Filter by Gateway'}
-              onChange={(e) => onFilterChange('provider', e.target.value as any)}
+              onChange={(e) => onFilterChange('provider', e.target.value as 'all' | PaymentProviderId)}
               className="w-full h-9 pl-8 pr-7 rtl:pl-8 rtl:pr-8 rounded-xl bg-surface-subtle border border-border/70 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer transition-all appearance-none"
             >
               <option value="all">{t('payments.allGateways') || 'All Gateways'}</option>
@@ -268,7 +270,7 @@ const PaymentFilterBar: FC<PaymentFilterBarProps> = ({
             <select
               value={filters.method}
               aria-label={t('payments.filterByMethod') || 'Filter by Method'}
-              onChange={(e) => onFilterChange('method', e.target.value as any)}
+              onChange={(e) => onFilterChange('method', e.target.value as 'all' | PaymentMethodType)}
               className="w-full h-9 pl-8 pr-7 rtl:pl-8 rtl:pr-8 rounded-xl bg-surface-subtle border border-border/70 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer transition-all appearance-none"
             >
               <option value="all">{t('payments.allMethods') || 'All Methods'}</option>
@@ -310,7 +312,7 @@ const PaymentFilterBar: FC<PaymentFilterBarProps> = ({
             <select
               value={filters.sortBy}
               aria-label={t('payments.sortBy') || 'Sort By'}
-              onChange={(e) => onFilterChange('sortBy', e.target.value as any)}
+              onChange={(e) => onFilterChange('sortBy', e.target.value as PaymentFilterState['sortBy'])}
               className="w-full h-9 pl-8 pr-7 rtl:pl-8 rtl:pr-8 rounded-xl bg-surface-subtle border border-border/70 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer transition-all appearance-none"
             >
               <option value="date_desc">

@@ -5,7 +5,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { MaintenanceSettings, GeneralSettings } from '../global-settings.types';
 
 type MaintenanceLivePreviewModalProps = {

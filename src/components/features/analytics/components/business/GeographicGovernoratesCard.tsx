@@ -4,7 +4,7 @@ import {
   Building,
   Compass,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import { EGYPT_GOVERNORATES_DATA } from '../../analytics.mock';
 
 export const GeographicGovernoratesCard: FC = memo(() => {

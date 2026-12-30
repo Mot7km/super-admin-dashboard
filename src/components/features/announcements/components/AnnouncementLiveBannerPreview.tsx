@@ -9,7 +9,7 @@ import {
   Pin,
   Eye,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { SystemAnnouncement } from '../announcements.types';
 
 type AnnouncementLiveBannerPreviewProps = {

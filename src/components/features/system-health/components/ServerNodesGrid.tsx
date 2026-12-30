@@ -10,7 +10,7 @@ import {
   Zap,
   RotateCw,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { ServerNode, NodeType } from '../system-health.types';
 
 type ServerNodesGridProps = {

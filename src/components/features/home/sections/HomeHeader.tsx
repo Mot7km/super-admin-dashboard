@@ -5,7 +5,7 @@ import {
   Plus,
   LayoutDashboard,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import { PageHeader, type PageHeaderBadge } from '../../../common/header';
 
 type HomeHeaderProps = {

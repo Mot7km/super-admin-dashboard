@@ -14,7 +14,7 @@ import {
   FileText,
   User
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { AuditModalAction } from '../audit.types';
 
 interface AuditActionModalsProps {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import { Store, Building2, Clock, Share2, Save, Phone, Mail, Globe, DollarSign } from 'lucide-react';
 import TimeRangePicker from '../../../ui/TimeRangeSlider';
 import Select from '../../../ui/Select';

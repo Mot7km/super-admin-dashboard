@@ -5,7 +5,7 @@ import {
   Gauge,
   Wifi,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { ResourceMetric } from '../system-health.types';
 
 type ResourceUtilizationCardsProps = {

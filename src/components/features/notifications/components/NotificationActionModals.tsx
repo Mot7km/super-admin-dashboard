@@ -6,7 +6,7 @@ import {
   Radio,
   Clock
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { NotificationModalAction } from '../notification.types';
 
 type NotificationActionModalsProps = {

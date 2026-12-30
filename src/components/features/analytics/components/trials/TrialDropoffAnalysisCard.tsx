@@ -6,7 +6,7 @@ import {
   PhoneCall,
   Send,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import { TRIAL_DROPOFF_REASONS } from '../../analytics.mock';
 
 export const TrialDropoffAnalysisCard: FC = memo(() => {

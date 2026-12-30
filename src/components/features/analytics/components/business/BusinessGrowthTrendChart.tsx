@@ -3,7 +3,7 @@ import {
   TrendingUp,
   Sparkles,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import type { BusinessGrowthMonth } from '../../analytics.types';
 import { BUSINESS_GROWTH_MONTHS } from '../../analytics.mock';
 

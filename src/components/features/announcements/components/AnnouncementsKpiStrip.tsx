@@ -7,7 +7,7 @@ import {
   CheckCircle2,
   Zap,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { SystemAnnouncement, ApiEndpointHealth } from '../announcements.types';
 
 type AnnouncementsKpiStripProps = {

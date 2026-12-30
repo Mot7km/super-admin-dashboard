@@ -7,7 +7,7 @@ import {
   ArrowUpRight,
   ShieldCheck,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { IntegrationsKpiSummary } from '../integrations.types';
 
 type IntegrationsKpiStripProps = {

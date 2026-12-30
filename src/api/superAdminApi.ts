@@ -1,41 +1,88 @@
 import {
+  INITIAL_ABOUT_PILLARS,
+  INITIAL_ABOUT_TIMELINE,
   INITIAL_ADMIN_TEAM,
   INITIAL_AI_JOBS,
   INITIAL_AUDIT_LOGS,
+  INITIAL_BLOG_ARTICLES,
   INITIAL_BROADCASTS,
+  INITIAL_COHORT_CAMPAIGN,
+  INITIAL_DELETION_REQUESTS,
+  INITIAL_DEMO_TEMPLATES,
+  INITIAL_FAQS,
   INITIAL_GROWTH_FUNNEL,
+  INITIAL_LEGAL_DOCS,
+  INITIAL_MEDIA_ASSETS,
   INITIAL_OVERVIEW,
+  INITIAL_PARTNER_REFERRALS,
   INITIAL_PAYMENT_CONFIG,
   INITIAL_PAYMENT_REQUESTS,
   INITIAL_PLANS,
+  INITIAL_PRICING_MATRIX,
+  INITIAL_PRODUCT_FEATURES,
   INITIAL_PROMO_CODES,
   INITIAL_REFERRAL_LEADERS,
+  INITIAL_ROADMAP_MODULES,
+  INITIAL_ROADMAP_WAITLIST,
+  INITIAL_ROI_SETTINGS,
+  INITIAL_SEO_OVERRIDES,
+  INITIAL_SIMULATOR_PRESETS,
   INITIAL_SYSTEM_HEALTH,
+  INITIAL_TEAM_MEMBERS,
   INITIAL_TENANTS,
   INITIAL_TICKETS,
+  INITIAL_URL_REDIRECTS,
+  INITIAL_WEBSITE_BRAND,
+  INITIAL_WEBSITE_LEADS,
 } from '../data/superAdminMock';
 import type {
+  AboutPillarItem,
+  AboutTimelineItem,
   AdminRole,
   AdminTeamMember,
   AdminUser,
   AiImportJob,
   AiImportStatus,
   AuditLogEntry,
+  BlogArticle,
   BroadcastHistoryItem,
+  CohortCampaign,
+  DeletionChecklist,
+  DeletionRequestItem,
+  DeletionStatus,
+  DemoSimulatorPresets,
+  DemoTemplate,
+  FaqItem,
   GrowthFunnelData,
+  LegalDocumentVersion,
   ManualPaymentRequest,
+  MediaAssetItem,
   OverviewKpis,
+  PartnerReferralCode,
   PaymentGatewayConfig,
   PaymentRequestStatus,
   PlanId,
+  PricingMatrixRow,
+  ProductFeatureItem,
   PromoCodeItem,
   ReferralLeaderItem,
+  RevalidatePayload,
+  RevalidateResult,
+  RoadmapOsModule,
+  RoadmapWaitlistEntry,
+  RoiCalculatorSettings,
+  SeoOverrideItem,
   SubscriptionPlanConfig,
   SupportTicketItem,
   SystemHealthStatus,
+  TeamMemberItem,
   TenantDetail,
   TenantStatus,
   TenantSummary,
+  UrlRedirect,
+  WebsiteBrandSettings,
+  WebsiteLead,
+  WebsiteLeadStage,
 } from '../types/superAdmin';
 
 const API_BASE_URL =
@@ -59,6 +106,28 @@ const demoState = {
   auditLogs: structuredClone(INITIAL_AUDIT_LOGS),
   admins: structuredClone(INITIAL_ADMIN_TEAM),
   systemHealth: structuredClone(INITIAL_SYSTEM_HEALTH),
+  websiteBrand: structuredClone(INITIAL_WEBSITE_BRAND),
+  cohortCampaign: structuredClone(INITIAL_COHORT_CAMPAIGN),
+  pricingMatrix: structuredClone(INITIAL_PRICING_MATRIX),
+  roiSettings: structuredClone(INITIAL_ROI_SETTINGS),
+  blogArticles: structuredClone(INITIAL_BLOG_ARTICLES),
+  urlRedirects: structuredClone(INITIAL_URL_REDIRECTS),
+  websiteLeads: structuredClone(INITIAL_WEBSITE_LEADS),
+  demoTemplates: structuredClone(INITIAL_DEMO_TEMPLATES),
+  simulatorPresets: structuredClone(INITIAL_SIMULATOR_PRESETS),
+  productFeatures: structuredClone(INITIAL_PRODUCT_FEATURES),
+  roadmapModules: structuredClone(INITIAL_ROADMAP_MODULES),
+  roadmapWaitlist: structuredClone(INITIAL_ROADMAP_WAITLIST),
+  faqs: structuredClone(INITIAL_FAQS),
+  aboutTimeline: structuredClone(INITIAL_ABOUT_TIMELINE),
+  aboutPillars: structuredClone(INITIAL_ABOUT_PILLARS),
+  teamMembers: structuredClone(INITIAL_TEAM_MEMBERS),
+  legalDocs: structuredClone(INITIAL_LEGAL_DOCS),
+  partnerReferrals: structuredClone(INITIAL_PARTNER_REFERRALS),
+  deletionRequests: structuredClone(INITIAL_DELETION_REQUESTS),
+  seoOverrides: structuredClone(INITIAL_SEO_OVERRIDES),
+  mediaAssets: structuredClone(INITIAL_MEDIA_ASSETS),
+  lastRevalidation: null as RevalidateResult | null,
   isDemoMode: true,
 };
 
@@ -238,6 +307,25 @@ export const superAdminApi = {
         Date.now() + (req.billingCycle === 'annual' ? 365 : 30) * 86_400_000
       ).toISOString();
       if (payload.appliedDiscountPercent >= 30) tenant.isFoundingMember = true;
+    }
+
+    const isFoundingApproval =
+      payload.appliedDiscountPercent >= 30 ||
+      payload.promoCode === 'FOUNDING30' ||
+      req.isFoundingMemberEligible;
+    if (isFoundingApproval && demoState.cohortCampaign.claimedSpots < demoState.cohortCampaign.maxSpots) {
+      demoState.cohortCampaign.claimedSpots += 1;
+      demoState.cohortCampaign.updatedAt = new Date().toISOString();
+      if (demoState.cohortCampaign.claimedSpots >= demoState.cohortCampaign.maxSpots) {
+        demoState.cohortCampaign.isActive = false;
+      }
+      appendDemoAudit(
+        'COHORT_SPOT_CLAIMED',
+        'CohortCampaign',
+        demoState.cohortCampaign.code,
+        req.tenantId,
+        `Spot ${demoState.cohortCampaign.claimedSpots}/${demoState.cohortCampaign.maxSpots} claimed via InstaPay ${req.requestCode}`
+      );
     }
 
     appendDemoAudit(
@@ -595,5 +683,610 @@ export const superAdminApi = {
   async getSystemHealth(): Promise<SystemHealthStatus> {
     const res = await requestBackend<SystemHealthStatus>('/api/SuperAdmin/system-health');
     return res.ok ? res.data : structuredClone(demoState.systemHealth);
+  },
+
+  // ============================================================================
+  // Website CMS & Ops Custom APIs (with resilient demo fallback)
+  // ============================================================================
+
+  async getWebsiteSettings(): Promise<WebsiteBrandSettings> {
+    const res = await requestBackend<WebsiteBrandSettings>('/api/SuperAdmin/website/settings');
+    return res.ok ? res.data : structuredClone(demoState.websiteBrand);
+  },
+
+  async saveWebsiteSettings(settings: WebsiteBrandSettings): Promise<WebsiteBrandSettings> {
+    const payload: WebsiteBrandSettings = {
+      ...settings,
+      updatedAt: new Date().toISOString(),
+    };
+    const res = await requestBackend<WebsiteBrandSettings>('/api/SuperAdmin/website/settings', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) return res.data;
+
+    const prevJson = JSON.stringify({
+      whatsappNumber: demoState.websiteBrand.whatsappNumber,
+      instaPayNumber: demoState.websiteBrand.instaPayNumber,
+      supportEmail: demoState.websiteBrand.supportEmail,
+    });
+    demoState.websiteBrand = structuredClone(payload);
+    demoState.paymentConfig.instaPayNumber = payload.instaPayNumber;
+    demoState.paymentConfig.supportWhatsapp = payload.whatsappNumber;
+    demoState.paymentConfig.activationSlaTextAr = `يتم التحقق والتفعيل خلال ${payload.activationWindowAr} عبر إنستاباي.`;
+    demoState.paymentConfig.activationSlaTextEn = `Verified & activated within ${payload.activationWindowEn} via InstaPay.`;
+
+    appendDemoAudit(
+      'WEBSITE_BRAND_UPDATED',
+      'WebsiteBrandSettings',
+      'site_settings',
+      null,
+      'Updated mot7km.store brand & announcement config',
+      prevJson,
+      JSON.stringify({
+        whatsappNumber: payload.whatsappNumber,
+        instaPayNumber: payload.instaPayNumber,
+        supportEmail: payload.supportEmail,
+      })
+    );
+    return structuredClone(payload);
+  },
+
+  async getPricingCms(): Promise<{
+    cohortCampaign: CohortCampaign;
+    matrixRows: PricingMatrixRow[];
+    roiSettings: RoiCalculatorSettings;
+  }> {
+    const res = await requestBackend<{
+      cohortCampaign: CohortCampaign;
+      matrixRows: PricingMatrixRow[];
+      roiSettings: RoiCalculatorSettings;
+    }>('/api/SuperAdmin/website/pricing-cms');
+    if (res.ok) return res.data;
+    return {
+      cohortCampaign: structuredClone(demoState.cohortCampaign),
+      matrixRows: structuredClone(demoState.pricingMatrix).sort((a, b) => a.sortOrder - b.sortOrder),
+      roiSettings: structuredClone(demoState.roiSettings),
+    };
+  },
+
+  async saveCohortCampaign(campaign: CohortCampaign): Promise<CohortCampaign> {
+    const next: CohortCampaign = {
+      ...campaign,
+      claimedSpots: Math.max(0, Math.min(campaign.maxSpots, campaign.claimedSpots)),
+      isActive: campaign.claimedSpots >= campaign.maxSpots ? false : campaign.isActive,
+      updatedAt: new Date().toISOString(),
+    };
+    const res = await requestBackend<CohortCampaign>('/api/SuperAdmin/website/cohort-campaign', {
+      method: 'PUT',
+      body: JSON.stringify(next),
+    });
+    if (res.ok) return res.data;
+
+    const beforeSpots = demoState.cohortCampaign.claimedSpots;
+    demoState.cohortCampaign = structuredClone(next);
+    appendDemoAudit(
+      'COHORT_CAMPAIGN_UPDATED',
+      'CohortCampaign',
+      next.code,
+      null,
+      `Spots ${beforeSpots} -> ${next.claimedSpots}/${next.maxSpots} (active=${next.isActive})`
+    );
+    return structuredClone(next);
+  },
+
+  async savePricingMatrixRow(row: PricingMatrixRow): Promise<PricingMatrixRow> {
+    const res = await requestBackend<PricingMatrixRow>('/api/SuperAdmin/website/pricing-matrix', {
+      method: 'PUT',
+      body: JSON.stringify(row),
+    });
+    if (res.ok) return res.data;
+    const idx = demoState.pricingMatrix.findIndex((r) => r.id === row.id);
+    if (idx >= 0) demoState.pricingMatrix[idx] = structuredClone(row);
+    else demoState.pricingMatrix.push(structuredClone(row));
+    appendDemoAudit('PRICING_MATRIX_SAVED', 'PricingMatrixRow', row.id, null, row.labelEn);
+    return structuredClone(row);
+  },
+
+  async deletePricingMatrixRow(id: string): Promise<boolean> {
+    const res = await requestBackend(`/api/SuperAdmin/website/pricing-matrix/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (res.ok) return true;
+    const prevLen = demoState.pricingMatrix.length;
+    demoState.pricingMatrix = demoState.pricingMatrix.filter((r) => r.id !== id);
+    if (demoState.pricingMatrix.length < prevLen) {
+      appendDemoAudit('PRICING_MATRIX_DELETED', 'PricingMatrixRow', id, null);
+    }
+    return true;
+  },
+
+  async saveRoiSettings(settings: RoiCalculatorSettings): Promise<RoiCalculatorSettings> {
+    const res = await requestBackend<RoiCalculatorSettings>('/api/SuperAdmin/website/roi-settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    });
+    if (res.ok) return res.data;
+    demoState.roiSettings = structuredClone(settings);
+    appendDemoAudit(
+      'ROI_SETTINGS_UPDATED',
+      'RoiSettings',
+      'default',
+      null,
+      `Commission ${settings.defaultCommissionPct}%`
+    );
+    return structuredClone(settings);
+  },
+
+  async getBlogArticles(): Promise<{ articles: BlogArticle[]; redirects: UrlRedirect[] }> {
+    const [artRes, redRes] = await Promise.all([
+      requestBackend<BlogArticle[]>('/api/SuperAdmin/website/blog'),
+      requestBackend<UrlRedirect[]>('/api/SuperAdmin/website/redirects'),
+    ]);
+    return {
+      articles: artRes.ok ? artRes.data : structuredClone(demoState.blogArticles),
+      redirects: redRes.ok ? redRes.data : structuredClone(demoState.urlRedirects),
+    };
+  },
+
+  async upsertBlogArticle(
+    article: BlogArticle
+  ): Promise<{ article: BlogArticle; redirectCreated: UrlRedirect | null }> {
+    const existing = demoState.blogArticles.find((a) => a.id === article.id);
+    const updated: BlogArticle = {
+      ...article,
+      publishedAt:
+        article.status === 'published' && !article.publishedAt
+          ? new Date().toISOString()
+          : article.publishedAt,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const res = await requestBackend<{ article: BlogArticle; redirectCreated?: UrlRedirect | null }>(
+      '/api/SuperAdmin/website/blog',
+      {
+        method: existing ? 'PUT' : 'POST',
+        body: JSON.stringify(updated),
+      }
+    );
+    if (res.ok) {
+      return {
+        article: res.data.article,
+        redirectCreated: res.data.redirectCreated ?? null,
+      };
+    }
+
+    let redirectCreated: UrlRedirect | null = null;
+    if (existing && existing.status === 'published' && existing.slug !== updated.slug) {
+      redirectCreated = {
+        id: `red-${Date.now()}`,
+        sourcePath: `/blog/${existing.slug}`,
+        destinationPath: `/blog/${updated.slug}`,
+        statusCode: 301,
+        isActive: true,
+        createdAt: new Date().toISOString(),
+      };
+      demoState.urlRedirects.unshift(redirectCreated);
+    }
+
+    if (updated.isFeatured) {
+      demoState.blogArticles = demoState.blogArticles.map((a) =>
+        a.id === updated.id ? a : { ...a, isFeatured: false }
+      );
+    }
+
+    const idx = demoState.blogArticles.findIndex((a) => a.id === updated.id);
+    if (idx >= 0) demoState.blogArticles[idx] = structuredClone(updated);
+    else demoState.blogArticles.unshift(structuredClone(updated));
+
+    appendDemoAudit(
+      updated.status === 'published' ? 'BLOG_ARTICLE_PUBLISHED' : 'BLOG_ARTICLE_SAVED',
+      'BlogArticle',
+      updated.id,
+      null,
+      `slug=${updated.slug} status=${updated.status}`
+    );
+
+    return {
+      article: structuredClone(updated),
+      redirectCreated,
+    };
+  },
+
+  async getWebsiteLeads(stage?: WebsiteLeadStage | 'all'): Promise<WebsiteLead[]> {
+    const qs = stage && stage !== 'all' ? `?stage=${encodeURIComponent(stage)}` : '';
+    const res = await requestBackend<WebsiteLead[]>(`/api/SuperAdmin/website/leads${qs}`);
+    if (res.ok) return res.data;
+    const list =
+      !stage || stage === 'all'
+        ? demoState.websiteLeads
+        : demoState.websiteLeads.filter((l) => l.stage === stage);
+    return structuredClone(list);
+  },
+
+  async updateWebsiteLeadStage(
+    id: string,
+    stage: WebsiteLeadStage,
+    notes?: string
+  ): Promise<WebsiteLead | null> {
+    const res = await requestBackend<WebsiteLead>(
+      `/api/SuperAdmin/website/leads/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: JSON.stringify({ stage, notes }) }
+    );
+    if (res.ok) return res.data;
+
+    const lead = demoState.websiteLeads.find((l) => l.id === id);
+    if (!lead) return null;
+    const prevStage = lead.stage;
+    lead.stage = stage;
+    if (notes !== undefined) lead.notes = notes;
+    lead.updatedAt = new Date().toISOString();
+    appendDemoAudit(
+      'LEAD_STAGE_UPDATED',
+      'WebsiteLead',
+      id,
+      null,
+      `${prevStage} -> ${stage}`
+    );
+    return structuredClone(lead);
+  },
+
+  async triggerWebsiteRevalidate(payload: RevalidatePayload): Promise<RevalidateResult> {
+    const res = await requestBackend<RevalidateResult>('/api/SuperAdmin/website/revalidate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      demoState.lastRevalidation = res.data;
+      return res.data;
+    }
+    const result: RevalidateResult = {
+      revalidated: true,
+      tags: payload.tags,
+      paths: payload.paths ?? [],
+      timestamp: new Date().toISOString(),
+      targetUrl: demoState.websiteBrand.revalidateWebhookUrl,
+    };
+    demoState.lastRevalidation = result;
+    appendDemoAudit(
+      'WEBSITE_CACHE_REVALIDATED',
+      'RevalidateWebhook',
+      payload.tags.join(','),
+      null,
+      `paths=${result.paths.join(',') || '-'}`
+    );
+    return structuredClone(result);
+  },
+
+  // --- Module 3: Demo Templates & Simulator ---
+  async getDemoTemplatesData(): Promise<{
+    templates: DemoTemplate[];
+    presets: DemoSimulatorPresets;
+  }> {
+    const res = await requestBackend<{ templates: DemoTemplate[]; presets: DemoSimulatorPresets }>(
+      '/api/SuperAdmin/website/templates'
+    );
+    if (res.ok) return res.data;
+    return {
+      templates: structuredClone(demoState.demoTemplates).sort((a, b) => a.sortOrder - b.sortOrder),
+      presets: structuredClone(demoState.simulatorPresets),
+    };
+  },
+
+  async saveDemoTemplate(template: DemoTemplate): Promise<DemoTemplate> {
+    const res = await requestBackend<DemoTemplate>('/api/SuperAdmin/website/templates', {
+      method: 'PUT',
+      body: JSON.stringify(template),
+    });
+    if (res.ok) return res.data;
+    const idx = demoState.demoTemplates.findIndex((t) => t.id === template.id);
+    if (idx >= 0) demoState.demoTemplates[idx] = structuredClone(template);
+    else demoState.demoTemplates.push(structuredClone(template));
+    appendDemoAudit('DEMO_TEMPLATE_SAVED', 'DemoTemplate', template.slug, null, template.nameEn);
+    return structuredClone(template);
+  },
+
+  async saveSimulatorPresets(presets: DemoSimulatorPresets): Promise<DemoSimulatorPresets> {
+    const res = await requestBackend<DemoSimulatorPresets>(
+      '/api/SuperAdmin/website/simulator-presets',
+      { method: 'PUT', body: JSON.stringify(presets) }
+    );
+    if (res.ok) return res.data;
+    demoState.simulatorPresets = structuredClone(presets);
+    appendDemoAudit('SIMULATOR_PRESETS_UPDATED', 'DemoSimulatorPresets', 'global', null);
+    return structuredClone(presets);
+  },
+
+  // --- Module 5: Product Features & OS Roadmap ---
+  async getFeaturesAndRoadmap(): Promise<{
+    features: ProductFeatureItem[];
+    roadmap: RoadmapOsModule[];
+  }> {
+    const res = await requestBackend<{ features: ProductFeatureItem[]; roadmap: RoadmapOsModule[] }>(
+      '/api/SuperAdmin/website/features-roadmap'
+    );
+    if (res.ok) return res.data;
+    return {
+      features: structuredClone(demoState.productFeatures).sort((a, b) => a.sortOrder - b.sortOrder),
+      roadmap: structuredClone(demoState.roadmapModules),
+    };
+  },
+
+  async saveProductFeature(feature: ProductFeatureItem): Promise<ProductFeatureItem> {
+    const res = await requestBackend<ProductFeatureItem>('/api/SuperAdmin/website/features', {
+      method: 'PUT',
+      body: JSON.stringify(feature),
+    });
+    if (res.ok) return res.data;
+    const idx = demoState.productFeatures.findIndex((f) => f.id === feature.id);
+    if (idx >= 0) demoState.productFeatures[idx] = structuredClone(feature);
+    else demoState.productFeatures.push(structuredClone(feature));
+    appendDemoAudit('PRODUCT_FEATURE_SAVED', 'ProductFeature', feature.key, null, feature.titleEn);
+    return structuredClone(feature);
+  },
+
+  async saveRoadmapModule(mod: RoadmapOsModule): Promise<RoadmapOsModule> {
+    const res = await requestBackend<RoadmapOsModule>('/api/SuperAdmin/website/roadmap', {
+      method: 'PUT',
+      body: JSON.stringify(mod),
+    });
+    if (res.ok) return res.data;
+    const idx = demoState.roadmapModules.findIndex((m) => m.id === mod.id);
+    if (idx >= 0) demoState.roadmapModules[idx] = structuredClone(mod);
+    appendDemoAudit('ROADMAP_MODULE_UPDATED', 'RoadmapOsModule', mod.moduleKey, null, `status=${mod.status}`);
+    return structuredClone(mod);
+  },
+
+  // --- Module 8 Waitlist ---
+  async getRoadmapWaitlist(): Promise<RoadmapWaitlistEntry[]> {
+    const res = await requestBackend<RoadmapWaitlistEntry[]>('/api/SuperAdmin/website/waitlist');
+    return res.ok ? res.data : structuredClone(demoState.roadmapWaitlist);
+  },
+
+  async updateWaitlistStatus(
+    id: string,
+    status: RoadmapWaitlistEntry['status']
+  ): Promise<RoadmapWaitlistEntry | null> {
+    const res = await requestBackend<RoadmapWaitlistEntry>(
+      `/api/SuperAdmin/website/waitlist/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: JSON.stringify({ status }) }
+    );
+    if (res.ok) return res.data;
+    const item = demoState.roadmapWaitlist.find((w) => w.id === id);
+    if (!item) return null;
+    item.status = status;
+    appendDemoAudit('WAITLIST_STATUS_UPDATED', 'RoadmapWaitlist', id, null, `${item.moduleKey} -> ${status}`);
+    return structuredClone(item);
+  },
+
+  // --- Module 6: FAQ, About Timeline, Pillars & Founding Team ---
+  async getContentCms(): Promise<{
+    faqs: FaqItem[];
+    timeline: AboutTimelineItem[];
+    pillars: AboutPillarItem[];
+    team: TeamMemberItem[];
+  }> {
+    const res = await requestBackend<{
+      faqs: FaqItem[];
+      timeline: AboutTimelineItem[];
+      pillars: AboutPillarItem[];
+      team: TeamMemberItem[];
+    }>('/api/SuperAdmin/website/content-cms');
+    if (res.ok) return res.data;
+    return {
+      faqs: structuredClone(demoState.faqs).sort((a, b) => a.sortOrder - b.sortOrder),
+      timeline: structuredClone(demoState.aboutTimeline).sort((a, b) => a.sortOrder - b.sortOrder),
+      pillars: structuredClone(demoState.aboutPillars).sort((a, b) => a.sortOrder - b.sortOrder),
+      team: structuredClone(demoState.teamMembers).sort((a, b) => a.sortOrder - b.sortOrder),
+    };
+  },
+
+  async saveFaqItem(faq: FaqItem): Promise<FaqItem> {
+    const res = await requestBackend<FaqItem>('/api/SuperAdmin/website/faq', {
+      method: 'PUT',
+      body: JSON.stringify(faq),
+    });
+    if (res.ok) return res.data;
+    const idx = demoState.faqs.findIndex((f) => f.id === faq.id);
+    if (idx >= 0) demoState.faqs[idx] = structuredClone(faq);
+    else demoState.faqs.push(structuredClone(faq));
+    appendDemoAudit('FAQ_SAVED', 'FaqItem', faq.id, null, faq.questionEn);
+    return structuredClone(faq);
+  },
+
+  async deleteFaqItem(id: string): Promise<boolean> {
+    const res = await requestBackend(`/api/SuperAdmin/website/faq/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (res.ok) return true;
+    demoState.faqs = demoState.faqs.filter((f) => f.id !== id);
+    appendDemoAudit('FAQ_DELETED', 'FaqItem', id, null);
+    return true;
+  },
+
+  async saveAboutTimeline(item: AboutTimelineItem): Promise<AboutTimelineItem> {
+    const res = await requestBackend<AboutTimelineItem>('/api/SuperAdmin/website/about-timeline', {
+      method: 'PUT',
+      body: JSON.stringify(item),
+    });
+    if (res.ok) return res.data;
+    const idx = demoState.aboutTimeline.findIndex((t) => t.id === item.id);
+    if (idx >= 0) demoState.aboutTimeline[idx] = structuredClone(item);
+    else demoState.aboutTimeline.push(structuredClone(item));
+    appendDemoAudit('ABOUT_TIMELINE_SAVED', 'AboutTimeline', item.id, null, item.titleEn);
+    return structuredClone(item);
+  },
+
+  async saveTeamMember(member: TeamMemberItem): Promise<TeamMemberItem> {
+    const res = await requestBackend<TeamMemberItem>('/api/SuperAdmin/website/team', {
+      method: 'PUT',
+      body: JSON.stringify(member),
+    });
+    if (res.ok) return res.data;
+    const idx = demoState.teamMembers.findIndex((m) => m.id === member.id);
+    if (idx >= 0) demoState.teamMembers[idx] = structuredClone(member);
+    else demoState.teamMembers.push(structuredClone(member));
+    appendDemoAudit('TEAM_MEMBER_SAVED', 'TeamMember', member.id, null, member.email);
+    return structuredClone(member);
+  },
+
+  // --- Module 7: Legal Documents & Versions ---
+  async getLegalDocuments(): Promise<LegalDocumentVersion[]> {
+    const res = await requestBackend<LegalDocumentVersion[]>('/api/SuperAdmin/website/legal');
+    return res.ok ? res.data : structuredClone(demoState.legalDocs);
+  },
+
+  async saveLegalDocumentVersion(doc: LegalDocumentVersion): Promise<LegalDocumentVersion> {
+    const nowIso = new Date().toISOString();
+    const updated: LegalDocumentVersion = {
+      ...doc,
+      lastUpdatedAt: nowIso,
+      publishedAt: doc.status === 'published' ? doc.publishedAt ?? nowIso : doc.publishedAt,
+    };
+    const res = await requestBackend<LegalDocumentVersion>('/api/SuperAdmin/website/legal', {
+      method: 'PUT',
+      body: JSON.stringify(updated),
+    });
+    if (res.ok) return res.data;
+
+    if (updated.status === 'published') {
+      demoState.legalDocs = demoState.legalDocs.map((d) =>
+        d.docKey === updated.docKey && d.id !== updated.id ? { ...d, status: 'draft' } : d
+      );
+    }
+    const idx = demoState.legalDocs.findIndex((d) => d.id === updated.id);
+    if (idx >= 0) demoState.legalDocs[idx] = structuredClone(updated);
+    else demoState.legalDocs.unshift(structuredClone(updated));
+
+    appendDemoAudit(
+      updated.status === 'published' ? 'LEGAL_VERSION_PUBLISHED' : 'LEGAL_DRAFT_SAVED',
+      'LegalDocument',
+      `${updated.docKey}@${updated.version}`,
+      null,
+      updated.changeNote
+    );
+    return structuredClone(updated);
+  },
+
+  // --- Module 9: Partner Referral Codes & Attribution ---
+  async getPartnerReferrals(): Promise<PartnerReferralCode[]> {
+    const res = await requestBackend<PartnerReferralCode[]>('/api/SuperAdmin/growth/partner-refs');
+    return res.ok ? res.data : structuredClone(demoState.partnerReferrals);
+  },
+
+  async upsertPartnerReferral(partner: PartnerReferralCode): Promise<PartnerReferralCode> {
+    const res = await requestBackend<PartnerReferralCode>('/api/SuperAdmin/growth/partner-refs', {
+      method: 'PUT',
+      body: JSON.stringify(partner),
+    });
+    if (res.ok) return res.data;
+    const idx = demoState.partnerReferrals.findIndex((p) => p.id === partner.id);
+    if (idx >= 0) demoState.partnerReferrals[idx] = structuredClone(partner);
+    else demoState.partnerReferrals.unshift(structuredClone(partner));
+    appendDemoAudit('PARTNER_REFERRAL_SAVED', 'PartnerReferral', partner.code, null, partner.partnerName);
+    return structuredClone(partner);
+  },
+
+  // --- Module 10: Deletion Requests Queue ---
+  async getDeletionRequests(): Promise<DeletionRequestItem[]> {
+    const res = await requestBackend<DeletionRequestItem[]>('/api/SuperAdmin/compliance/deletions');
+    return res.ok ? res.data : structuredClone(demoState.deletionRequests);
+  },
+
+  async updateDeletionRequest(
+    id: string,
+    patch: { status: DeletionStatus; checklist: DeletionChecklist; notes?: string }
+  ): Promise<DeletionRequestItem | null> {
+    const res = await requestBackend<DeletionRequestItem>(
+      `/api/SuperAdmin/compliance/deletions/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: JSON.stringify(patch) }
+    );
+    if (res.ok) return res.data;
+    const item = demoState.deletionRequests.find((d) => d.id === id);
+    if (!item) return null;
+    item.status = patch.status;
+    item.checklist = structuredClone(patch.checklist);
+    if (patch.notes !== undefined) item.notes = patch.notes;
+    if (patch.status === 'completed') item.completedAt = new Date().toISOString();
+    appendDemoAudit(
+      'DELETION_REQUEST_UPDATED',
+      'DeletionRequest',
+      item.requestCode,
+      null,
+      `status=${patch.status}`
+    );
+    return structuredClone(item);
+  },
+
+  // --- Section 3: SEO Overrides, Redirects & Media Library ---
+  async getSeoAndMediaData(): Promise<{
+    seoOverrides: SeoOverrideItem[];
+    redirects: UrlRedirect[];
+    mediaAssets: MediaAssetItem[];
+  }> {
+    const res = await requestBackend<{
+      seoOverrides: SeoOverrideItem[];
+      redirects: UrlRedirect[];
+      mediaAssets: MediaAssetItem[];
+    }>('/api/SuperAdmin/website/seo-media');
+    if (res.ok) return res.data;
+    return {
+      seoOverrides: structuredClone(demoState.seoOverrides),
+      redirects: structuredClone(demoState.urlRedirects),
+      mediaAssets: structuredClone(demoState.mediaAssets),
+    };
+  },
+
+  async saveSeoOverride(seo: SeoOverrideItem): Promise<SeoOverrideItem> {
+    const updated: SeoOverrideItem = { ...seo, updatedAt: new Date().toISOString() };
+    const res = await requestBackend<SeoOverrideItem>('/api/SuperAdmin/website/seo-overrides', {
+      method: 'PUT',
+      body: JSON.stringify(updated),
+    });
+    if (res.ok) return res.data;
+    const idx = demoState.seoOverrides.findIndex((s) => s.id === updated.id);
+    if (idx >= 0) demoState.seoOverrides[idx] = structuredClone(updated);
+    else demoState.seoOverrides.unshift(structuredClone(updated));
+    appendDemoAudit('SEO_OVERRIDE_SAVED', 'SeoOverride', updated.routePath, null);
+    return structuredClone(updated);
+  },
+
+  async saveUrlRedirect(redirect: UrlRedirect): Promise<UrlRedirect> {
+    const res = await requestBackend<UrlRedirect>('/api/SuperAdmin/website/redirects', {
+      method: 'PUT',
+      body: JSON.stringify(redirect),
+    });
+    if (res.ok) return res.data;
+    const idx = demoState.urlRedirects.findIndex((r) => r.id === redirect.id);
+    if (idx >= 0) demoState.urlRedirects[idx] = structuredClone(redirect);
+    else demoState.urlRedirects.unshift(structuredClone(redirect));
+    appendDemoAudit(
+      'URL_REDIRECT_SAVED',
+      'UrlRedirect',
+      redirect.sourcePath,
+      null,
+      `${redirect.statusCode} -> ${redirect.destinationPath}`
+    );
+    return structuredClone(redirect);
+  },
+
+  async deleteUrlRedirect(id: string): Promise<boolean> {
+    const res = await requestBackend(`/api/SuperAdmin/website/redirects/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+    if (res.ok) return true;
+    demoState.urlRedirects = demoState.urlRedirects.filter((r) => r.id !== id);
+    return true;
+  },
+
+  async addMediaAsset(asset: MediaAssetItem): Promise<MediaAssetItem> {
+    const res = await requestBackend<MediaAssetItem>('/api/SuperAdmin/website/media', {
+      method: 'POST',
+      body: JSON.stringify(asset),
+    });
+    if (res.ok) return res.data;
+    demoState.mediaAssets.unshift(structuredClone(asset));
+    appendDemoAudit('MEDIA_ASSET_ADDED', 'MediaAsset', asset.filename, null, asset.usageTag);
+    return structuredClone(asset);
   },
 };

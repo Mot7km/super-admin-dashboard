@@ -1,4 +1,4 @@
-import { memo, useState, useEffect, type FC } from 'react';
+import { memo, useState, type FC } from 'react';
 import {
   X,
   Shield,
@@ -26,7 +26,7 @@ import {
   Clock,
   ShieldCheck,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type {
   GlobalUser,
   UserModalAction,
@@ -130,7 +130,43 @@ const ROLES_INFO: {
   },
 ];
 
+type UserModalContentProps = Omit<UserActionModalsProps, 'modalState'> & {
+  modalState: NonNullable<UserModalAction>;
+};
+
 const UserActionModals: FC<UserActionModalsProps> = ({
+  modalState,
+  onClose,
+  onConfirmRoleChange,
+  onConfirmResetPassword,
+  onConfirmForceLogout,
+  onConfirmToggleStatus,
+  onRevokeSession,
+  onRevokeAllSessions,
+  onCreateUser,
+}) => {
+  if (!modalState) return null;
+
+  const modalKey =
+    'user' in modalState ? `${modalState.type}-${modalState.user.id}` : modalState.type;
+
+  return (
+    <UserActionModalContent
+      key={modalKey}
+      modalState={modalState}
+      onClose={onClose}
+      onConfirmRoleChange={onConfirmRoleChange}
+      onConfirmResetPassword={onConfirmResetPassword}
+      onConfirmForceLogout={onConfirmForceLogout}
+      onConfirmToggleStatus={onConfirmToggleStatus}
+      onRevokeSession={onRevokeSession}
+      onRevokeAllSessions={onRevokeAllSessions}
+      onCreateUser={onCreateUser}
+    />
+  );
+};
+
+const UserActionModalContent: FC<UserModalContentProps> = ({
   modalState,
   onClose,
   onConfirmRoleChange,
@@ -144,8 +180,12 @@ const UserActionModals: FC<UserActionModalsProps> = ({
   const { t } = useTranslation();
 
   // Internal states for sub-modals
-  const [selectedRole, setSelectedRole] = useState<UserRole>('branch_manager');
-  const [tempPassword, setTempPassword] = useState('');
+  const [selectedRole, setSelectedRole] = useState<UserRole>(
+    modalState.type === 'change_role' ? modalState.user.role : 'branch_manager',
+  );
+  const [tempPassword, setTempPassword] = useState(() =>
+    modalState.type === 'reset_password' ? generateSecurePassword() : '',
+  );
   const [requirePassChange, setRequirePassChange] = useState(true);
   const [copiedPass, setCopiedPass] = useState(false);
 
@@ -161,19 +201,6 @@ const UserActionModals: FC<UserActionModalsProps> = ({
     status: 'active' as UserStatus,
     mfaEnabled: true,
   });
-
-  // Sync state whenever modalState opens
-  useEffect(() => {
-    if (modalState?.type === 'change_role') {
-      setSelectedRole(modalState.user.role);
-    } else if (modalState?.type === 'reset_password') {
-      setTempPassword(generateSecurePassword());
-      setCopiedPass(false);
-      setRequirePassChange(true);
-    }
-  }, [modalState]);
-
-  if (!modalState) return null;
 
   const handleCopyPassword = () => {
     navigator.clipboard.writeText(tempPassword);

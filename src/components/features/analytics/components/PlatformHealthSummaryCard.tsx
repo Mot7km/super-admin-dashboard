@@ -7,7 +7,7 @@ import {
   ExternalLink,
   Zap,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { PlatformHealthItem } from '../analytics.types';
 import { PLATFORM_HEALTH_SUBSYSTEMS } from '../analytics.mock';
 

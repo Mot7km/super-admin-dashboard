@@ -7,8 +7,8 @@ import {
   List,
   RotateCcw,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
-import type { GlobalUser, UserFilterState } from '../users.types';
+import { useTranslation } from '../../../../../app/context/useTranslation';
+import type { GlobalUser, UserFilterState, UserStatus } from '../users.types';
 
 type UserFilterBarProps = {
   users: GlobalUser[];
@@ -95,7 +95,7 @@ const UserFilterBar: FC<UserFilterBarProps> = ({
             <select
               value={filters.status}
               aria-label={t('users.filterByStatus') || 'Filter by Status'}
-              onChange={(e) => onFilterChange('status', e.target.value as any)}
+              onChange={(e) => onFilterChange('status', e.target.value as 'all' | UserStatus)}
               className="w-full h-10 px-3 rounded-xl bg-surface-subtle border border-border/70 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer transition-all"
             >
               <option value="all">{t('users.statusAll') || 'All Statuses'}</option>
@@ -128,7 +128,7 @@ const UserFilterBar: FC<UserFilterBarProps> = ({
             <select
               value={filters.sortBy}
               aria-label={t('users.sortBy') || 'Sort By'}
-              onChange={(e) => onFilterChange('sortBy', e.target.value as any)}
+              onChange={(e) => onFilterChange('sortBy', e.target.value as UserFilterState['sortBy'])}
               className="w-full h-10 px-3 rounded-xl bg-surface-subtle border border-border/70 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer transition-all"
             >
               <option value="last_login_desc">

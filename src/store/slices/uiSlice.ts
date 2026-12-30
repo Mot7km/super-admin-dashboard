@@ -7,6 +7,8 @@ export interface SidebarBadges {
   expiringTrials: number;
   failedAi: number;
   openTickets: number;
+  newLeads: number;
+  pendingDeletions: number;
 }
 
 interface UiState {
@@ -29,6 +31,8 @@ const initialState: UiState = {
     expiringTrials: 0,
     failedAi: 0,
     openTickets: 0,
+    newLeads: 0,
+    pendingDeletions: 0,
   },
 };
 

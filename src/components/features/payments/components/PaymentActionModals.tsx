@@ -1,4 +1,4 @@
-import { memo, useState, useEffect, type FC } from 'react';
+import { memo, useState, type FC } from 'react';
 import {
   X,
   RotateCcw,
@@ -11,7 +11,7 @@ import {
   QrCode,
   Radio,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { PaymentModalAction } from '../payments.types';
 
 type PaymentActionModalsProps = {
@@ -25,7 +25,39 @@ type PaymentActionModalsProps = {
   onConfirmRetry: (transactionId: string) => void;
 };
 
+type PaymentModalContentProps = Omit<PaymentActionModalsProps, 'modalState'> & {
+  modalState: NonNullable<PaymentModalAction>;
+};
+
 const PaymentActionModals: FC<PaymentActionModalsProps> = ({
+  modalState,
+  onClose,
+  onConfirmRefund,
+  onConfirmRetry,
+}) => {
+  if (!modalState) return null;
+
+  const modalKey =
+    'transaction' in modalState
+      ? `${modalState.type}-${modalState.transaction.id}`
+      : 'invoice' in modalState
+        ? `${modalState.type}-${modalState.invoice.id}`
+        : 'provider' in modalState
+          ? `${modalState.type}-${modalState.provider.id}`
+          : modalState.type;
+
+  return (
+    <PaymentActionModalContent
+      key={modalKey}
+      modalState={modalState}
+      onClose={onClose}
+      onConfirmRefund={onConfirmRefund}
+      onConfirmRetry={onConfirmRetry}
+    />
+  );
+};
+
+const PaymentActionModalContent: FC<PaymentModalContentProps> = ({
   modalState,
   onClose,
   onConfirmRefund,
@@ -35,19 +67,15 @@ const PaymentActionModals: FC<PaymentActionModalsProps> = ({
 
   // Refund Modal State
   const [refundMode, setRefundMode] = useState<'full' | 'partial'>('full');
-  const [refundAmountInput, setRefundAmountInput] = useState<number>(0);
-  const [refundReason, setRefundReason] = useState('Customer dissatisfaction');
+  const [refundAmountInput, setRefundAmountInput] = useState<number>(
+    modalState.type === 'refund' ? modalState.transaction.amount : 0,
+  );
+  const [refundReason, setRefundReason] = useState(
+    modalState.type === 'refund'
+      ? 'Subscription cancellation / adjustment'
+      : 'Customer dissatisfaction',
+  );
   const [copiedJson, setCopiedJson] = useState(false);
-
-  useEffect(() => {
-    if (modalState?.type === 'refund') {
-      setRefundMode('full');
-      setRefundAmountInput(modalState.transaction.amount);
-      setRefundReason('Subscription cancellation / adjustment');
-    }
-  }, [modalState]);
-
-  if (!modalState) return null;
 
   const formatAmount = (val: number, currency: string) => {
     return new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US', {
@@ -57,7 +85,7 @@ const PaymentActionModals: FC<PaymentActionModalsProps> = ({
     }).format(val);
   };
 
-  const handleCopyRaw = (data: any) => {
+  const handleCopyRaw = (data: unknown) => {
     navigator.clipboard.writeText(JSON.stringify(data, null, 2));
     setCopiedJson(true);
     setTimeout(() => setCopiedJson(false), 2500);

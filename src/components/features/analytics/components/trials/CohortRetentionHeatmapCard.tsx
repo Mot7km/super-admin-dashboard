@@ -5,7 +5,7 @@ import {
   HelpCircle,
   Sparkles,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import type { CohortMonthItem } from '../../analytics.types';
 import { COHORT_MONTHS_DATA } from '../../analytics.mock';
 

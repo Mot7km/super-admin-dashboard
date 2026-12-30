@@ -8,7 +8,7 @@ import {
   Lock,
   Zap,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { IntegrationItem } from '../integrations.types';
 
 type TestConnectionModalProps = {
@@ -22,6 +22,23 @@ export const TestConnectionModal: FC<TestConnectionModalProps> = memo(({
   onClose,
   integration,
 }) => {
+  if (!isOpen || !integration) return null;
+
+  return (
+    <TestConnectionModalContent
+      key={integration.id}
+      onClose={onClose}
+      integration={integration}
+    />
+  );
+});
+
+TestConnectionModal.displayName = 'TestConnectionModal';
+
+const TestConnectionModalContent: FC<{
+  onClose: () => void;
+  integration: IntegrationItem;
+}> = ({ onClose, integration }) => {
   const { t } = useTranslation();
 
   const [isPinging, setIsPinging] = useState(true);
@@ -33,19 +50,21 @@ export const TestConnectionModal: FC<TestConnectionModalProps> = memo(({
     setTimeout(() => {
       setIsPinging(false);
       // Generate realistic latency
-      const randomLatency = Math.floor(Math.random() * 25) + (integration?.latencyMs || 35);
+      const randomLatency = Math.floor(Math.random() * 25) + (integration.latencyMs || 35);
       setLatency(randomLatency);
       setHttpStatus(200);
     }, 700);
   };
 
   useEffect(() => {
-    if (isOpen && integration) {
-      runPing();
-    }
-  }, [isOpen, integration]);
-
-  if (!isOpen || !integration) return null;
+    const timer = setTimeout(() => {
+      setIsPinging(false);
+      const randomLatency = Math.floor(Math.random() * 25) + (integration.latencyMs || 35);
+      setLatency(randomLatency);
+      setHttpStatus(200);
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [integration.latencyMs]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
@@ -173,6 +192,4 @@ export const TestConnectionModal: FC<TestConnectionModalProps> = memo(({
       </div>
     </div>
   );
-});
-
-TestConnectionModal.displayName = 'TestConnectionModal';
+};

@@ -10,7 +10,7 @@ import {
   Radio,
   FileSpreadsheet
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { AdminAccessLog } from '../admin.types';
 
 type AdminAccessLogsStreamProps = {

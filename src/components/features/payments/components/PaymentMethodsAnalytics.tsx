@@ -4,7 +4,7 @@ import {
   Smartphone,
   Radio,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { PaymentTransaction } from '../payments.types';
 
 type PaymentMethodsAnalyticsProps = {

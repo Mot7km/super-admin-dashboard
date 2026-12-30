@@ -6,7 +6,7 @@ import {
   CheckCircle2,
   AlertTriangle,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import {
   API_PERFORMANCE_SUMMARY,
   API_TOP_ENDPOINTS,

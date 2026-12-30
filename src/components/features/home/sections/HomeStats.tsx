@@ -1,7 +1,7 @@
 import { memo, useMemo, type FC } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowLeft } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { HeroKpi, SentinelMetric } from '../home.types';
 import { SparklineKpiCard, type SparklineVariant } from '../../../common/kpi';
 

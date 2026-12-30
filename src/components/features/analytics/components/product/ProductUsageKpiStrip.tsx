@@ -7,7 +7,7 @@ import {
   ArrowUpRight,
   Sparkles,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import { USER_ACTIVITY_DATA, GMV_INTELLIGENCE_DATA } from '../../analytics.mock';
 
 export const ProductUsageKpiStrip: FC = memo(() => {

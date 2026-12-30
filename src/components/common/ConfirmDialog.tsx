@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, X } from 'lucide-react';
-import { useTranslation } from '../../../app/context/LanguageContext';
+import { useTranslation } from '../../../app/context/useTranslation';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -27,41 +27,52 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
   if (!isOpen) return null;
 
-  const btnBg = variant === 'danger' ? 'bg-rose-500 hover:bg-rose-600' : 'bg-[var(--primary)] hover:bg-[var(--primary-dark)]';
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="w-full max-w-sm rounded-2xl border border-[var(--color-border)] bg-[var(--card)] p-5 shadow-2xl space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${variant === 'danger' ? 'bg-rose-500/10 text-rose-500' : 'bg-[var(--primary)]/10 text-[var(--primary)]'}`}>
-              <AlertTriangle className="h-5 w-5" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040813]/80 backdrop-blur-md p-4">
+      <div className="w-full max-w-sm glass-bezel rounded-[22px]">
+        <div className="glass-obsidian rounded-[21px] p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div
+                className={`flex h-9 w-9 items-center justify-center rounded-xl border ${
+                  variant === 'danger'
+                    ? 'bg-[#F43F5E]/14 border-[#F43F5E]/35 text-[#FDA4AF]'
+                    : 'bg-[#188AC2]/14 border-[#38BDF8]/30 text-[#7DD3FC]'
+                }`}
+              >
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <h3 className="font-bold text-sm text-[#F8FAFC]">{title}</h3>
             </div>
-            <h3 className="font-bold text-sm text-[var(--text-primary)]">{title}</h3>
+            <button
+              type="button"
+              onClick={onCancel}
+              className="h-8 w-8 rounded-lg flex items-center justify-center text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[rgba(255,255,255,0.06)] cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
-          <button
-            onClick={onCancel}
-            className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
 
-        <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{message}</p>
+          <p className="text-xs text-[#CBD5E1] leading-relaxed">{message}</p>
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--color-border)]">
-          <button
-            onClick={onCancel}
-            className="rounded-xl border border-[var(--color-border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
-          >
-            {cancelText || t('common.cancel')}
-          </button>
-          <button
-            onClick={onConfirm}
-            className={`rounded-xl px-4 py-2 text-xs font-bold text-white shadow-md transition ${btnBg} cursor-pointer`}
-          >
-            {confirmText || t('common.confirm')}
-          </button>
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[rgba(255,255,255,0.08)]">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="btn-secondary min-h-[38px] rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer"
+            >
+              {cancelText || t('common.cancel')}
+            </button>
+            <button
+              type="button"
+              onClick={onConfirm}
+              className={`min-h-[38px] rounded-xl px-4 py-2 text-xs font-bold cursor-pointer ${
+                variant === 'danger' ? 'btn-danger' : 'btn-primary'
+              }`}
+            >
+              {confirmText || t('common.confirm')}
+            </button>
+          </div>
         </div>
       </div>
     </div>

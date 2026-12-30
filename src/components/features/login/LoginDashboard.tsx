@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../../app/context/AuthContext';
-import { useTranslation } from '../../../../app/context/LanguageContext';
-import { useTheme } from '../../../../app/context/ThemeContext';
-import { useToast } from '../../common/Toast';
+import { useAuth } from '../../../../app/context/useAuth';
+import { useTranslation } from '../../../../app/context/useTranslation';
+import { useTheme } from '../../../../app/context/useTheme';
+import { useToast } from '../../common/useToast';
 import LoginFooter from './sections/LoginFooter';
 import LoginFormPanel from './sections/LoginFormPanel';
 import LoginHeader from './sections/LoginHeader';

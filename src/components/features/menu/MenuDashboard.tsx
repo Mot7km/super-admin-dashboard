@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useTranslation } from '../../../../app/context/LanguageContext';
-import { useToast } from '../../common/Toast';
+import { useTranslation } from '../../../../app/context/useTranslation';
+import { useToast } from '../../common/useToast';
 import ConfirmDialog from '../../common/ConfirmDialog';
 
 // Local types & constants
@@ -22,25 +22,22 @@ import AddProductModal from './components/AddProductModal';
 import AddSliderModal from './components/AddSliderModal';
 import VariantBuilderModal from './components/VariantBuilderModal';
 
+type MenuTab = 'items' | 'sliders' | 'qr' | 'reviews' | 'simulator';
+const VALID_MENU_TABS: readonly MenuTab[] = ['items', 'sliders', 'qr', 'reviews', 'simulator'];
+
 const MenuDashboard = () => {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Tab State
+  // Tab State derived from query param
   const queryTab = searchParams.get('tab');
-  const validTabs = ['items', 'sliders', 'qr', 'reviews', 'simulator'];
-  const initialTab = (queryTab && validTabs.includes(queryTab) ? queryTab : 'items') as 'items' | 'sliders' | 'qr' | 'reviews' | 'simulator';
-  const [activeTab, setActiveTab] = useState<'items' | 'sliders' | 'qr' | 'reviews' | 'simulator'>(initialTab);
+  const activeTab: MenuTab =
+    queryTab && (VALID_MENU_TABS as readonly string[]).includes(queryTab)
+      ? (queryTab as MenuTab)
+      : 'items';
 
-  useEffect(() => {
-    if (queryTab && validTabs.includes(queryTab) && queryTab !== activeTab) {
-      setActiveTab(queryTab as any);
-    }
-  }, [queryTab]);
-
-  const handleTabChange = (tab: 'items' | 'sliders' | 'qr' | 'reviews' | 'simulator') => {
-    setActiveTab(tab);
+  const handleTabChange = (tab: MenuTab) => {
     setSearchParams({ tab }, { replace: true });
   };
 

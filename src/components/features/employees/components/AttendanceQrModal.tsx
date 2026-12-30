@@ -1,4 +1,4 @@
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import { QrCode, X } from 'lucide-react';
 
 type AttendanceQrModalProps = {

@@ -11,7 +11,7 @@ import {
   UserCheck,
   ShieldAlert,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import {
   NOTIFICATION_CHANNELS_DATA,
   ADMIN_AUDIT_SUMMARY,

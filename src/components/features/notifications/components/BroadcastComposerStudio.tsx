@@ -6,7 +6,7 @@ import {
   Mail,
   Users
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type {
   NotificationChannel,
   NotificationType,

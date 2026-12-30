@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useTranslation } from '../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../app/context/useTranslation';
 import { INITIAL_AUDIT_LOGS } from './audit.mock';
 import type {
   AuditLogEntry,

@@ -8,7 +8,7 @@ import {
   Clock,
   Zap,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { WebhookEventLog } from '../integrations.types';
 
 type WebhooksActivityDrawerProps = {

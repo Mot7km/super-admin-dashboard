@@ -1,6 +1,6 @@
 import { memo, type FC } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 
 type BusinessPaginationProps = {
   currentPage: number;

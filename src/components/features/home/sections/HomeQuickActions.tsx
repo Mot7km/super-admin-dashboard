@@ -11,7 +11,7 @@ import {
   BarChart3,
   Zap,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 
 export type QuickActionItem = {
   id: string;

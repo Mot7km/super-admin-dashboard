@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   CheckCircle2,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { SystemHealthKpis } from '../system-health.types';
 
 type SystemHealthKpiStripProps = {

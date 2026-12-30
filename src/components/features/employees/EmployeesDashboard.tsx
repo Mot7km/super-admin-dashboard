@@ -1,7 +1,7 @@
 // src/components/employees/EmployeesDashboard.tsx
 import { useState } from 'react';
-import { useTranslation } from '../../../../app/context/LanguageContext';
-import { useToast } from '../../common/Toast';
+import { useTranslation } from '../../../../app/context/useTranslation';
+import { useToast } from '../../common/useToast';
 import EmployeesHeader from './sections/EmployeesHeader';
 import EmployeesTabs from './sections/EmployeesTabs';
 import EmployeesStaffTab from './sections/EmployeesStaffTab';
@@ -21,7 +21,8 @@ const parseShiftString = (shiftStr: string): { from: string; to: string } => {
       const trimmed = time12.trim();
       const [time, period] = trimmed.split(' ');
       if (!period) return time;
-      let [hours, minutes] = time.split(':').map(Number);
+      const [rawHours, minutes] = time.split(':').map(Number);
+      let hours = rawHours;
       if (period.toLowerCase() === 'pm' && hours !== 12) hours += 12;
       if (period.toLowerCase() === 'am' && hours === 12) hours = 0;
       return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;

@@ -1,5 +1,5 @@
 import { useState, useMemo, type FC } from 'react';
-import { useTranslation } from '../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../app/context/useTranslation';
 import { INITIAL_SUPPORT_TICKETS, SUPPORT_ADMIN_STAFF } from './support.mock';
 import type {
   SupportTicket,

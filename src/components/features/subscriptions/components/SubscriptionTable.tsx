@@ -16,7 +16,7 @@ import {
   Check,
   Tag,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type {
   Subscription,
   SubscriptionModalAction,

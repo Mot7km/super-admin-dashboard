@@ -7,7 +7,7 @@ import {
   XCircle,
   AlertCircle,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import { BUSINESS_STATUS_DISTRIBUTION } from '../../analytics.mock';
 
 export const BusinessStatusDonutCard: FC = memo(() => {

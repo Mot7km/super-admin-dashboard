@@ -1,6 +1,6 @@
 // src/components/branches/BranchesHoursTab.tsx (adjust path as needed)
 import { useState } from 'react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import { Clock } from 'lucide-react';
 import TimeRangePicker from '../../../ui/TimeRangeSlider';
 

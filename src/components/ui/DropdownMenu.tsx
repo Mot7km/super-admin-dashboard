@@ -50,34 +50,38 @@ export function DropdownMenu({
       {open && (
         <div
           role="menu"
-          className={`absolute top-full mt-1.5 z-50 min-w-48 rounded-xl border border-border bg-surface p-1.5 shadow-xl ${
+          className={`absolute top-full mt-2 z-50 min-w-52 glass-bezel rounded-[15px] ${
             align === 'end' ? 'inset-e-0' : 'inset-s-0'
           }`}
         >
-          {header && (
-            <div className="px-2.5 py-2 mb-1 border-b border-border/70">{header}</div>
-          )}
-          <div className="space-y-0.5">
-            {items.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="menuitem"
-                disabled={item.disabled}
-                onClick={() => {
-                  setOpen(false);
-                  item.onClick();
-                }}
-                className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-start transition-colors cursor-pointer disabled:opacity-50 ${
-                  item.danger
-                    ? 'text-rose-600 dark:text-rose-400 hover:bg-rose-500/10'
-                    : 'text-foreground hover:bg-surface-subtle'
-                }`}
-              >
-                {item.icon && <span className="shrink-0 opacity-80">{item.icon}</span>}
-                <span className="truncate">{item.label}</span>
-              </button>
-            ))}
+          <div className="glass-obsidian rounded-[14px] p-1.5 shadow-[0_20px_44px_rgba(4,8,19,0.82)]">
+            {header && (
+              <div className="px-2.5 py-2 mb-1 border-b border-[rgba(255,255,255,0.08)]">
+                {header}
+              </div>
+            )}
+            <div className="space-y-0.5">
+              {items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitem"
+                  disabled={item.disabled}
+                  onClick={() => {
+                    setOpen(false);
+                    item.onClick();
+                  }}
+                  className={`flex min-h-[38px] w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-start transition-colors cursor-pointer disabled:opacity-45 ${
+                    item.danger
+                      ? 'text-[#FDA4AF] hover:bg-[#F43F5E]/15'
+                      : 'text-[#CBD5E1] hover:bg-[rgba(255,255,255,0.07)] hover:text-[#F8FAFC]'
+                  }`}
+                >
+                  {item.icon && <span className="shrink-0 opacity-85">{item.icon}</span>}
+                  <span className="truncate">{item.label}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}

@@ -6,7 +6,7 @@ import {
   Activity,
   ShieldCheck,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import {
   PAYMENT_GATEWAYS_DATA,
   PAYMENT_FAILURE_REASONS,

@@ -5,7 +5,7 @@ import {
   TrendingDown,
   Sparkles,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import { ACTIVATION_FUNNEL_STEPS } from '../../analytics.mock';
 
 export const BusinessActivationFunnelCard: FC = memo(() => {

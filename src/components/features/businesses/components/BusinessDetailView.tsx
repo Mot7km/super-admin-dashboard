@@ -20,7 +20,7 @@ import {
   ShieldAlert,
   Layers,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { Business, BusinessActionModalState } from '../businesses.types';
 
 type BusinessDetailViewProps = {

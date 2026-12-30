@@ -68,25 +68,25 @@ const Select: FC<SelectProps> = ({
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         className={`
-          relative flex items-center justify-between w-full rounded-xl
-          border border-border bg-surface
-          py-2.5 ${leftIcon ? 'ps-9' : 'ps-3.5'} pe-9
-          text-xs sm:text-sm font-medium text-foreground
-          shadow-2xs transition-colors
-          hover:border-primary/50
-          focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20
-          ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}
+          relative flex min-h-[42px] items-center justify-between w-full rounded-xl
+          border border-[rgba(255,255,255,0.14)] bg-[#0B1226]
+          py-2 ${leftIcon ? 'ps-9' : 'ps-3.5'} pe-9
+          text-xs sm:text-sm font-medium text-[#F8FAFC]
+          shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors
+          hover:border-[rgba(56,189,248,0.45)]
+          focus-visible:border-[#38BDF8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050914]
+          ${disabled ? 'opacity-45 cursor-not-allowed pointer-events-none' : 'cursor-pointer'}
         `}
       >
         {leftIcon && (
-          <span className="absolute inset-s-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none">
+          <span className="absolute inset-s-3 top-1/2 -translate-y-1/2 text-[#94A3B8] pointer-events-none">
             {leftIcon}
           </span>
         )}
         <span className="truncate">{displayLabel}</span>
         <span
-          className={`absolute inset-e-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform duration-150 pointer-events-none ${
-            isOpen ? 'rotate-180' : ''
+          className={`absolute inset-e-3 top-1/2 -translate-y-1/2 text-[#94A3B8] transition-transform duration-150 pointer-events-none ${
+            isOpen ? 'rotate-180 text-[#38BDF8]' : ''
           }`}
         >
           {rightIcon ?? <ChevronDown className="h-4 w-4" />}
@@ -96,34 +96,36 @@ const Select: FC<SelectProps> = ({
       {isOpen && (
         <div
           role="listbox"
-          className="absolute z-50 mt-1.5 w-full min-w-44 rounded-xl border border-border bg-surface py-1 shadow-xl"
+          className="absolute z-50 mt-1.5 w-full min-w-44 glass-bezel rounded-[14px]"
         >
-          <ul className="max-h-60 overflow-auto py-0.5">
-            {options.map((opt) => {
-              const isSelected = opt.value === value;
-              return (
-                <li key={opt.value}>
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    onClick={() => handleSelect(opt.value)}
-                    className={`
-                      flex w-full items-center justify-between gap-2 px-3.5 py-2 text-start text-xs sm:text-sm font-medium cursor-pointer transition-colors
-                      ${
-                        isSelected
-                          ? 'bg-primary/10 text-primary font-semibold'
-                          : 'text-foreground hover:bg-surface-subtle'
-                      }
-                    `}
-                  >
-                    <span className="truncate">{opt.label}</span>
-                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-primary" />}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="glass-obsidian rounded-[13px] py-1.5 shadow-[0_20px_44px_rgba(4,8,19,0.82)]">
+            <ul className="max-h-60 overflow-auto py-0.5">
+              {options.map((opt) => {
+                const isSelected = opt.value === value;
+                return (
+                  <li key={opt.value}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => handleSelect(opt.value)}
+                      className={`
+                        flex min-h-[38px] w-full items-center justify-between gap-2 px-3.5 py-2 text-start text-xs sm:text-sm font-medium cursor-pointer transition-colors
+                        ${
+                          isSelected
+                            ? 'bg-[#188AC2]/18 text-[#7DD3FC] font-semibold'
+                            : 'text-[#CBD5E1] hover:bg-[rgba(255,255,255,0.06)] hover:text-[#F8FAFC]'
+                        }
+                      `}
+                    >
+                      <span className="truncate">{opt.label}</span>
+                      {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </div>
       )}
     </div>

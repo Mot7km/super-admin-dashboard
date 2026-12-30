@@ -1,5 +1,5 @@
 import { Layers, Plus, EyeOff, Search, Utensils, Settings2, Eye, Trash2, Tag, LayoutGrid, List, Pencil } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import EmptyState from '../../../common/EmptyState';
 import SegmentedControl from '../../../ui/SegmentedControl';
 import type { MenuCategory, MenuProduct } from '../menu.types';

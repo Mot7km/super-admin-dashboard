@@ -7,7 +7,7 @@ import {
   TrendingUp,
   CheckCircle2
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { NotificationBroadcast, BroadcastStatus } from '../notification.types';
 
 type NotificationKpiStripProps = {

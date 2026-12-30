@@ -7,7 +7,7 @@ import {
   RotateCcw,
   Zap,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import { INVOICE_COLLECTION_DATA } from '../../analytics.mock';
 
 export const InvoiceAgingCollectionCard: FC = memo(() => {

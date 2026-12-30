@@ -1,4 +1,4 @@
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import { MapPin, Phone, Clock, Store, Edit, Trash2 } from 'lucide-react';
 import type { Branch } from '../branches.types';
 

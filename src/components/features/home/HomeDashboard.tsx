@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
-import { useTranslation } from '../../../../app/context/LanguageContext';
-import { useToast } from '../../common/Toast';
+import { useTranslation } from '../../../../app/context/useTranslation';
+import { useToast } from '../../common/useToast';
 import HomeHeader from './sections/HomeHeader';
 import HomeStats from './sections/HomeStats';
 import HomeQuickActions from './sections/HomeQuickActions';

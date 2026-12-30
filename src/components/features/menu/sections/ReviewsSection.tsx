@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { CategorySlider } from '../components/CategorySlider';
 import { ProductSlider } from '../components/ProductSlider';
 import { ReviewList } from '../components/ReviewList';
@@ -9,15 +9,11 @@ import type { Review } from '../menu.types';
 const ReviewsSection = () => {
   const [reviews, setReviews] = useState<Review[]>(mockReviews);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>(categories[0].id);
-  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(
+    () => products.find((p) => p.categoryId === categories[0].id)?.id ?? null,
+  );
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-
-  // Auto-select first product on mount
-  useEffect(() => {
-    const firstProduct = products.find((p) => p.categoryId === categories[0].id);
-    if (firstProduct) setSelectedProductId(firstProduct.id);
-  }, []);
 
   const filteredProducts = useMemo(() => {
     return products.filter((p) => p.categoryId === selectedCategoryId);

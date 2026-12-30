@@ -2,26 +2,52 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { superAdminApi } from '../../api/superAdminApi';
 import { setDemoMode, setSidebarBadges, startLoading, stopLoading } from './uiSlice';
 import type {
+  AboutPillarItem,
+  AboutTimelineItem,
   AdminRole,
   AdminTeamMember,
   AiImportJob,
   AiImportStatus,
   AuditLogEntry,
+  BlogArticle,
   BroadcastHistoryItem,
+  CohortCampaign,
+  DeletionChecklist,
+  DeletionRequestItem,
+  DeletionStatus,
+  DemoSimulatorPresets,
+  DemoTemplate,
+  FaqItem,
   GrowthFunnelData,
+  LegalDocumentVersion,
   ManualPaymentRequest,
+  MediaAssetItem,
   OverviewKpis,
+  PartnerReferralCode,
   PaymentGatewayConfig,
   PaymentRequestStatus,
   PlanId,
+  PricingMatrixRow,
+  ProductFeatureItem,
   PromoCodeItem,
   ReferralLeaderItem,
+  RevalidatePayload,
+  RevalidateResult,
+  RoadmapOsModule,
+  RoadmapWaitlistEntry,
+  RoiCalculatorSettings,
+  SeoOverrideItem,
   SubscriptionPlanConfig,
   SupportTicketItem,
   SystemHealthStatus,
+  TeamMemberItem,
   TenantDetail,
   TenantStatus,
   TenantSummary,
+  UrlRedirect,
+  WebsiteBrandSettings,
+  WebsiteLead,
+  WebsiteLeadStage,
 } from '../../types/superAdmin';
 
 interface SuperAdminState {
@@ -49,6 +75,29 @@ interface SuperAdminState {
   admins: AdminTeamMember[];
   systemHealth: SystemHealthStatus | null;
   securityLoading: boolean;
+  websiteSettings: WebsiteBrandSettings | null;
+  cohortCampaign: CohortCampaign | null;
+  pricingMatrix: PricingMatrixRow[];
+  roiSettings: RoiCalculatorSettings | null;
+  blogArticles: BlogArticle[];
+  urlRedirects: UrlRedirect[];
+  websiteLeads: WebsiteLead[];
+  demoTemplates: DemoTemplate[];
+  simulatorPresets: DemoSimulatorPresets | null;
+  productFeatures: ProductFeatureItem[];
+  roadmapModules: RoadmapOsModule[];
+  roadmapWaitlist: RoadmapWaitlistEntry[];
+  faqs: FaqItem[];
+  aboutTimeline: AboutTimelineItem[];
+  aboutPillars: AboutPillarItem[];
+  teamMembers: TeamMemberItem[];
+  legalDocs: LegalDocumentVersion[];
+  partnerReferrals: PartnerReferralCode[];
+  deletionRequests: DeletionRequestItem[];
+  seoOverrides: SeoOverrideItem[];
+  mediaAssets: MediaAssetItem[];
+  lastRevalidation: RevalidateResult | null;
+  cmsLoading: boolean;
 }
 
 const initialState: SuperAdminState = {
@@ -76,15 +125,40 @@ const initialState: SuperAdminState = {
   admins: [],
   systemHealth: null,
   securityLoading: false,
+  websiteSettings: null,
+  cohortCampaign: null,
+  pricingMatrix: [],
+  roiSettings: null,
+  blogArticles: [],
+  urlRedirects: [],
+  websiteLeads: [],
+  demoTemplates: [],
+  simulatorPresets: null,
+  productFeatures: [],
+  roadmapModules: [],
+  roadmapWaitlist: [],
+  faqs: [],
+  aboutTimeline: [],
+  aboutPillars: [],
+  teamMembers: [],
+  legalDocs: [],
+  partnerReferrals: [],
+  deletionRequests: [],
+  seoOverrides: [],
+  mediaAssets: [],
+  lastRevalidation: null,
+  cmsLoading: false,
 };
 
 export const fetchSidebarBadges = createAsyncThunk(
   'superAdmin/fetchSidebarBadges',
   async (_, { dispatch }) => {
-    const [overview, aiJobs, tickets] = await Promise.all([
+    const [overview, aiJobs, tickets, newLeads, deletions] = await Promise.all([
       superAdminApi.getOverview(),
       superAdminApi.getAiImports('failed'),
       superAdminApi.getSupportTickets(),
+      superAdminApi.getWebsiteLeads('new'),
+      superAdminApi.getDeletionRequests(),
     ]);
     dispatch(setDemoMode(superAdminApi.isDemoMode()));
     dispatch(
@@ -93,6 +167,10 @@ export const fetchSidebarBadges = createAsyncThunk(
         expiringTrials: overview.trialsExpiringIn48h,
         failedAi: aiJobs.length,
         openTickets: tickets.filter((t) => t.status === 'open').length,
+        newLeads: newLeads.length,
+        pendingDeletions: deletions.filter(
+          (d) => d.status === 'pending' || d.status === 'in_progress'
+        ).length,
       })
     );
   }
@@ -140,6 +218,7 @@ export const approvePaymentThunk = createAsyncThunk(
         adminNote: payload.adminNote,
       });
       await dispatch(fetchPaymentRequestsThunk(payload.currentFilter));
+      await dispatch(fetchPricingCmsThunk());
       await dispatch(fetchSidebarBadges());
       return updated;
     } finally {
@@ -158,6 +237,7 @@ export const rejectPaymentThunk = createAsyncThunk(
     try {
       const updated = await superAdminApi.rejectPaymentRequest(payload.id, payload.adminNote);
       await dispatch(fetchPaymentRequestsThunk(payload.currentFilter));
+      await dispatch(fetchPricingCmsThunk());
       await dispatch(fetchSidebarBadges());
       return updated;
     } finally {
@@ -434,6 +514,494 @@ export const updateAdminRoleThunk = createAsyncThunk(
   }
 );
 
+export const fetchWebsiteSettingsThunk = createAsyncThunk(
+  'superAdmin/fetchWebsiteSettings',
+  async (_, { dispatch }) => {
+    const data = await superAdminApi.getWebsiteSettings();
+    dispatch(setDemoMode(superAdminApi.isDemoMode()));
+    return data;
+  }
+);
+
+export const saveWebsiteSettingsThunk = createAsyncThunk(
+  'superAdmin/saveWebsiteSettings',
+  async (
+    payload: { settings: WebsiteBrandSettings; revalidate?: boolean },
+    { dispatch }
+  ) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      const saved = await superAdminApi.saveWebsiteSettings(payload.settings);
+      let revalidated: RevalidateResult | null = null;
+      if (payload.revalidate) {
+        revalidated = await superAdminApi.triggerWebsiteRevalidate({
+          tags: ['site:brand'],
+          paths: ['/', '/contact'],
+        });
+      }
+      dispatch(setDemoMode(superAdminApi.isDemoMode()));
+      return { saved, revalidated };
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const fetchPricingCmsThunk = createAsyncThunk(
+  'superAdmin/fetchPricingCms',
+  async (_, { dispatch }) => {
+    const data = await superAdminApi.getPricingCms();
+    dispatch(setDemoMode(superAdminApi.isDemoMode()));
+    return data;
+  }
+);
+
+export const saveCohortCampaignThunk = createAsyncThunk(
+  'superAdmin/saveCohortCampaign',
+  async (campaign: CohortCampaign, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      const saved = await superAdminApi.saveCohortCampaign(campaign);
+      dispatch(setDemoMode(superAdminApi.isDemoMode()));
+      return saved;
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const savePricingMatrixRowThunk = createAsyncThunk(
+  'superAdmin/savePricingMatrixRow',
+  async (row: PricingMatrixRow, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      const saved = await superAdminApi.savePricingMatrixRow(row);
+      dispatch(setDemoMode(superAdminApi.isDemoMode()));
+      return saved;
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const deletePricingMatrixRowThunk = createAsyncThunk(
+  'superAdmin/deletePricingMatrixRow',
+  async (id: string, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      await superAdminApi.deletePricingMatrixRow(id);
+      dispatch(setDemoMode(superAdminApi.isDemoMode()));
+      return id;
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const saveRoiSettingsThunk = createAsyncThunk(
+  'superAdmin/saveRoiSettings',
+  async (settings: RoiCalculatorSettings, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      const saved = await superAdminApi.saveRoiSettings(settings);
+      dispatch(setDemoMode(superAdminApi.isDemoMode()));
+      return saved;
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const fetchBlogCmsThunk = createAsyncThunk(
+  'superAdmin/fetchBlogCms',
+  async (_, { dispatch }) => {
+    const data = await superAdminApi.getBlogArticles();
+    dispatch(setDemoMode(superAdminApi.isDemoMode()));
+    return data;
+  }
+);
+
+export const upsertBlogArticleThunk = createAsyncThunk(
+  'superAdmin/upsertBlogArticle',
+  async (
+    payload: { article: BlogArticle; revalidate?: boolean },
+    { dispatch }
+  ) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      const res = await superAdminApi.upsertBlogArticle(payload.article);
+      let revalidated: RevalidateResult | null = null;
+      if (payload.revalidate) {
+        revalidated = await superAdminApi.triggerWebsiteRevalidate({
+          tags: ['site:blog'],
+          paths: ['/blog', `/blog/${res.article.slug}`, '/sitemap.xml'],
+        });
+      }
+      await dispatch(fetchBlogCmsThunk());
+      return { ...res, revalidated };
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const fetchWebsiteLeadsThunk = createAsyncThunk(
+  'superAdmin/fetchWebsiteLeads',
+  async (stage: WebsiteLeadStage | 'all' = 'all', { dispatch }) => {
+    const list = await superAdminApi.getWebsiteLeads(stage);
+    dispatch(setDemoMode(superAdminApi.isDemoMode()));
+    return list;
+  }
+);
+
+export const updateWebsiteLeadThunk = createAsyncThunk(
+  'superAdmin/updateWebsiteLead',
+  async (
+    payload: { id: string; stage: WebsiteLeadStage; notes?: string },
+    { dispatch }
+  ) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      const updated = await superAdminApi.updateWebsiteLeadStage(
+        payload.id,
+        payload.stage,
+        payload.notes
+      );
+      await dispatch(fetchSidebarBadges());
+      return updated;
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const triggerWebsiteRevalidateThunk = createAsyncThunk(
+  'superAdmin/triggerWebsiteRevalidate',
+  async (payload: RevalidatePayload, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      const result = await superAdminApi.triggerWebsiteRevalidate(payload);
+      dispatch(setDemoMode(superAdminApi.isDemoMode()));
+      return result;
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const fetchDemoTemplatesThunk = createAsyncThunk(
+  'superAdmin/fetchDemoTemplates',
+  async (_, { dispatch }) => {
+    const data = await superAdminApi.getDemoTemplatesData();
+    dispatch(setDemoMode(superAdminApi.isDemoMode()));
+    return data;
+  }
+);
+
+export const saveDemoTemplateThunk = createAsyncThunk(
+  'superAdmin/saveDemoTemplate',
+  async (
+    payload: { template: DemoTemplate; revalidate?: boolean },
+    { dispatch }
+  ) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      const saved = await superAdminApi.saveDemoTemplate(payload.template);
+      let revalidated: RevalidateResult | null = null;
+      if (payload.revalidate) {
+        revalidated = await superAdminApi.triggerWebsiteRevalidate({
+          tags: ['site:templates'],
+          paths: ['/demo', '/'],
+        });
+      }
+      return { saved, revalidated };
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const saveSimulatorPresetsThunk = createAsyncThunk(
+  'superAdmin/saveSimulatorPresets',
+  async (presets: DemoSimulatorPresets, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      return await superAdminApi.saveSimulatorPresets(presets);
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const fetchFeaturesRoadmapThunk = createAsyncThunk(
+  'superAdmin/fetchFeaturesRoadmap',
+  async (_, { dispatch }) => {
+    const data = await superAdminApi.getFeaturesAndRoadmap();
+    dispatch(setDemoMode(superAdminApi.isDemoMode()));
+    return data;
+  }
+);
+
+export const saveProductFeatureThunk = createAsyncThunk(
+  'superAdmin/saveProductFeature',
+  async (feature: ProductFeatureItem, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      return await superAdminApi.saveProductFeature(feature);
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const saveRoadmapModuleThunk = createAsyncThunk(
+  'superAdmin/saveRoadmapModule',
+  async (mod: RoadmapOsModule, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      const saved = await superAdminApi.saveRoadmapModule(mod);
+      const revalidated = await superAdminApi.triggerWebsiteRevalidate({
+        tags: ['site:features'],
+        paths: ['/features', '/'],
+      });
+      return { saved, revalidated };
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const fetchRoadmapWaitlistThunk = createAsyncThunk(
+  'superAdmin/fetchRoadmapWaitlist',
+  async (_, { dispatch }) => {
+    const list = await superAdminApi.getRoadmapWaitlist();
+    dispatch(setDemoMode(superAdminApi.isDemoMode()));
+    return list;
+  }
+);
+
+export const updateWaitlistStatusThunk = createAsyncThunk(
+  'superAdmin/updateWaitlistStatus',
+  async (payload: { id: string; status: RoadmapWaitlistEntry['status'] }, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      return await superAdminApi.updateWaitlistStatus(payload.id, payload.status);
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const fetchContentCmsThunk = createAsyncThunk(
+  'superAdmin/fetchContentCms',
+  async (_, { dispatch }) => {
+    const data = await superAdminApi.getContentCms();
+    dispatch(setDemoMode(superAdminApi.isDemoMode()));
+    return data;
+  }
+);
+
+export const saveFaqItemThunk = createAsyncThunk(
+  'superAdmin/saveFaqItem',
+  async (faq: FaqItem, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      return await superAdminApi.saveFaqItem(faq);
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const deleteFaqItemThunk = createAsyncThunk(
+  'superAdmin/deleteFaqItem',
+  async (id: string, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      await superAdminApi.deleteFaqItem(id);
+      return id;
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const saveAboutTimelineThunk = createAsyncThunk(
+  'superAdmin/saveAboutTimeline',
+  async (item: AboutTimelineItem, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      return await superAdminApi.saveAboutTimeline(item);
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const saveTeamMemberThunk = createAsyncThunk(
+  'superAdmin/saveTeamMember',
+  async (member: TeamMemberItem, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      return await superAdminApi.saveTeamMember(member);
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const fetchLegalDocumentsThunk = createAsyncThunk(
+  'superAdmin/fetchLegalDocuments',
+  async (_, { dispatch }) => {
+    const docs = await superAdminApi.getLegalDocuments();
+    dispatch(setDemoMode(superAdminApi.isDemoMode()));
+    return docs;
+  }
+);
+
+export const saveLegalDocumentVersionThunk = createAsyncThunk(
+  'superAdmin/saveLegalDocumentVersion',
+  async (
+    payload: { doc: LegalDocumentVersion; revalidate?: boolean },
+    { dispatch }
+  ) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      const saved = await superAdminApi.saveLegalDocumentVersion(payload.doc);
+      let revalidated: RevalidateResult | null = null;
+      if (payload.revalidate) {
+        revalidated = await superAdminApi.triggerWebsiteRevalidate({
+          tags: ['site:legal'],
+          paths: ['/privacy', '/terms', '/usage', '/delete-account'],
+        });
+      }
+      await dispatch(fetchLegalDocumentsThunk());
+      return { saved, revalidated };
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const fetchPartnerReferralsThunk = createAsyncThunk(
+  'superAdmin/fetchPartnerReferrals',
+  async (_, { dispatch }) => {
+    const list = await superAdminApi.getPartnerReferrals();
+    dispatch(setDemoMode(superAdminApi.isDemoMode()));
+    return list;
+  }
+);
+
+export const upsertPartnerReferralThunk = createAsyncThunk(
+  'superAdmin/upsertPartnerReferral',
+  async (partner: PartnerReferralCode, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      return await superAdminApi.upsertPartnerReferral(partner);
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const fetchDeletionRequestsThunk = createAsyncThunk(
+  'superAdmin/fetchDeletionRequests',
+  async (_, { dispatch }) => {
+    const list = await superAdminApi.getDeletionRequests();
+    dispatch(setDemoMode(superAdminApi.isDemoMode()));
+    return list;
+  }
+);
+
+export const updateDeletionRequestThunk = createAsyncThunk(
+  'superAdmin/updateDeletionRequest',
+  async (
+    payload: {
+      id: string;
+      status: DeletionStatus;
+      checklist: DeletionChecklist;
+      notes?: string;
+    },
+    { dispatch }
+  ) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      const updated = await superAdminApi.updateDeletionRequest(payload.id, {
+        status: payload.status,
+        checklist: payload.checklist,
+        notes: payload.notes,
+      });
+      await dispatch(fetchSidebarBadges());
+      return updated;
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const fetchSeoAndMediaThunk = createAsyncThunk(
+  'superAdmin/fetchSeoAndMedia',
+  async (_, { dispatch }) => {
+    const data = await superAdminApi.getSeoAndMediaData();
+    dispatch(setDemoMode(superAdminApi.isDemoMode()));
+    return data;
+  }
+);
+
+export const saveSeoOverrideThunk = createAsyncThunk(
+  'superAdmin/saveSeoOverride',
+  async (seo: SeoOverrideItem, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      const saved = await superAdminApi.saveSeoOverride(seo);
+      const revalidated = await superAdminApi.triggerWebsiteRevalidate({
+        tags: ['site:seo'],
+        paths: [saved.routePath],
+      });
+      return { saved, revalidated };
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const saveUrlRedirectThunk = createAsyncThunk(
+  'superAdmin/saveUrlRedirect',
+  async (redirect: UrlRedirect, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      return await superAdminApi.saveUrlRedirect(redirect);
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const deleteUrlRedirectThunk = createAsyncThunk(
+  'superAdmin/deleteUrlRedirect',
+  async (id: string, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      await superAdminApi.deleteUrlRedirect(id);
+      return id;
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const addMediaAssetThunk = createAsyncThunk(
+  'superAdmin/addMediaAsset',
+  async (asset: MediaAssetItem, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      return await superAdminApi.addMediaAsset(asset);
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
 const superAdminSlice = createSlice({
   name: 'superAdmin',
   initialState,
@@ -549,6 +1117,178 @@ const superAdminSlice = createSlice({
       })
       .addCase(fetchSecurityDataThunk.rejected, (state) => {
         state.securityLoading = false;
+      })
+      .addCase(fetchWebsiteSettingsThunk.pending, (state) => {
+        state.cmsLoading = true;
+      })
+      .addCase(fetchWebsiteSettingsThunk.fulfilled, (state, action) => {
+        state.cmsLoading = false;
+        state.websiteSettings = action.payload;
+      })
+      .addCase(fetchWebsiteSettingsThunk.rejected, (state) => {
+        state.cmsLoading = false;
+      })
+      .addCase(saveWebsiteSettingsThunk.fulfilled, (state, action) => {
+        state.websiteSettings = action.payload.saved;
+        if (action.payload.revalidated) {
+          state.lastRevalidation = action.payload.revalidated;
+        }
+      })
+      .addCase(fetchPricingCmsThunk.fulfilled, (state, action) => {
+        state.cohortCampaign = action.payload.cohortCampaign;
+        state.pricingMatrix = action.payload.matrixRows;
+        state.roiSettings = action.payload.roiSettings;
+      })
+      .addCase(saveCohortCampaignThunk.fulfilled, (state, action) => {
+        state.cohortCampaign = action.payload;
+      })
+      .addCase(savePricingMatrixRowThunk.fulfilled, (state, action) => {
+        const idx = state.pricingMatrix.findIndex((r) => r.id === action.payload.id);
+        if (idx >= 0) state.pricingMatrix[idx] = action.payload;
+        else state.pricingMatrix.push(action.payload);
+      })
+      .addCase(deletePricingMatrixRowThunk.fulfilled, (state, action) => {
+        state.pricingMatrix = state.pricingMatrix.filter((r) => r.id !== action.payload);
+      })
+      .addCase(saveRoiSettingsThunk.fulfilled, (state, action) => {
+        state.roiSettings = action.payload;
+      })
+      .addCase(fetchBlogCmsThunk.pending, (state) => {
+        state.cmsLoading = true;
+      })
+      .addCase(fetchBlogCmsThunk.fulfilled, (state, action) => {
+        state.cmsLoading = false;
+        state.blogArticles = action.payload.articles;
+        state.urlRedirects = action.payload.redirects;
+      })
+      .addCase(fetchBlogCmsThunk.rejected, (state) => {
+        state.cmsLoading = false;
+      })
+      .addCase(upsertBlogArticleThunk.fulfilled, (state, action) => {
+        if (action.payload.revalidated) {
+          state.lastRevalidation = action.payload.revalidated;
+        }
+      })
+      .addCase(fetchWebsiteLeadsThunk.pending, (state) => {
+        state.cmsLoading = true;
+      })
+      .addCase(fetchWebsiteLeadsThunk.fulfilled, (state, action) => {
+        state.cmsLoading = false;
+        state.websiteLeads = action.payload;
+      })
+      .addCase(fetchWebsiteLeadsThunk.rejected, (state) => {
+        state.cmsLoading = false;
+      })
+      .addCase(updateWebsiteLeadThunk.fulfilled, (state, action) => {
+        if (!action.payload) return;
+        const idx = state.websiteLeads.findIndex((l) => l.id === action.payload?.id);
+        if (idx >= 0) state.websiteLeads[idx] = action.payload;
+      })
+      .addCase(triggerWebsiteRevalidateThunk.fulfilled, (state, action) => {
+        state.lastRevalidation = action.payload;
+      })
+      .addCase(fetchDemoTemplatesThunk.fulfilled, (state, action) => {
+        state.demoTemplates = action.payload.templates;
+        state.simulatorPresets = action.payload.presets;
+      })
+      .addCase(saveDemoTemplateThunk.fulfilled, (state, action) => {
+        const idx = state.demoTemplates.findIndex((t) => t.id === action.payload.saved.id);
+        if (idx >= 0) state.demoTemplates[idx] = action.payload.saved;
+        else state.demoTemplates.push(action.payload.saved);
+        if (action.payload.revalidated) state.lastRevalidation = action.payload.revalidated;
+      })
+      .addCase(saveSimulatorPresetsThunk.fulfilled, (state, action) => {
+        state.simulatorPresets = action.payload;
+      })
+      .addCase(fetchFeaturesRoadmapThunk.fulfilled, (state, action) => {
+        state.productFeatures = action.payload.features;
+        state.roadmapModules = action.payload.roadmap;
+      })
+      .addCase(saveProductFeatureThunk.fulfilled, (state, action) => {
+        const idx = state.productFeatures.findIndex((f) => f.id === action.payload.id);
+        if (idx >= 0) state.productFeatures[idx] = action.payload;
+        else state.productFeatures.push(action.payload);
+      })
+      .addCase(saveRoadmapModuleThunk.fulfilled, (state, action) => {
+        const idx = state.roadmapModules.findIndex((m) => m.id === action.payload.saved.id);
+        if (idx >= 0) state.roadmapModules[idx] = action.payload.saved;
+        state.lastRevalidation = action.payload.revalidated;
+      })
+      .addCase(fetchRoadmapWaitlistThunk.fulfilled, (state, action) => {
+        state.roadmapWaitlist = action.payload;
+      })
+      .addCase(updateWaitlistStatusThunk.fulfilled, (state, action) => {
+        if (!action.payload) return;
+        const idx = state.roadmapWaitlist.findIndex((w) => w.id === action.payload?.id);
+        if (idx >= 0) state.roadmapWaitlist[idx] = action.payload;
+      })
+      .addCase(fetchContentCmsThunk.fulfilled, (state, action) => {
+        state.faqs = action.payload.faqs;
+        state.aboutTimeline = action.payload.timeline;
+        state.aboutPillars = action.payload.pillars;
+        state.teamMembers = action.payload.team;
+      })
+      .addCase(saveFaqItemThunk.fulfilled, (state, action) => {
+        const idx = state.faqs.findIndex((f) => f.id === action.payload.id);
+        if (idx >= 0) state.faqs[idx] = action.payload;
+        else state.faqs.push(action.payload);
+      })
+      .addCase(deleteFaqItemThunk.fulfilled, (state, action) => {
+        state.faqs = state.faqs.filter((f) => f.id !== action.payload);
+      })
+      .addCase(saveAboutTimelineThunk.fulfilled, (state, action) => {
+        const idx = state.aboutTimeline.findIndex((t) => t.id === action.payload.id);
+        if (idx >= 0) state.aboutTimeline[idx] = action.payload;
+        else state.aboutTimeline.push(action.payload);
+      })
+      .addCase(saveTeamMemberThunk.fulfilled, (state, action) => {
+        const idx = state.teamMembers.findIndex((m) => m.id === action.payload.id);
+        if (idx >= 0) state.teamMembers[idx] = action.payload;
+        else state.teamMembers.push(action.payload);
+      })
+      .addCase(fetchLegalDocumentsThunk.fulfilled, (state, action) => {
+        state.legalDocs = action.payload;
+      })
+      .addCase(saveLegalDocumentVersionThunk.fulfilled, (state, action) => {
+        if (action.payload.revalidated) state.lastRevalidation = action.payload.revalidated;
+      })
+      .addCase(fetchPartnerReferralsThunk.fulfilled, (state, action) => {
+        state.partnerReferrals = action.payload;
+      })
+      .addCase(upsertPartnerReferralThunk.fulfilled, (state, action) => {
+        const idx = state.partnerReferrals.findIndex((p) => p.id === action.payload.id);
+        if (idx >= 0) state.partnerReferrals[idx] = action.payload;
+        else state.partnerReferrals.unshift(action.payload);
+      })
+      .addCase(fetchDeletionRequestsThunk.fulfilled, (state, action) => {
+        state.deletionRequests = action.payload;
+      })
+      .addCase(updateDeletionRequestThunk.fulfilled, (state, action) => {
+        if (!action.payload) return;
+        const idx = state.deletionRequests.findIndex((d) => d.id === action.payload?.id);
+        if (idx >= 0) state.deletionRequests[idx] = action.payload;
+      })
+      .addCase(fetchSeoAndMediaThunk.fulfilled, (state, action) => {
+        state.seoOverrides = action.payload.seoOverrides;
+        state.urlRedirects = action.payload.redirects;
+        state.mediaAssets = action.payload.mediaAssets;
+      })
+      .addCase(saveSeoOverrideThunk.fulfilled, (state, action) => {
+        const idx = state.seoOverrides.findIndex((s) => s.id === action.payload.saved.id);
+        if (idx >= 0) state.seoOverrides[idx] = action.payload.saved;
+        else state.seoOverrides.unshift(action.payload.saved);
+        state.lastRevalidation = action.payload.revalidated;
+      })
+      .addCase(saveUrlRedirectThunk.fulfilled, (state, action) => {
+        const idx = state.urlRedirects.findIndex((r) => r.id === action.payload.id);
+        if (idx >= 0) state.urlRedirects[idx] = action.payload;
+        else state.urlRedirects.unshift(action.payload);
+      })
+      .addCase(deleteUrlRedirectThunk.fulfilled, (state, action) => {
+        state.urlRedirects = state.urlRedirects.filter((r) => r.id !== action.payload);
+      })
+      .addCase(addMediaAssetThunk.fulfilled, (state, action) => {
+        state.mediaAssets.unshift(action.payload);
       });
   },
 });

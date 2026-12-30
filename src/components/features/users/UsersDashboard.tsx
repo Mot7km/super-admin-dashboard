@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, type Dispatch, type SetStateAction } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   Users,
@@ -10,7 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { useTranslation } from '../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../app/context/useTranslation';
 import { INITIAL_GLOBAL_USERS } from './users.mock';
 import type {
   GlobalUser,
@@ -25,12 +25,44 @@ import UserTable from './components/UserTable';
 import UserGrid from './components/UserGrid';
 import UserActionModals from './components/UserActionModals';
 
-const UsersDashboard = () => {
-  const { t, locale } = useTranslation();
-  const { role } = useParams<{ role?: string }>();
+const VALID_USER_ROLES: readonly ('all' | UserRole)[] = [
+  'all',
+  'super_admin',
+  'support_staff',
+  'business_owner',
+  'branch_manager',
+  'cashier',
+];
 
-  // State: Global Users list
+const UsersDashboard = () => {
+  const { role } = useParams<{ role?: string }>();
   const [users, setUsers] = useState<GlobalUser[]>(INITIAL_GLOBAL_USERS);
+
+  const routeRole: 'all' | UserRole =
+    role && VALID_USER_ROLES.includes(role as 'all' | UserRole)
+      ? (role as 'all' | UserRole)
+      : 'all';
+
+  return (
+    <UsersDashboardContent
+      key={routeRole}
+      initialRole={routeRole}
+      users={users}
+      setUsers={setUsers}
+    />
+  );
+};
+
+const UsersDashboardContent = ({
+  initialRole,
+  users,
+  setUsers,
+}: {
+  initialRole: 'all' | UserRole;
+  users: GlobalUser[];
+  setUsers: Dispatch<SetStateAction<GlobalUser[]>>;
+}) => {
+  const { t, locale } = useTranslation();
 
   // State: Active Modal Action
   const [modalState, setModalState] = useState<UserModalAction>(null);
@@ -52,7 +84,7 @@ const UsersDashboard = () => {
   // State: Filters
   const [filters, setFilters] = useState<UserFilterState>({
     search: '',
-    role: 'all',
+    role: initialRole,
     status: 'all',
     business: 'all',
     sortBy: 'last_login_desc',
@@ -60,23 +92,6 @@ const UsersDashboard = () => {
     pageSize: 8,
     viewMode: 'table',
   });
-
-  // Sync role from URL param if present
-  useEffect(() => {
-    const validRoles: ('all' | UserRole)[] = [
-      'all',
-      'super_admin',
-      'support_staff',
-      'business_owner',
-      'branch_manager',
-      'cashier',
-    ];
-    if (role && validRoles.includes(role as 'all' | UserRole)) {
-      setFilters((prev) => ({ ...prev, role: role as 'all' | UserRole, page: 1 }));
-    } else {
-      setFilters((prev) => ({ ...prev, role: 'all', page: 1 }));
-    }
-  }, [role]);
 
   const getRoleLabel = (r: 'all' | UserRole) => {
     switch (r) {
@@ -212,11 +227,11 @@ const UsersDashboard = () => {
         'success',
       );
     },
-    [locale, showToast],
+    [locale, setUsers, showToast],
   );
 
   const handleConfirmResetPassword = useCallback(
-    (_userId: string, tempPass: string, _requireChange: boolean) => {
+    (_userId: string, tempPass: string) => {
       showToast(
         locale === 'ar'
           ? `تم تعيين كلمة مرور مؤقتة: ${tempPass}`
@@ -239,7 +254,7 @@ const UsersDashboard = () => {
         'success',
       );
     },
-    [locale, showToast],
+    [locale, setUsers, showToast],
   );
 
   const handleConfirmToggleStatus = useCallback(
@@ -266,7 +281,7 @@ const UsersDashboard = () => {
         'success',
       );
     },
-    [locale, showToast],
+    [locale, setUsers, showToast],
   );
 
   const handleRevokeSession = useCallback(
@@ -300,7 +315,7 @@ const UsersDashboard = () => {
         'info',
       );
     },
-    [locale, showToast],
+    [locale, setUsers, showToast],
   );
 
   const handleRevokeAllSessions = useCallback(
@@ -335,7 +350,7 @@ const UsersDashboard = () => {
         'success',
       );
     },
-    [locale, showToast],
+    [locale, setUsers, showToast],
   );
 
   const handleExportCsv = () => {

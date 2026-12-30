@@ -6,7 +6,7 @@ import {
   CheckCircle2,
   SlidersHorizontal,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import { FEATURE_ADOPTION_FUNNEL_STEPS } from '../../analytics.mock';
 
 export const FeatureAdoptionFunnelCard: FC = memo(() => {

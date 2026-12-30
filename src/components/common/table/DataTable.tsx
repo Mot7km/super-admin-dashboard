@@ -1,21 +1,20 @@
 import { useState, useMemo, useCallback, type FC } from 'react';
-import {
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
-  Inbox,
-  Check,
-  Minus,
-} from 'lucide-react';
-import { useTranslation } from '../../../../app/context/LanguageContext';
+import { ArrowUpDown, ArrowUp, ArrowDown, Inbox, Check, Minus } from 'lucide-react';
+import { useTranslation } from '../../../../app/context/useTranslation';
 import { DataTableToolbar } from './DataTableToolbar';
 import { DataTablePagination } from './DataTablePagination';
 import { DataTableSkeleton } from './DataTableSkeleton';
 import type {
   DataTableProps,
+  DataTableColumn,
   DataTableSortDirection,
   DataTableDensity,
 } from './table.types';
+
+const CHECKBOX_BASE =
+  'h-4 w-4 rounded-md border flex items-center justify-center transition cursor-pointer';
+const CHECKBOX_ON = 'bg-[#188AC2] border-[#38BDF8]/60 text-white';
+const CHECKBOX_OFF = 'border-[rgba(255,255,255,0.22)] hover:border-[#38BDF8]/60 bg-[#050914]';
 
 export const DataTable = <TData,>({
   data,
@@ -48,10 +47,12 @@ export const DataTable = <TData,>({
   enableDensitySwitcher = true,
   initialDensity = 'normal',
   totalCountBadge,
+  stickyFirstColumn = true,
+  maxHeight,
+  mobileCards = true,
 }: DataTableProps<TData>): ReturnType<FC> => {
   const { isRtl } = useTranslation();
 
-  // Internal states when uncontrolled
   const [internalSearch, setInternalSearch] = useState('');
   const [internalDensity, setInternalDensity] = useState<DataTableDensity>(initialDensity);
   const [internalSortKey, setInternalSortKey] = useState<string | undefined>(undefined);
@@ -60,30 +61,33 @@ export const DataTable = <TData,>({
   const [internalPage, setInternalPage] = useState<number>(1);
   const [internalPageSize, setInternalPageSize] = useState<number>(10);
 
-  // Search query resolution
   const isSearchConfigObject = typeof search === 'object' && search !== null;
-  const isSearchControlled = isSearchConfigObject && search.value !== undefined && search.onChange !== undefined;
-  const currentSearch = (isSearchControlled && isSearchConfigObject ? search.value : internalSearch) || '';
-  const handleSearchChange = useCallback((val: string) => {
-    if (isSearchControlled && isSearchConfigObject) {
-      search.onChange?.(val);
-    } else {
-      setInternalSearch(val);
-      setInternalPage(1);
-    }
-  }, [isSearchControlled, isSearchConfigObject, search]);
+  const isSearchControlled =
+    isSearchConfigObject && search.value !== undefined && search.onChange !== undefined;
+  const currentSearch =
+    (isSearchControlled && isSearchConfigObject ? search.value : internalSearch) || '';
 
-  // Sorting resolution
+  const handleSearchChange = useCallback(
+    (val: string) => {
+      if (isSearchControlled && isSearchConfigObject) {
+        search.onChange?.(val);
+      } else {
+        setInternalSearch(val);
+        setInternalPage(1);
+      }
+    },
+    [isSearchControlled, isSearchConfigObject, search]
+  );
+
   const isSortControlled = controlledSortKey !== undefined;
   const activeSortKey = isSortControlled ? controlledSortKey : internalSortKey;
-  const activeSortDir = isSortControlled ? (controlledSortDirection || 'asc') : internalSortDir;
+  const activeSortDir = isSortControlled ? controlledSortDirection || 'asc' : internalSortDir;
 
   const handleSortToggle = (colId: string) => {
     let nextDir: DataTableSortDirection = 'asc';
     if (activeSortKey === colId) {
       nextDir = activeSortDir === 'asc' ? 'desc' : 'asc';
     }
-
     if (isSortControlled) {
       onSortChange?.(colId, nextDir);
     } else {
@@ -92,56 +96,50 @@ export const DataTable = <TData,>({
     }
   };
 
-  // Selection resolution
   const isSelectionControlled = controlledSelectedKeys !== undefined;
   const selectedKeys = isSelectionControlled ? controlledSelectedKeys : internalSelectedKeys;
 
-  const setSelectedKeysInternal = useCallback((newKeys: string[]) => {
-    if (isSelectionControlled) {
+  const setSelectedKeysInternal = useCallback(
+    (newKeys: string[]) => {
       const selectedRows = data.filter((row) => newKeys.includes(keyExtractor(row)));
+      if (!isSelectionControlled) setInternalSelectedKeys(newKeys);
       onSelectionChange?.(newKeys, selectedRows);
-    } else {
-      setInternalSelectedKeys(newKeys);
-      const selectedRows = data.filter((row) => newKeys.includes(keyExtractor(row)));
-      onSelectionChange?.(newKeys, selectedRows);
-    }
-  }, [isSelectionControlled, data, keyExtractor, onSelectionChange]);
+    },
+    [isSelectionControlled, data, keyExtractor, onSelectionChange]
+  );
 
-  // Check if any filters are active
-  const hasActiveFilters = useMemo(() => {
-    return filters.some((f) => f.value !== 'all' && f.value !== '') || currentSearch.trim().length > 0;
-  }, [filters, currentSearch]);
+  const hasActiveFilters = useMemo(
+    () =>
+      filters.some((f) => f.value !== 'all' && f.value !== '') || currentSearch.trim().length > 0,
+    [filters, currentSearch]
+  );
 
   const handleClearAllFilters = useCallback(() => {
     filters.forEach((f) => f.onChange('all'));
     handleSearchChange('');
   }, [filters, handleSearchChange]);
 
-  // Density padding configuration
   const cellPaddingClass = {
     compact: 'py-2 px-3.5',
-    normal: 'py-3.5 px-4',
-    spacious: 'py-5 px-5',
+    normal: 'py-3 px-4',
+    spacious: 'py-4 px-5',
   }[internalDensity];
 
-  // Automatic client-side filtering (if search is not externally controlled)
   const processedData = useMemo(() => {
     let list = [...data];
 
-    // Client-side search filtering if not externally controlled
     if (!isSearchControlled && currentSearch.trim()) {
       const q = currentSearch.toLowerCase().trim();
-      list = list.filter((row) => {
-        return columns.some((col) => {
+      list = list.filter((row) =>
+        columns.some((col) => {
           if (!col.accessorKey) return false;
           const val = row[col.accessorKey];
           if (val === null || val === undefined) return false;
           return String(val).toLowerCase().includes(q);
-        });
-      });
+        })
+      );
     }
 
-    // Client-side sorting if not externally controlled
     if (!isSortControlled && activeSortKey) {
       const col = columns.find((c) => c.id === activeSortKey);
       if (col && col.accessorKey) {
@@ -152,74 +150,70 @@ export const DataTable = <TData,>({
           if (valA === valB) return 0;
           if (valA === null || valA === undefined) return 1;
           if (valB === null || valB === undefined) return -1;
-
-          let comp = 0;
-          if (typeof valA === 'number' && typeof valB === 'number') {
-            comp = valA - valB;
-          } else {
-            comp = String(valA).localeCompare(String(valB));
-          }
+          const comp =
+            typeof valA === 'number' && typeof valB === 'number'
+              ? valA - valB
+              : String(valA).localeCompare(String(valB));
           return activeSortDir === 'asc' ? comp : -comp;
         });
       }
     }
-
     return list;
   }, [data, columns, isSearchControlled, currentSearch, isSortControlled, activeSortKey, activeSortDir]);
 
-  // Pagination resolution
   const isPaginationEnabled = pagination !== false;
   const isPaginationObject = typeof pagination === 'object' && pagination !== null;
 
-  const currentPage = isPaginationEnabled && isPaginationObject && pagination.page !== undefined
-    ? pagination.page
-    : internalPage;
-  const currentPageSize = isPaginationEnabled && isPaginationObject && pagination.pageSize !== undefined
-    ? pagination.pageSize
-    : internalPageSize;
-
-  const totalRows = isPaginationEnabled && isPaginationObject && pagination.total !== undefined
-    ? pagination.total
-    : processedData.length;
+  const currentPage =
+    isPaginationEnabled && isPaginationObject && pagination.page !== undefined
+      ? pagination.page
+      : internalPage;
+  const currentPageSize =
+    isPaginationEnabled && isPaginationObject && pagination.pageSize !== undefined
+      ? pagination.pageSize
+      : internalPageSize;
+  const totalRows =
+    isPaginationEnabled && isPaginationObject && pagination.total !== undefined
+      ? pagination.total
+      : processedData.length;
 
   const paginatedData = useMemo(() => {
     if (!isPaginationEnabled) return processedData;
-    // If total was passed externally, assumed server-side paginated
-    if (isPaginationObject && pagination.total !== undefined) {
-      return processedData;
-    }
+    if (isPaginationObject && pagination.total !== undefined) return processedData;
     const start = (currentPage - 1) * currentPageSize;
     return processedData.slice(start, start + currentPageSize);
   }, [isPaginationEnabled, isPaginationObject, pagination, processedData, currentPage, currentPageSize]);
 
-  // Handle page change
-  const handlePageChange = useCallback((newPage: number, newPageSize: number) => {
-    if (isPaginationEnabled && isPaginationObject && pagination.onChange) {
-      pagination.onChange(newPage, newPageSize);
-    }
-    setInternalPage(newPage);
-    setInternalPageSize(newPageSize);
-  }, [isPaginationEnabled, isPaginationObject, pagination]);
+  const handlePageChange = useCallback(
+    (newPage: number, newPageSize: number) => {
+      if (isPaginationEnabled && isPaginationObject && pagination.onChange) {
+        pagination.onChange(newPage, newPageSize);
+      }
+      setInternalPage(newPage);
+      setInternalPageSize(newPageSize);
+    },
+    [isPaginationEnabled, isPaginationObject, pagination]
+  );
 
-  // Selected Rows List
-  const selectedRows = useMemo(() => {
-    return data.filter((row) => selectedKeys.includes(keyExtractor(row)));
-  }, [data, selectedKeys, keyExtractor]);
+  const selectedRows = useMemo(
+    () => data.filter((row) => selectedKeys.includes(keyExtractor(row))),
+    [data, selectedKeys, keyExtractor]
+  );
 
-  // Master checkbox selection on current page
-  const pageRowKeys = useMemo(() => {
-    return paginatedData.map((row) => keyExtractor(row));
-  }, [paginatedData, keyExtractor]);
+  const pageRowKeys = useMemo(
+    () => paginatedData.map((row) => keyExtractor(row)),
+    [paginatedData, keyExtractor]
+  );
 
-  const isAllPageSelected = pageRowKeys.length > 0 && pageRowKeys.every((k) => selectedKeys.includes(k));
+  const isAllPageSelected =
+    pageRowKeys.length > 0 && pageRowKeys.every((k) => selectedKeys.includes(k));
   const isSomePageSelected = pageRowKeys.some((k) => selectedKeys.includes(k)) && !isAllPageSelected;
 
   const handleToggleSelectAll = () => {
     if (isAllPageSelected) {
       setSelectedKeysInternal(selectedKeys.filter((k) => !pageRowKeys.includes(k)));
     } else {
-      const merged = Array.from(new Set([...selectedKeys, ...pageRowKeys]));
-      setSelectedKeysInternal(merged);
+      setSelectedKeysInternal(Array.from(new Set([...selectedKeys, ...pageRowKeys])));
     }
   };
 
@@ -231,9 +225,37 @@ export const DataTable = <TData,>({
     }
   };
 
+  const alignOf = (col: DataTableColumn<TData>) =>
+    ({ start: 'text-start', center: 'text-center', end: 'text-end' })[col.align || 'start'];
+
+  const renderCell = (col: DataTableColumn<TData>, row: TData, index: number) => {
+    const cellValue = col.accessorKey ? row[col.accessorKey] : undefined;
+    if (col.cell) return col.cell({ row, index, value: cellValue });
+    return (
+      <span className="text-[#F8FAFC] font-medium">
+        {cellValue !== undefined && cellValue !== null ? String(cellValue) : '—'}
+      </span>
+    );
+  };
+
+  const headerLabel = (col: DataTableColumn<TData>) =>
+    typeof col.header === 'string' ? col.header : (col.mobileLabel ?? '');
+
+  const renderHeaderContent = (col: DataTableColumn<TData>, isSorted: boolean) =>
+    typeof col.header === 'function'
+      ? col.header({
+          column: col,
+          isSorted,
+          sortDirection: isSorted ? activeSortDir : undefined,
+        })
+      : col.header;
+
+  const showCards = mobileCards;
+  const stickyEdge = 'sticky z-10';
+  const pinnedDataStart = enableSelection ? 'start-10' : 'start-0';
+
   return (
-    <div className="rounded-xl border border-border/80 bg-card p-4 sm:p-5 shadow-ambient space-y-3">
-      {/* 1. Rich Toolbar */}
+    <div className="surface-card rounded-[20px] p-4 sm:p-5 space-y-3">
       {!hideToolbar && (
         <DataTableToolbar
           search={search}
@@ -257,191 +279,227 @@ export const DataTable = <TData,>({
         />
       )}
 
-      {/* 2. Responsive Scrollable Table Container */}
-      <div className="overflow-x-auto rounded-xl border border-border/70 bg-card/50">
-        <table className="w-full text-left rtl:text-right border-collapse text-xs">
-          {/* Table Header */}
-          <thead>
-            <tr className="border-b border-border/80 bg-surface-subtle/70 text-muted-foreground text-[11px] font-mono uppercase tracking-wider select-none">
-              {/* Master Checkbox */}
-              {enableSelection && (
-                <th scope="col" className="py-3 px-4 w-10 text-center">
-                  <button
-                    type="button"
-                    onClick={handleToggleSelectAll}
-                    className={`h-4 w-4 rounded-md border flex items-center justify-center transition cursor-pointer ${
-                      isAllPageSelected
-                        ? 'bg-primary border-primary text-primary-foreground'
-                        : isSomePageSelected
-                        ? 'bg-primary/20 border-primary text-primary'
-                        : 'border-border/80 hover:border-foreground/60 bg-surface'
-                    }`}
-                    aria-label="Select all rows"
-                  >
-                    {isAllPageSelected && <Check className="h-3 w-3 stroke-[3]" />}
-                    {isSomePageSelected && <Minus className="h-3 w-3 stroke-[3]" />}
-                  </button>
-                </th>
-              )}
-
-              {/* Column Headers */}
-              {columns.map((col) => {
-                const isSortable = col.sortable ?? false;
-                const isSorted = activeSortKey === col.id;
-                const alignClass = {
-                  start: 'text-start',
-                  center: 'text-center',
-                  end: 'text-end',
-                }[col.align || 'start'];
-
-                const renderHeaderContent = () => {
-                  if (typeof col.header === 'function') {
-                    return col.header({
-                      column: col,
-                      isSorted,
-                      sortDirection: isSorted ? activeSortDir : undefined,
-                    });
-                  }
-                  return col.header;
-                };
-
-                return (
+      <div>
+        {/* Desktop / tablet table */}
+        <div
+          className={`${showCards ? 'hidden md:block' : ''} overflow-auto rounded-xl border border-[rgba(255,255,255,0.06)]`}
+          style={maxHeight ? { maxHeight } : undefined}
+        >
+          <table className="w-full text-start border-separate border-spacing-0 text-xs">
+            <thead>
+              <tr className="text-[#94A3B8] text-[11px] font-semibold select-none">
+                {enableSelection && (
                   <th
-                    key={col.id}
                     scope="col"
-                    style={{ width: col.width, minWidth: col.minWidth }}
-                    className={`py-3 px-4 ${alignClass} ${col.className || ''}`}
+                    className={`sticky top-0 ${
+                      stickyFirstColumn ? 'start-0 z-30' : 'z-20'
+                    } bg-[#0A1124] border-b border-[rgba(255,255,255,0.08)] py-2.5 px-4 w-10 text-center`}
                   >
-                    {isSortable ? (
-                      <button
-                        type="button"
-                        onClick={() => handleSortToggle(col.id)}
-                        className="group/sort inline-flex items-center gap-1.5 hover:text-foreground font-mono transition cursor-pointer"
-                      >
-                        <span>{renderHeaderContent()}</span>
-                        <span className="shrink-0 text-muted-foreground/60 group-hover/sort:text-foreground transition-colors">
-                          {isSorted ? (
-                            activeSortDir === 'asc' ? (
-                              <ArrowUp className="h-3.5 w-3.5 text-primary" />
-                            ) : (
-                              <ArrowDown className="h-3.5 w-3.5 text-primary" />
-                            )
-                          ) : (
-                            <ArrowUpDown className="h-3 w-3 opacity-40 group-hover/sort:opacity-100" />
-                          )}
-                        </span>
-                      </button>
-                    ) : (
-                      <span>{renderHeaderContent()}</span>
-                    )}
+                    <button
+                      type="button"
+                      onClick={handleToggleSelectAll}
+                      className={`${CHECKBOX_BASE} ${
+                        isAllPageSelected || isSomePageSelected ? CHECKBOX_ON : CHECKBOX_OFF
+                      }`}
+                      aria-label="Select all rows"
+                    >
+                      {isAllPageSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                      {isSomePageSelected && <Minus className="h-3 w-3 stroke-[3]" />}
+                    </button>
                   </th>
-                );
-              })}
-            </tr>
-          </thead>
+                )}
 
-          {/* Table Body */}
-          {isLoading ? (
-            <DataTableSkeleton
-              columns={columns}
-              density={internalDensity}
-              enableSelection={enableSelection}
-            />
-          ) : (
-            <tbody className="divide-y divide-border/50">
-              {paginatedData.map((row, rIdx) => {
-                const rowKey = keyExtractor(row);
-                const isSelected = selectedKeys.includes(rowKey);
-                const customClass = rowClassName ? rowClassName(row, rIdx) : '';
-
-                return (
-                  <tr
-                    key={rowKey}
-                    onClick={() => onRowClick?.(row, rIdx)}
-                    className={`group transition-all duration-150 ${
-                      onRowClick ? 'cursor-pointer' : ''
-                    } ${
-                      isSelected
-                        ? 'bg-primary/10 hover:bg-primary/15'
-                        : 'hover:bg-surface-subtle/70'
-                    } ${customClass}`}
-                  >
-                    {/* Row Checkbox */}
-                    {enableSelection && (
-                      <td
-                        className={`${cellPaddingClass} w-10 text-center`}
-                        onClick={(e) => e.stopPropagation()}
-                      >
+                {columns.map((col, cIdx) => {
+                  const isSortable = col.sortable ?? false;
+                  const isSorted = activeSortKey === col.id;
+                  const pinned = stickyFirstColumn && cIdx === 0;
+                  return (
+                    <th
+                      key={col.id}
+                      scope="col"
+                      style={{ width: col.width, minWidth: col.minWidth }}
+                      className={`sticky top-0 ${
+                        pinned
+                          ? `${pinnedDataStart} z-30 border-e border-[rgba(255,255,255,0.06)]`
+                          : 'z-20'
+                      } bg-[#0A1124] border-b border-[rgba(255,255,255,0.08)] py-2.5 px-4 ${alignOf(col)} ${col.className || ''}`}
+                    >
+                      {isSortable ? (
                         <button
                           type="button"
-                          onClick={() => handleToggleRow(rowKey)}
-                          className={`h-4 w-4 rounded-md border flex items-center justify-center transition cursor-pointer ${
-                            isSelected
-                              ? 'bg-primary border-primary text-primary-foreground'
-                              : 'border-border/80 hover:border-foreground/60 bg-surface'
-                          }`}
-                          aria-label={`Select row ${rowKey}`}
+                          onClick={() => handleSortToggle(col.id)}
+                          className="group/sort inline-flex items-center gap-1.5 hover:text-[#F8FAFC] transition cursor-pointer"
                         >
-                          {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                          <span>{renderHeaderContent(col, isSorted)}</span>
+                          <span className="shrink-0 text-[#64748B] group-hover/sort:text-[#F8FAFC]">
+                            {isSorted ? (
+                              activeSortDir === 'asc' ? (
+                                <ArrowUp className="h-3.5 w-3.5 text-[#38BDF8]" />
+                              ) : (
+                                <ArrowDown className="h-3.5 w-3.5 text-[#38BDF8]" />
+                              )
+                            ) : (
+                              <ArrowUpDown className="h-3 w-3 opacity-50 group-hover/sort:opacity-100" />
+                            )}
+                          </span>
                         </button>
-                      </td>
-                    )}
+                      ) : (
+                        <span>{renderHeaderContent(col, isSorted)}</span>
+                      )}
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
 
-                    {/* Column Cells */}
-                    {columns.map((col) => {
-                      const alignClass = {
-                        start: 'text-start',
-                        center: 'text-center',
-                        end: 'text-end',
-                      }[col.align || 'start'];
+            {isLoading ? (
+              <DataTableSkeleton
+                columns={columns}
+                density={internalDensity}
+                enableSelection={enableSelection}
+              />
+            ) : (
+              <tbody>
+                {paginatedData.map((row, rIdx) => {
+                  const rowKey = keyExtractor(row);
+                  const isSelected = selectedKeys.includes(rowKey);
+                  const customClass = rowClassName ? rowClassName(row, rIdx) : '';
+                  const rowBg = isSelected ? 'bg-[#0E2238]' : 'bg-[#0A1124]';
 
-                      const cellValue = col.accessorKey ? row[col.accessorKey] : undefined;
-
-                      return (
+                  return (
+                    <tr
+                      key={rowKey}
+                      onClick={() => onRowClick?.(row, rIdx)}
+                      className={`group transition-colors ${onRowClick ? 'cursor-pointer' : ''} ${customClass}`}
+                    >
+                      {enableSelection && (
                         <td
-                          key={`cell-${rowKey}-${col.id}`}
-                          style={{ width: col.width, minWidth: col.minWidth }}
-                          className={`${cellPaddingClass} ${alignClass} whitespace-nowrap ${col.className || ''}`}
+                          className={`${cellPaddingClass} w-10 text-center border-b border-[rgba(255,255,255,0.05)] ${rowBg} group-hover:bg-[#0F1830] ${
+                            stickyFirstColumn ? `${stickyEdge} start-0` : ''
+                          }`}
+                          onClick={(e) => e.stopPropagation()}
                         >
-                          {col.cell ? (
-                            col.cell({ row, index: rIdx, value: cellValue })
-                          ) : (
-                            <span className="text-foreground font-medium">
-                              {cellValue !== undefined && cellValue !== null ? String(cellValue) : '—'}
-                            </span>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleToggleRow(rowKey)}
+                            className={`${CHECKBOX_BASE} ${isSelected ? CHECKBOX_ON : CHECKBOX_OFF}`}
+                            aria-label={`Select row ${rowKey}`}
+                          >
+                            {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                          </button>
                         </td>
+                      )}
+
+                      {columns.map((col, cIdx) => {
+                        const pinned = stickyFirstColumn && cIdx === 0;
+                        return (
+                          <td
+                            key={`cell-${rowKey}-${col.id}`}
+                            style={{ width: col.width, minWidth: col.minWidth }}
+                            className={`${cellPaddingClass} ${alignOf(col)} whitespace-nowrap border-b border-[rgba(255,255,255,0.05)] ${rowBg} group-hover:bg-[#0F1830] ${
+                              pinned
+                                ? `${stickyEdge} ${pinnedDataStart} border-e border-[rgba(255,255,255,0.06)]`
+                                : ''
+                            } ${col.className || ''}`}
+                          >
+                            {renderCell(col, row, rIdx)}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            )}
+          </table>
+        </div>
+
+        {/* Mobile cards */}
+        {showCards && !isLoading && paginatedData.length > 0 && (
+          <div className="md:hidden space-y-2.5">
+            {paginatedData.map((row, rIdx) => {
+              const rowKey = keyExtractor(row);
+              const isSelected = selectedKeys.includes(rowKey);
+              const [titleCol, ...restCols] = columns;
+              const bodyCols = restCols.filter((c) => !c.hideOnMobile);
+              return (
+                <div
+                  key={`card-${rowKey}`}
+                  onClick={() => onRowClick?.(row, rIdx)}
+                  className={`rounded-xl border p-3.5 space-y-2.5 transition-colors ${
+                    isSelected
+                      ? 'border-[#38BDF8]/45 bg-[#0E2238]'
+                      : 'border-[rgba(255,255,255,0.08)] bg-[#0A1124]'
+                  } ${onRowClick ? 'cursor-pointer' : ''}`}
+                >
+                  {(titleCol || enableSelection) && (
+                    <div className="flex items-start justify-between gap-2.5 text-sm">
+                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                        {enableSelection && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleRow(rowKey);
+                            }}
+                            className={`${CHECKBOX_BASE} mt-0.5 shrink-0 ${
+                              isSelected ? CHECKBOX_ON : CHECKBOX_OFF
+                            }`}
+                            aria-label={`Select row ${rowKey}`}
+                          >
+                            {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                          </button>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          {titleCol && renderCell(titleCol, row, rIdx)}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  <dl className="space-y-1.5">
+                    {bodyCols.map((col) => {
+                      const label = headerLabel(col);
+                      return (
+                        <div
+                          key={`m-${rowKey}-${col.id}`}
+                          className="flex items-center justify-between gap-3 text-xs"
+                        >
+                          {label && <dt className="text-[#94A3B8] shrink-0">{label}</dt>}
+                          <dd className={`min-w-0 text-[#F8FAFC] ${label ? 'text-end' : 'w-full'}`}>
+                            {renderCell(col, row, rIdx)}
+                          </dd>
+                        </div>
                       );
                     })}
-                  </tr>
-                );
-              })}
-            </tbody>
-          )}
-        </table>
+                  </dl>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Empty State */}
         {!isLoading && paginatedData.length === 0 && (
-          <div className="py-14 px-4 text-center">
+          <div className="py-12 px-4 text-center">
             {emptyState?.icon ? (
-              <emptyState.icon className="h-10 w-10 text-muted-foreground/40 mx-auto mb-2.5" />
+              <emptyState.icon className="h-9 w-9 text-[#64748B] mx-auto mb-2.5" />
             ) : (
-              <Inbox className="h-10 w-10 text-muted-foreground/40 mx-auto mb-2.5" />
+              <Inbox className="h-9 w-9 text-[#64748B] mx-auto mb-2.5" />
             )}
-            <p className="text-sm font-bold text-foreground">
+            <p className="text-sm font-bold text-[#F8FAFC]">
               {emptyState?.title || (isRtl ? 'لا توجد بيانات مطابقة' : 'No matching records found')}
             </p>
-            <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
+            <p className="text-xs text-[#94A3B8] mt-1 max-w-sm mx-auto">
               {emptyState?.description ||
                 (isRtl
-                  ? 'لم يتم العثور على سجلات تطابق الفلاتر المحددة، جرب تعديل البحث أو الفلتر.'
-                  : 'Try adjusting your search query, clearing filters, or switching categories.')}
+                  ? 'لم يتم العثور على سجلات تطابق الفلاتر المحددة.'
+                  : 'Try adjusting your search query or clearing filters.')}
             </p>
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={handleClearAllFilters}
-                className="mt-3.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border/80 bg-surface-subtle text-xs font-bold text-primary hover:bg-surface transition cursor-pointer"
+                className="btn-secondary mt-3.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#7DD3FC] cursor-pointer"
               >
                 <span>{isRtl ? 'إعادة ضبط كل الفلاتر' : 'Reset all filters'}</span>
               </button>
@@ -450,7 +508,6 @@ export const DataTable = <TData,>({
         )}
       </div>
 
-      {/* 3. Localized Pagination Bar */}
       {isPaginationEnabled && !isLoading && totalRows > 0 && (
         <DataTablePagination
           page={currentPage}

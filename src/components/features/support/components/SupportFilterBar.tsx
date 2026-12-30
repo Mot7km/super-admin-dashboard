@@ -12,7 +12,7 @@ import {
   ChevronDown,
   ArrowUpDown
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type {
   SupportFilterState,
   TicketStatus,
@@ -275,7 +275,7 @@ const SupportFilterBar: FC<SupportFilterBarProps> = ({
             <select
               value={filters.sortBy}
               aria-label={t('support.filter.sortBy')}
-              onChange={(e) => onFilterChange('sortBy', e.target.value as any)}
+              onChange={(e) => onFilterChange('sortBy', e.target.value as SupportFilterState['sortBy'])}
               className="w-full h-9 pl-8 pr-7 rtl:pl-8 rtl:pr-8 rounded-xl bg-surface-subtle border border-border/70 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer transition-all appearance-none"
             >
               <option value="urgency">{t('support.sort.urgency')}</option>

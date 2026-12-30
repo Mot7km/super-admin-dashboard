@@ -9,7 +9,7 @@ import {
   Activity,
   ArrowUpRight,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { Business, BusinessStatus } from '../businesses.types';
 import { TelemetryKpiCard } from '../../../common/kpi';
 

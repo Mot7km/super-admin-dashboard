@@ -5,7 +5,7 @@ import {
   Activity,
   CheckCircle2,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import { PRODUCT_FEATURE_USAGE_DATA } from '../../analytics.mock';
 
 export const ProductFeatureUsageCard: FC = memo(() => {

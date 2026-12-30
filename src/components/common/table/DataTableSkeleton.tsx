@@ -21,12 +21,12 @@ export const DataTableSkeleton = <TData,>({
   }[density];
 
   return (
-    <tbody className="divide-y divide-border/40">
+    <tbody className="divide-y divide-[rgba(255,255,255,0.06)]">
       {Array.from({ length: rowCount }).map((_, rIdx) => (
         <tr key={`skeleton-row-${rIdx}`} className="animate-pulse">
           {enableSelection && (
             <td className={`${rowHeightClass} px-4 w-10`}>
-              <div className="h-4 w-4 rounded-md bg-muted/60" />
+              <div className="h-4 w-4 rounded-md bg-[rgba(248,250,252,0.07)]" />
             </td>
           )}
           {columns.map((col, cIdx) => (
@@ -36,9 +36,14 @@ export const DataTableSkeleton = <TData,>({
               style={{ width: col.width }}
             >
               <div
-                className="h-4 rounded-md bg-muted/50"
+                className="h-4 rounded-md bg-[rgba(248,250,252,0.06)]"
                 style={{
-                  width: cIdx === 0 ? '65%' : cIdx === columns.length - 1 ? '40%' : `${50 + ((rIdx * 17 + cIdx * 23) % 35)}%`,
+                  width:
+                    cIdx === 0
+                      ? '65%'
+                      : cIdx === columns.length - 1
+                        ? '40%'
+                        : `${50 + ((rIdx * 17 + cIdx * 23) % 35)}%`,
                 }}
               />
             </td>

@@ -3,7 +3,7 @@ import {
   GitBranch,
   CheckCircle2,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import { MULTI_BRANCH_STATS } from '../../analytics.mock';
 
 export const MultiBranchAnalyticsCard: FC = memo(() => {

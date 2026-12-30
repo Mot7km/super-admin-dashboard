@@ -7,7 +7,7 @@ import {
   Activity,
   AlertTriangle,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { GlobalUser, UserStatus } from '../users.types';
 import { TelemetryKpiCard } from '../../../common/kpi';
 

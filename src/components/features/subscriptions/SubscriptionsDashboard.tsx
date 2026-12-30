@@ -7,7 +7,7 @@ import {
   AlertCircle,
   Info,
 } from 'lucide-react';
-import { useTranslation } from '../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../app/context/useTranslation';
 import {
   INITIAL_SAAS_PLANS,
   INITIAL_SUBSCRIPTIONS,
@@ -184,7 +184,6 @@ const SubscriptionsDashboard = () => {
   const handleConfirmTierChange = (
     sub: Subscription,
     newTier: PlanTier,
-    _effectiveImmediately: boolean,
   ) => {
     const targetPlan = plans.find((p) => p.tier === newTier);
     const newMrr = targetPlan ? targetPlan.priceMonthly : sub.mrrContribution;

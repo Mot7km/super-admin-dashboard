@@ -9,7 +9,7 @@ import {
   FileBox,
   Clock,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { BusinessStorageRecord, StorageQuotaStatus } from '../storage.types';
 
 type BusinessStorageTableProps = {
@@ -97,7 +97,7 @@ export const BusinessStorageTable: FC<BusinessStorageTableProps> = memo(({
           {/* Status Filter */}
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
+            onChange={(e) => setStatusFilter(e.target.value as 'all' | StorageQuotaStatus)}
             className="px-3 py-2 text-sm rounded-xl bg-background/80 border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
           >
             <option value="all">{t('storage.filters.allStatuses')}</option>

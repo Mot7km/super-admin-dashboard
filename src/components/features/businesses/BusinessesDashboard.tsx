@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useToast } from '../../common/Toast';
+import { useToast } from '../../common/useToast';
 import { mockBusinesses } from './businesses.mock';
 import type {
   Business,

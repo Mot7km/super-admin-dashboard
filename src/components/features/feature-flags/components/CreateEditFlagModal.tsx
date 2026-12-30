@@ -9,7 +9,7 @@ import {
   Check,
   AlertCircle,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { FeatureFlag, TargetScope, FlagEnvironment } from '../feature-flags.types';
 import { AVAILABLE_PLANS, AVAILABLE_BUSINESSES } from '../feature-flags.mock';
 
@@ -107,7 +107,7 @@ export const CreateEditFlagModal: FC<CreateEditFlagModalProps> = memo(({
     }
 
     let targetIds: string[] = [];
-    let targetLabels: string[] = [];
+    let targetLabels: string[];
 
     if (targetType === 'plans') {
       if (selectedPlanIds.length === 0) {

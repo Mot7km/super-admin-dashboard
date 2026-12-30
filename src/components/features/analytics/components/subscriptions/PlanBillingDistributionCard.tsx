@@ -7,7 +7,7 @@ import {
   ArrowUp,
   ArrowDown,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import {
   SUBSCRIPTION_PLANS_DATA,
   BILLING_CYCLES_DATA,

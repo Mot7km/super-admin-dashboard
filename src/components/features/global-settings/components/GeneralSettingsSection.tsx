@@ -6,7 +6,7 @@ import {
   Phone,
   Save,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { GeneralSettings } from '../global-settings.types';
 import { SUPPORTED_CURRENCIES, SUPPORTED_TIMEZONES } from '../global-settings.mock';
 

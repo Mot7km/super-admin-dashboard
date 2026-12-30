@@ -7,7 +7,7 @@ import {
   ArrowUpRight,
   Sparkles,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import {
   API_PERFORMANCE_SUMMARY,
   SUPPORT_OPERATIONS_DATA,

@@ -10,7 +10,7 @@ import {
   X,
   ExternalLink,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { Business, BusinessActionModalState, BusinessPlan } from '../businesses.types';
 
 type BusinessActionModalsProps = {

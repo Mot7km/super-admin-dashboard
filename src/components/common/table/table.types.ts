@@ -15,6 +15,10 @@ export interface DataTableColumn<TData> {
   minWidth?: string;
   className?: string;
   hideable?: boolean;
+  /** Hide this column inside the mobile card layout */
+  hideOnMobile?: boolean;
+  /** Label used in mobile card layout when header is not a plain string */
+  mobileLabel?: string;
 }
 
 export interface DataTableFilterOption {
@@ -134,4 +138,10 @@ export interface DataTableProps<TData> {
   initialDensity?: DataTableDensity;
   /** Total count telemetry badge */
   totalCountBadge?: string;
+  /** Keep the first column pinned while scrolling horizontally (default true) */
+  stickyFirstColumn?: boolean;
+  /** Max height of the scroll area; header stays pinned (e.g. '520px') */
+  maxHeight?: string;
+  /** Render rows as cards on small screens (default true) */
+  mobileCards?: boolean;
 }

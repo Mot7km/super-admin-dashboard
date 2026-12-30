@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useTranslation } from '../../../../app/context/LanguageContext';
-import { useToast } from '../../common/Toast';
+import { useTranslation } from '../../../../app/context/useTranslation';
+import { useToast } from '../../common/useToast';
 import InventoryHeader from './sections/InventoryHeader';
 import InventoryPoTab from './sections/InventoryPoTab';
 import InventoryRecipeTab from './sections/InventoryRecipeTab';

@@ -1,20 +1,9 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { useState } from 'react';
 import { setStoredToken, superAdminApi } from '../../src/api/superAdminApi';
 import type { AdminRole, AdminUser } from '../../src/types/superAdmin';
+import { AuthContext, type AdminPermission } from './useAuth';
 
-export type AdminPermission =
-  | 'view_overview'
-  | 'approve_payments'
-  | 'manage_tenants'
-  | 'extend_trial'
-  | 'override_plan'
-  | 'suspend_tenant'
-  | 'impersonate_readonly'
-  | 'manage_plans'
-  | 'manage_ai'
-  | 'manage_growth'
-  | 'manage_support'
-  | 'manage_security';
+export type { AdminPermission };
 
 const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminPermission>> = {
   Owner: new Set([
@@ -30,6 +19,11 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminPermission>> = {
     'manage_growth',
     'manage_support',
     'manage_security',
+    'manage_website_cms',
+    'manage_blog',
+    'manage_leads',
+    'manage_legal',
+    'manage_compliance',
   ]),
   FinanceOps: new Set([
     'view_overview',
@@ -43,24 +37,11 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminPermission>> = {
     'extend_trial',
     'manage_ai',
     'manage_support',
+    'manage_blog',
+    'manage_leads',
   ]),
   Analyst: new Set(['view_overview', 'manage_growth']),
 };
-
-interface AuthContextType {
-  isAuthenticated: boolean;
-  user: AdminUser | null;
-  loginWithCredentials: (
-    email: string,
-    password: string,
-    demoRole?: AdminRole
-  ) => Promise<{ ok: boolean; error?: string }>;
-  login: (email: string, roleName?: string) => void;
-  logout: () => Promise<void>;
-  can: (permission: AdminPermission) => boolean;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const AUTH_FLAG_KEY = 'mot7km_super_auth';
 const AUTH_USER_KEY = 'mot7km_super_user';
@@ -146,12 +127,4 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
 };

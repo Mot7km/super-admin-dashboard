@@ -6,7 +6,7 @@ import {
   Building2,
   Calendar,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { Invoice, InvoiceStatus, PaymentModalAction } from '../payments.types';
 
 type InvoicesListProps = {

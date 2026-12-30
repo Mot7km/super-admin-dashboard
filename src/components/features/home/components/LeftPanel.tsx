@@ -1,8 +1,8 @@
 import type { FC } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
-import { useToast } from '../../../common/Toast';
+import { useTranslation } from '../../../../../app/context/useTranslation';
+import { useToast } from '../../../common/useToast';
 import Select from '../../../ui/Select'; // adjust path
 import type { HomeProduct } from '../home.types';
 

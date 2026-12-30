@@ -16,7 +16,7 @@ import {
   Eye,
   Calendar,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { SystemAnnouncement, AnnouncementType, AnnouncementAudience } from '../announcements.types';
 
 type AnnouncementsTableProps = {
@@ -159,7 +159,7 @@ export const AnnouncementsTable: FC<AnnouncementsTableProps> = memo(({
           {/* Type Filter */}
           <select
             value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value as any)}
+            onChange={(e) => setTypeFilter(e.target.value as 'all' | AnnouncementType)}
             className="px-3 py-2 text-sm rounded-xl bg-background/80 border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
           >
             <option value="all">{t('announcements.filters.allTypes')}</option>
@@ -172,7 +172,7 @@ export const AnnouncementsTable: FC<AnnouncementsTableProps> = memo(({
           {/* Audience Filter */}
           <select
             value={audienceFilter}
-            onChange={(e) => setAudienceFilter(e.target.value as any)}
+            onChange={(e) => setAudienceFilter(e.target.value as 'all' | AnnouncementAudience)}
             className="px-3 py-2 text-sm rounded-xl bg-background/80 border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
           >
             <option value="all">{t('announcements.filters.allAudiences')}</option>
@@ -184,7 +184,7 @@ export const AnnouncementsTable: FC<AnnouncementsTableProps> = memo(({
           {/* Status Filter */}
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
+            onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
             className="px-3 py-2 text-sm rounded-xl bg-background/80 border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
           >
             <option value="all">{t('announcements.filters.allStatuses')}</option>

@@ -7,7 +7,7 @@ import {
   ArrowUpRight,
   ShieldAlert,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { PlatformStorageOverview } from '../storage.types';
 
 type StorageKpiStripProps = {

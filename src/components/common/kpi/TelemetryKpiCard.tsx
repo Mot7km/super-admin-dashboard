@@ -1,7 +1,16 @@
 import { memo, type FC, type ReactNode, type ComponentType, type KeyboardEvent } from 'react';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { LtrNumber } from '../../ui/LtrNumber';
 
-export type KpiVariant = 'primary' | 'success' | 'warning' | 'destructive' | 'info' | 'purple' | 'cyan';
+export type KpiVariant =
+  | 'primary'
+  | 'success'
+  | 'warning'
+  | 'destructive'
+  | 'info'
+  | 'purple'
+  | 'cyan'
+  | 'gold';
 
 export type KpiBadgeConfig = {
   text: string;
@@ -25,7 +34,7 @@ export type TelemetryKpiCardProps = {
   variant?: KpiVariant;
   badge?: KpiBadgeConfig;
   progress?: {
-    value: number; // 0 to 100
+    value: number;
     color?: string;
   };
   footer?: KpiFooterConfig;
@@ -39,148 +48,122 @@ const VARIANT_CONFIG: Record<
   KpiVariant,
   {
     laserColor: string;
-    ambientSpot: string;
     iconGradient: string;
     iconBorder: string;
     iconColor: string;
-    iconGlow: string;
     activeBorder: string;
-    activeRing: string;
-    activeGlow: string;
     hoverBorder: string;
     progressFill: string;
     valueColor: string;
     badgeBg: string;
     badgeText: string;
     badgeBorder: string;
-    badgeGlow: string;
   }
 > = {
   primary: {
-    laserColor: 'var(--primary, #38bdf8)',
-    ambientSpot: 'bg-primary/20',
-    iconGradient: 'from-primary/20 via-primary/10 to-transparent',
-    iconBorder: 'border-primary/30',
-    iconColor: 'text-primary',
-    iconGlow: 'shadow-[0_0_15px_rgba(56,189,248,0.25)]',
-    activeBorder: 'border-primary/70',
-    activeRing: 'ring-primary/30',
-    activeGlow: 'shadow-[0_10px_30px_-5px_rgba(56,189,248,0.30)]',
-    hoverBorder: 'hover:border-primary/50',
-    progressFill: 'from-primary via-primary to-primary-light',
-    valueColor: 'text-foreground',
-    badgeBg: 'bg-primary/10 dark:bg-primary/15',
-    badgeText: 'text-primary',
-    badgeBorder: 'border-primary/25',
-    badgeGlow: 'shadow-[0_2px_8px_-2px_rgba(56,189,248,0.3)]',
+    laserColor: '#38BDF8',
+    iconGradient: 'from-[#188AC2]/25 via-[#106BA3]/10 to-transparent',
+    iconBorder: 'border-[#38BDF8]/30',
+    iconColor: 'text-[#7DD3FC]',
+    activeBorder: 'border-[#38BDF8]/65',
+    hoverBorder: 'hover:border-[#38BDF8]/40',
+    progressFill: 'from-[#106BA3] via-[#188AC2] to-[#38BDF8]',
+    valueColor: 'text-[#F8FAFC]',
+    badgeBg: 'bg-[#188AC2]/14',
+    badgeText: 'text-[#7DD3FC]',
+    badgeBorder: 'border-[#38BDF8]/30',
   },
   success: {
-    laserColor: '#10b981',
-    ambientSpot: 'bg-emerald-500/20',
-    iconGradient: 'from-emerald-500/20 via-emerald-500/10 to-transparent',
-    iconBorder: 'border-emerald-500/30',
-    iconColor: 'text-emerald-500 dark:text-emerald-400',
-    iconGlow: 'shadow-[0_0_15px_rgba(16,185,129,0.25)]',
-    activeBorder: 'border-emerald-500/70',
-    activeRing: 'ring-emerald-500/30',
-    activeGlow: 'shadow-[0_10px_30px_-5px_rgba(16,185,129,0.30)]',
-    hoverBorder: 'hover:border-emerald-500/50',
-    progressFill: 'from-emerald-500 via-teal-400 to-emerald-300',
-    valueColor: 'text-emerald-600 dark:text-emerald-400',
-    badgeBg: 'bg-emerald-500/10 dark:bg-emerald-500/15',
-    badgeText: 'text-emerald-600 dark:text-emerald-400',
-    badgeBorder: 'border-emerald-500/25',
-    badgeGlow: 'shadow-[0_2px_8px_-2px_rgba(16,185,129,0.3)]',
+    laserColor: '#14B8A6',
+    iconGradient: 'from-[#14B8A6]/24 via-[#14B8A6]/8 to-transparent',
+    iconBorder: 'border-[#14B8A6]/35',
+    iconColor: 'text-[#5EEAD4]',
+    activeBorder: 'border-[#14B8A6]/65',
+    hoverBorder: 'hover:border-[#14B8A6]/45',
+    progressFill: 'from-[#0F766E] via-[#14B8A6] to-[#5EEAD4]',
+    valueColor: 'text-[#5EEAD4]',
+    badgeBg: 'bg-[#14B8A6]/14',
+    badgeText: 'text-[#5EEAD4]',
+    badgeBorder: 'border-[#14B8A6]/32',
   },
   warning: {
-    laserColor: '#f59e0b',
-    ambientSpot: 'bg-amber-500/20',
-    iconGradient: 'from-amber-500/20 via-amber-500/10 to-transparent',
-    iconBorder: 'border-amber-500/30',
-    iconColor: 'text-amber-500 dark:text-amber-400',
-    iconGlow: 'shadow-[0_0_15px_rgba(245,158,11,0.25)]',
-    activeBorder: 'border-amber-500/70',
-    activeRing: 'ring-amber-500/30',
-    activeGlow: 'shadow-[0_10px_30px_-5px_rgba(245,158,11,0.30)]',
-    hoverBorder: 'hover:border-amber-500/50',
-    progressFill: 'from-amber-500 via-yellow-400 to-amber-300',
-    valueColor: 'text-amber-600 dark:text-amber-400',
-    badgeBg: 'bg-amber-500/10 dark:bg-amber-500/15',
-    badgeText: 'text-amber-600 dark:text-amber-400',
-    badgeBorder: 'border-amber-500/25',
-    badgeGlow: 'shadow-[0_2px_8px_-2px_rgba(245,158,11,0.3)]',
+    laserColor: '#FBBF24',
+    iconGradient: 'from-[#FBBF24]/22 via-[#FBBF24]/8 to-transparent',
+    iconBorder: 'border-[#FBBF24]/30',
+    iconColor: 'text-[#FBBF24]',
+    activeBorder: 'border-[#FBBF24]/60',
+    hoverBorder: 'hover:border-[#FBBF24]/40',
+    progressFill: 'from-[#D97706] via-[#FBBF24] to-[#F3D98B]',
+    valueColor: 'text-[#FBBF24]',
+    badgeBg: 'bg-[#FBBF24]/12',
+    badgeText: 'text-[#FBBF24]',
+    badgeBorder: 'border-[#FBBF24]/30',
   },
   destructive: {
-    laserColor: '#f43f5e',
-    ambientSpot: 'bg-rose-500/20',
-    iconGradient: 'from-rose-500/20 via-rose-500/10 to-transparent',
-    iconBorder: 'border-rose-500/30',
-    iconColor: 'text-rose-500 dark:text-rose-400',
-    iconGlow: 'shadow-[0_0_15px_rgba(244,63,94,0.25)]',
-    activeBorder: 'border-rose-500/70',
-    activeRing: 'ring-rose-500/30',
-    activeGlow: 'shadow-[0_10px_30px_-5px_rgba(244,63,94,0.30)]',
-    hoverBorder: 'hover:border-rose-500/50',
-    progressFill: 'from-rose-500 via-red-500 to-orange-400',
-    valueColor: 'text-rose-600 dark:text-rose-400',
-    badgeBg: 'bg-rose-500/10 dark:bg-rose-500/15',
-    badgeText: 'text-rose-600 dark:text-rose-400',
-    badgeBorder: 'border-rose-500/25',
-    badgeGlow: 'shadow-[0_2px_8px_-2px_rgba(244,63,94,0.3)]',
+    laserColor: '#F43F5E',
+    iconGradient: 'from-[#F43F5E]/22 via-[#F43F5E]/8 to-transparent',
+    iconBorder: 'border-[#F43F5E]/35',
+    iconColor: 'text-[#FDA4AF]',
+    activeBorder: 'border-[#F43F5E]/65',
+    hoverBorder: 'hover:border-[#F43F5E]/45',
+    progressFill: 'from-[#E11D48] via-[#F43F5E] to-[#FDA4AF]',
+    valueColor: 'text-[#FDA4AF]',
+    badgeBg: 'bg-[#F43F5E]/14',
+    badgeText: 'text-[#FDA4AF]',
+    badgeBorder: 'border-[#F43F5E]/35',
   },
   info: {
-    laserColor: '#3b82f6',
-    ambientSpot: 'bg-blue-500/20',
-    iconGradient: 'from-blue-500/20 via-blue-500/10 to-transparent',
-    iconBorder: 'border-blue-500/30',
-    iconColor: 'text-blue-500 dark:text-blue-400',
-    iconGlow: 'shadow-[0_0_15px_rgba(59,130,246,0.25)]',
-    activeBorder: 'border-blue-500/70',
-    activeRing: 'ring-blue-500/30',
-    activeGlow: 'shadow-[0_10px_30px_-5px_rgba(59,130,246,0.30)]',
-    hoverBorder: 'hover:border-blue-500/50',
-    progressFill: 'from-blue-500 via-sky-400 to-cyan-300',
-    valueColor: 'text-blue-600 dark:text-blue-400',
-    badgeBg: 'bg-blue-500/10 dark:bg-blue-500/15',
-    badgeText: 'text-blue-600 dark:text-blue-400',
-    badgeBorder: 'border-blue-500/25',
-    badgeGlow: 'shadow-[0_2px_8px_-2px_rgba(59,130,246,0.3)]',
+    laserColor: '#38BDF8',
+    iconGradient: 'from-[#38BDF8]/22 via-[#188AC2]/8 to-transparent',
+    iconBorder: 'border-[#38BDF8]/30',
+    iconColor: 'text-[#7DD3FC]',
+    activeBorder: 'border-[#38BDF8]/65',
+    hoverBorder: 'hover:border-[#38BDF8]/40',
+    progressFill: 'from-[#106BA3] via-[#188AC2] to-[#7DD3FC]',
+    valueColor: 'text-[#7DD3FC]',
+    badgeBg: 'bg-[#38BDF8]/12',
+    badgeText: 'text-[#7DD3FC]',
+    badgeBorder: 'border-[#38BDF8]/28',
   },
+  /* Remapped away from banned AI purple -> Ocean/Sky */
   purple: {
-    laserColor: '#a855f7',
-    ambientSpot: 'bg-purple-500/20',
-    iconGradient: 'from-purple-500/20 via-purple-500/10 to-transparent',
-    iconBorder: 'border-purple-500/30',
-    iconColor: 'text-purple-500 dark:text-purple-400',
-    iconGlow: 'shadow-[0_0_15px_rgba(168,85,247,0.25)]',
-    activeBorder: 'border-purple-500/70',
-    activeRing: 'ring-purple-500/30',
-    activeGlow: 'shadow-[0_10px_30px_-5px_rgba(168,85,247,0.30)]',
-    hoverBorder: 'hover:border-purple-500/50',
-    progressFill: 'from-purple-500 via-fuchsia-400 to-indigo-300',
-    valueColor: 'text-purple-600 dark:text-purple-400',
-    badgeBg: 'bg-purple-500/10 dark:bg-purple-500/15',
-    badgeText: 'text-purple-600 dark:text-purple-400',
-    badgeBorder: 'border-purple-500/25',
-    badgeGlow: 'shadow-[0_2px_8px_-2px_rgba(168,85,247,0.3)]',
+    laserColor: '#188AC2',
+    iconGradient: 'from-[#188AC2]/25 via-[#106BA3]/10 to-transparent',
+    iconBorder: 'border-[#38BDF8]/30',
+    iconColor: 'text-[#7DD3FC]',
+    activeBorder: 'border-[#38BDF8]/65',
+    hoverBorder: 'hover:border-[#38BDF8]/40',
+    progressFill: 'from-[#106BA3] via-[#188AC2] to-[#38BDF8]',
+    valueColor: 'text-[#F8FAFC]',
+    badgeBg: 'bg-[#188AC2]/14',
+    badgeText: 'text-[#7DD3FC]',
+    badgeBorder: 'border-[#38BDF8]/30',
   },
   cyan: {
-    laserColor: '#06b6d4',
-    ambientSpot: 'bg-cyan-500/20',
-    iconGradient: 'from-cyan-500/20 via-cyan-500/10 to-transparent',
-    iconBorder: 'border-cyan-500/30',
-    iconColor: 'text-cyan-500 dark:text-cyan-400',
-    iconGlow: 'shadow-[0_0_15px_rgba(6,182,212,0.25)]',
-    activeBorder: 'border-cyan-500/70',
-    activeRing: 'ring-cyan-500/30',
-    activeGlow: 'shadow-[0_10px_30px_-5px_rgba(6,182,212,0.30)]',
-    hoverBorder: 'hover:border-cyan-500/50',
-    progressFill: 'from-cyan-500 via-sky-400 to-teal-300',
-    valueColor: 'text-cyan-600 dark:text-cyan-400',
-    badgeBg: 'bg-cyan-500/10 dark:bg-cyan-500/15',
-    badgeText: 'text-cyan-600 dark:text-cyan-400',
-    badgeBorder: 'border-cyan-500/25',
-    badgeGlow: 'shadow-[0_2px_8px_-2px_rgba(6,182,212,0.3)]',
+    laserColor: '#38BDF8',
+    iconGradient: 'from-[#38BDF8]/22 via-[#14B8A6]/10 to-transparent',
+    iconBorder: 'border-[#38BDF8]/30',
+    iconColor: 'text-[#7DD3FC]',
+    activeBorder: 'border-[#38BDF8]/60',
+    hoverBorder: 'hover:border-[#38BDF8]/40',
+    progressFill: 'from-[#188AC2] via-[#38BDF8] to-[#5EEAD4]',
+    valueColor: 'text-[#7DD3FC]',
+    badgeBg: 'bg-[#38BDF8]/12',
+    badgeText: 'text-[#7DD3FC]',
+    badgeBorder: 'border-[#38BDF8]/30',
+  },
+  gold: {
+    laserColor: '#F3D98B',
+    iconGradient: 'from-[#F3D98B]/24 via-[#D4AF37]/10 to-transparent',
+    iconBorder: 'border-[#D4AF37]/45',
+    iconColor: 'text-[#F3D98B]',
+    activeBorder: 'border-[#F3D98B]/70',
+    hoverBorder: 'hover:border-[#F3D98B]/50',
+    progressFill: 'from-[#D4AF37] via-[#F3D98B] to-[#F8E7B2]',
+    valueColor: 'text-gradient-gold',
+    badgeBg: 'bg-[#F3D98B]/14',
+    badgeText: 'text-[#F3D98B]',
+    badgeBorder: 'border-[#D4AF37]/45',
   },
 };
 
@@ -200,6 +183,7 @@ export const TelemetryKpiCard: FC<TelemetryKpiCardProps> = ({
 }) => {
   const styles = VARIANT_CONFIG[variant];
   const isInteractive = Boolean(onClick);
+  const badgeConfig = badge?.variant ? VARIANT_CONFIG[badge.variant] : styles;
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (isInteractive && (e.key === 'Enter' || e.key === ' ')) {
@@ -207,8 +191,6 @@ export const TelemetryKpiCard: FC<TelemetryKpiCardProps> = ({
       onClick?.();
     }
   };
-
-  const badgeConfig = badge?.variant ? VARIANT_CONFIG[badge.variant] : styles;
 
   const renderBadgeIcon = () => {
     if (badge?.icon) {
@@ -229,15 +211,9 @@ export const TelemetryKpiCard: FC<TelemetryKpiCardProps> = ({
         </span>
       );
     }
-    if (badge?.trend === 'up') {
-      return <TrendingUp className="h-3 w-3 shrink-0" />;
-    }
-    if (badge?.trend === 'down') {
-      return <TrendingDown className="h-3 w-3 shrink-0" />;
-    }
-    if (badge?.trend === 'neutral') {
-      return <Minus className="h-3 w-3 shrink-0" />;
-    }
+    if (badge?.trend === 'up') return <TrendingUp className="h-3 w-3 shrink-0" />;
+    if (badge?.trend === 'down') return <TrendingDown className="h-3 w-3 shrink-0" />;
+    if (badge?.trend === 'neutral') return <Minus className="h-3 w-3 shrink-0" />;
     return null;
   };
 
@@ -249,53 +225,35 @@ export const TelemetryKpiCard: FC<TelemetryKpiCardProps> = ({
       onKeyDown={handleKeyDown}
       aria-pressed={isInteractive ? isActive : undefined}
       aria-label={ariaLabel || title}
-      className={`group relative overflow-hidden rounded-xl p-4 sm:p-5 transition-all duration-300 select-none text-left rtl:text-right ${
-        /* Base Glassmorphic Surface */
-        'bg-gradient-to-br from-card/95 via-card/85 to-card/75 dark:from-card/90 dark:via-card/70 dark:to-card/50 backdrop-blur-xl'
+      className={`group relative overflow-hidden rounded-[18px] p-4 sm:p-5 select-none text-start ${
+        variant === 'gold' ? 'surface-card-gold' : 'surface-card'
       } ${
-        /* Specular Bevel Edge */
-        'shadow-[inset_0_1px_1px_rgba(255,255,255,0.12)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.06)]'
-      } ${
-        /* Border & Interactive Behavior */
         isInteractive
-          ? 'cursor-pointer hover:-translate-y-1 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50'
-          : 'shadow-sm'
-      } ${
-        isActive
-          ? `border ${styles.activeBorder} ${styles.activeGlow} ring-2 ${styles.activeRing}`
-          : `border border-border/80 dark:border-white/[0.08] ${styles.hoverBorder} hover:shadow-lg`
-      } ${className}`}
+          ? 'cursor-pointer hover-elevate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050914]'
+          : ''
+      } ${isActive ? styles.activeBorder : styles.hoverBorder} transition-all duration-200 ${className}`}
     >
-      {/* 1. Atmospheric Ambient Aura in Corner */}
-      <div
-        className={`pointer-events-none absolute -top-12 -left-12 rtl:-left-auto rtl:-right-12 h-36 w-36 rounded-full blur-3xl opacity-20 dark:opacity-30 group-hover:opacity-60 transition-opacity duration-500 ${styles.ambientSpot}`}
-      />
-
-      {/* 2. Top Laser Beam (Razor Hairline + Blurred Ambient Glow) */}
-      <div className="absolute top-0 inset-x-0 h-[2px] overflow-hidden pointer-events-none">
+      {/* Top Specular Beam */}
+      <div className="absolute top-0 inset-x-0 h-[1.5px] overflow-hidden pointer-events-none">
         <div
-          className="h-full w-full opacity-70 group-hover:opacity-100 transition-opacity duration-300"
+          className="h-full w-full opacity-65 group-hover:opacity-100 transition-opacity duration-300"
           style={{
             background: `linear-gradient(90deg, transparent 0%, ${styles.laserColor} 50%, transparent 100%)`,
           }}
         />
       </div>
-      <div
-        className="absolute top-0 inset-x-12 h-[3px] blur-[3px] opacity-30 group-hover:opacity-75 transition-opacity duration-300 pointer-events-none"
-        style={{ backgroundColor: styles.laserColor }}
-      />
 
-      {/* 3. Top Row: Tactile Icon Bevel + Frosted Badge */}
+      {/* Top Row */}
       <div className="relative flex items-center justify-between gap-2 z-10">
         <div
-          className={`h-10 w-10 rounded-xl bg-gradient-to-br ${styles.iconGradient} border ${styles.iconBorder} ${styles.iconColor} ${styles.iconGlow} flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 group-hover:rotate-1 transition-all duration-300`}
+          className={`h-10 w-10 rounded-xl bg-gradient-to-br ${styles.iconGradient} border ${styles.iconBorder} ${styles.iconColor} flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]`}
         >
           <Icon className="h-5 w-5" />
         </div>
 
         {badge && (
           <span
-            className={`inline-flex items-center gap-1.5 rounded-lg ${badgeConfig.badgeBg} border ${badgeConfig.badgeBorder} ${badgeConfig.badgeGlow} px-2.5 py-0.5 text-[11px] font-extrabold ${badgeConfig.badgeText} font-mono tracking-tight backdrop-blur-md shadow-2xs`}
+            className={`inline-flex items-center gap-1.5 rounded-lg ${badgeConfig.badgeBg} border ${badgeConfig.badgeBorder} px-2.5 py-0.5 text-[11px] font-bold ${badgeConfig.badgeText} num-mono`}
           >
             {renderBadgeIcon()}
             <span>{badge.text}</span>
@@ -303,50 +261,44 @@ export const TelemetryKpiCard: FC<TelemetryKpiCardProps> = ({
         )}
       </div>
 
-      {/* 4. Middle Section: Title + Large Crisp Metric */}
+      {/* Metric */}
       <div className="relative mt-3.5 z-10">
-        <span className="text-[11px] font-extrabold text-muted-foreground/90 uppercase tracking-widest block font-sans">
-          {title}
-        </span>
-        <div className="flex items-baseline justify-between mt-1 gap-2 flex-wrap">
-          <span
-            className={`text-2xl sm:text-3xl lg:text-[32px] font-black font-mono tabular-nums tracking-tight leading-none ${styles.valueColor}`}
+        <span className="eyebrow-latin text-[11px] font-bold text-[#94A3B8] block">{title}</span>
+        <div className="flex items-baseline justify-between mt-1.5 gap-2 flex-wrap">
+          <LtrNumber
+            variant="display"
+            className={`text-2xl sm:text-3xl font-extrabold leading-none ${styles.valueColor}`}
           >
             {value}
-          </span>
+          </LtrNumber>
           {subValue && (
-            <span className="px-2 py-0.5 rounded-md bg-surface-subtle/80 dark:bg-white/[0.04] border border-border/60 dark:border-white/[0.06] text-[11px] font-bold text-muted-foreground font-mono shadow-2xs">
+            <span className="px-2 py-0.5 rounded-md bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.08)] text-[11px] font-semibold text-[#94A3B8] num-mono">
               {subValue}
             </span>
           )}
         </div>
       </div>
 
-      {/* 5. Precision Telemetry Gauge (Groove + Gradient Capsule) */}
+      {/* Precision Telemetry Gauge */}
       {progress && (
         <div className="relative mt-3.5 z-10">
-          <div className="h-2 w-full rounded-md bg-surface-subtle dark:bg-black/30 p-[1.5px] ring-1 ring-border/50 dark:ring-white/[0.05] shadow-inner overflow-hidden">
+          <div className="h-2 w-full rounded-full bg-[#050914] p-[1.5px] border border-[rgba(255,255,255,0.08)] overflow-hidden">
             <div
-              className={`h-full rounded-sm bg-gradient-to-r ${progress.color || styles.progressFill} transition-all duration-700 ease-out relative shadow-xs`}
+              className={`h-full rounded-full bg-gradient-to-r ${progress.color || styles.progressFill} transition-all duration-500`}
               style={{ width: `${Math.min(Math.max(progress.value, 0), 100)}%` }}
-            >
-              {/* Luminous Capsule Leading Sheen */}
-              <div className="absolute right-0 top-0 bottom-0 w-2 rounded-sm bg-white/40 shadow-[0_0_6px_#fff]" />
-            </div>
+            />
           </div>
         </div>
       )}
 
-      {/* 6. Bottom Telemetry Footer Row */}
+      {/* Footer */}
       {footer && (
-        <div className="relative mt-3.5 pt-2.5 border-t border-border/50 dark:border-white/[0.06] flex items-center justify-between text-xs z-10">
-          <span className="text-muted-foreground font-medium flex items-center gap-1.5">
-            {footer.icon && <footer.icon className="h-3.5 w-3.5 text-muted-foreground/80" />}
+        <div className="relative mt-3.5 pt-2.5 border-t border-[rgba(255,255,255,0.08)] flex items-center justify-between text-xs z-10">
+          <span className="text-[#94A3B8] font-medium flex items-center gap-1.5">
+            {footer.icon && <footer.icon className="h-3.5 w-3.5 text-[#64748B]" />}
             {footer.label}
           </span>
-          <span className="font-mono font-black text-foreground tabular-nums tracking-tight">
-            {footer.value}
-          </span>
+          <span className="num-mono font-bold text-[#F8FAFC]">{footer.value}</span>
         </div>
       )}
     </div>

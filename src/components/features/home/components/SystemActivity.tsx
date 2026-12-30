@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { HomeActivityItem } from '../home.types';
 
 type SystemActivityProps = {

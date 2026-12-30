@@ -1,5 +1,6 @@
 import { Calendar, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { type FC, useState, useRef, useEffect } from 'react';
+import LtrNumber from './LtrNumber';
 
 export type DateRange = {
   start: Date | null;
@@ -14,19 +15,16 @@ type DateRangePickerProps = {
   disabled?: boolean;
 };
 
-// Helpers
 const isSameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() &&
   a.getMonth() === b.getMonth() &&
   a.getDate() === b.getDate();
 
-const formatDateShort = (date: Date) => {
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-};
+const formatDateShort = (date: Date) =>
+  date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-const formatDateFull = (date: Date) => {
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-};
+const formatDateFull = (date: Date) =>
+  date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 const getDaysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
 const getFirstDayOfMonth = (year: number, month: number) => new Date(year, month, 1).getDay();
@@ -48,23 +46,31 @@ const DateRangePicker: FC<DateRangePickerProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      setTempRange({ start: value.start ? new Date(value.start) : null, end: value.end ? new Date(value.end) : null });
-    }
-  }, [isOpen, value]);
-
-  useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const toggleOpen = () => {
-    if (!disabled) setIsOpen((prev) => !prev);
+    if (disabled) return;
+    if (!isOpen) {
+      setTempRange({
+        start: value.start ? new Date(value.start) : null,
+        end: value.end ? new Date(value.end) : null,
+      });
+    }
+    setIsOpen((prev) => !prev);
   };
 
   const handleClear = (e: React.MouseEvent) => {
@@ -89,12 +95,12 @@ const DateRangePicker: FC<DateRangePickerProps> = ({
     if (!tempRange.start) {
       setTempRange({ start: day, end: null });
     } else if (!tempRange.end) {
-      if (day < tempRange.start) {
-        setTempRange({ start: day, end: tempRange.start });
-      } else {
-        setTempRange({ start: tempRange.start, end: day });
-      }
-      onChange({ start: tempRange.start, end: day });
+      const nextRange =
+        day < tempRange.start
+          ? { start: day, end: tempRange.start }
+          : { start: tempRange.start, end: day };
+      setTempRange(nextRange);
+      onChange(nextRange);
       setIsOpen(false);
     }
   };
@@ -145,7 +151,6 @@ const DateRangePicker: FC<DateRangePickerProps> = ({
     return (date > start && date <= hoverDate) || (date < start && date >= hoverDate);
   };
 
-  // Compact display text
   const displayText = (() => {
     if (value.start && value.end) {
       const s = value.start;
@@ -153,19 +158,12 @@ const DateRangePicker: FC<DateRangePickerProps> = ({
       const sameYear = s.getFullYear() === e.getFullYear();
       const sameMonth = s.getMonth() === e.getMonth();
       const sameDay = isSameDay(s, e);
-      if (sameDay) {
-        return formatDateFull(s);
-      } else if (sameMonth && sameYear) {
-        return `${formatDateShort(s)} – ${e.getDate()}, ${s.getFullYear()}`;
-      } else if (sameYear) {
-        return `${formatDateShort(s)} – ${formatDateShort(e)}, ${s.getFullYear()}`;
-      } else {
-        return `${formatDateFull(s)} – ${formatDateFull(e)}`;
-      }
+      if (sameDay) return formatDateFull(s);
+      if (sameMonth && sameYear) return `${formatDateShort(s)} – ${e.getDate()}, ${s.getFullYear()}`;
+      if (sameYear) return `${formatDateShort(s)} – ${formatDateShort(e)}, ${s.getFullYear()}`;
+      return `${formatDateFull(s)} – ${formatDateFull(e)}`;
     }
-    if (value.start) {
-      return `${formatDateFull(value.start)} – ...`;
-    }
+    if (value.start) return `${formatDateFull(value.start)} – ...`;
     return placeholder;
   })();
 
@@ -175,33 +173,32 @@ const DateRangePicker: FC<DateRangePickerProps> = ({
         type="button"
         onClick={toggleOpen}
         disabled={disabled}
-        className={`
-          flex items-center justify-between
-          w-full rounded-xl
-          border border-[var(--color-border)]
-          bg-[var(--card)]
-          py-2.5 px-3.5
-          text-sm font-medium
-          text-[var(--text-secondary)]
-          shadow-sm
-          transition-all duration-200
-          hover:border-[var(--primary)]/50 hover:shadow-md
-          focus:border-[var(--primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20
-          ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}
-        `}
-        style={{ paddingLeft: '2.75rem', paddingRight: '2.5rem' }}
+        aria-expanded={isOpen}
+        className={`relative flex min-h-[42px] w-full items-center justify-between rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] py-2 ps-10 pe-9 text-xs sm:text-sm font-medium text-[#F8FAFC] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all hover:border-[rgba(56,189,248,0.45)] focus-visible:border-[#38BDF8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050914] ${
+          disabled ? 'opacity-45 cursor-not-allowed pointer-events-none' : 'cursor-pointer'
+        }`}
       >
-        <span className="truncate">{displayText}</span>
-        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
+        <span className="absolute inset-s-3.5 top-1/2 -translate-y-1/2 text-[#38BDF8] pointer-events-none">
           <Calendar className="h-4 w-4" />
         </span>
-        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--primary)]">
-          <Calendar className="h-4 w-4" />
+
+        <span className={`truncate ${value.start ? 'text-[#F8FAFC]' : 'text-[#94A3B8]'}`}>
+          {value.start ? <LtrNumber variant="mono">{displayText}</LtrNumber> : displayText}
         </span>
+
         {value.start && (
           <span
-            className="absolute right-10 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            role="button"
+            tabIndex={0}
+            aria-label="Clear date range"
+            className="absolute inset-e-2.5 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-md text-[#94A3B8] hover:bg-[rgba(255,255,255,0.08)] hover:text-[#F8FAFC] cursor-pointer"
             onClick={handleClear}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleClear(e as unknown as React.MouseEvent);
+              }
+            }}
           >
             <X className="h-3.5 w-3.5" />
           </span>
@@ -209,114 +206,100 @@ const DateRangePicker: FC<DateRangePickerProps> = ({
       </button>
 
       {isOpen && (
-        <div
-          className="
-            absolute z-50 mt-1.5
-            left-0 min-w-full max-w-sm
-            rounded-xl
-            border border-[var(--color-border)]
-            bg-[var(--card)]
-            p-4
-            shadow-xl
-            animate-in fade-in-0 zoom-in-95
-            origin-top-left
-          "
-        >
-          {/* Month navigation */}
-          <div className="flex items-center justify-between mb-3">
-            <button
-              onClick={goToPrevMonth}
-              className="p-1 hover:bg-[var(--elevated)] rounded-md transition"
-            >
-              <ChevronLeft className="h-4 w-4 text-[var(--text-muted)]" />
-            </button>
-            <span className="text-sm font-semibold text-[var(--text-primary)]">
-              {viewMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-            </span>
-            <button
-              onClick={goToNextMonth}
-              className="p-1 hover:bg-[var(--elevated)] rounded-md transition"
-            >
-              <ChevronRight className="h-4 w-4 text-[var(--text-muted)]" />
-            </button>
-          </div>
+        <div className="absolute z-50 mt-2 inset-s-0 min-w-[296px] max-w-sm glass-bezel rounded-[18px]">
+          <div className="glass-obsidian rounded-[17px] p-4 shadow-[0_24px_48px_rgba(4,8,19,0.85)]">
+            {/* Month navigation */}
+            <div className="flex items-center justify-between mb-3">
+              <button
+                type="button"
+                onClick={goToPrevMonth}
+                className="btn-secondary h-8 w-8 rounded-lg flex items-center justify-center cursor-pointer"
+                aria-label="Previous month"
+              >
+                <ChevronLeft className="h-4 w-4 text-[#CBD5E1]" />
+              </button>
+              <span className="text-xs sm:text-sm font-bold text-[#F8FAFC]">
+                {viewMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+              </span>
+              <button
+                type="button"
+                onClick={goToNextMonth}
+                className="btn-secondary h-8 w-8 rounded-lg flex items-center justify-center cursor-pointer"
+                aria-label="Next month"
+              >
+                <ChevronRight className="h-4 w-4 text-[#CBD5E1]" />
+              </button>
+            </div>
 
-          {/* Weekdays */}
-          <div className="grid grid-cols-7 gap-0.5 mb-1.5">
-            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
-              <div key={day} className="text-center text-xs font-medium text-[var(--text-muted)] py-1">
-                {day}
-              </div>
-            ))}
-          </div>
-
-          {/* Days grid */}
-          <div className="grid grid-cols-7 gap-0.5">
-            {days.map(({ date, isOtherMonth }) => {
-              const day = date.getDate();
-              const selected = isSelected(date);
-              const inRange = isInRange(date);
-              const hovered = isHovered(date);
-              const isToday = isSameDay(date, today);
-
-              let bgColor = 'hover:bg-[var(--elevated)]';
-              let textColor = isOtherMonth ? 'text-[var(--text-muted)]/50' : 'text-[var(--text-secondary)]';
-              let ring = '';
-              let zIndex = '';
-
-              if (selected === 'start' || selected === 'end') {
-                bgColor = 'bg-[var(--primary)] hover:bg-[var(--primary-dark)]';
-                textColor = 'text-white';
-                ring = 'rounded-full';
-                zIndex = 'z-10';
-              } else if (inRange || hovered) {
-                bgColor = 'bg-[var(--primary)]/10 hover:bg-[var(--primary)]/20';
-                textColor = 'text-[var(--text-primary)]';
-              }
-
-              if (isToday && !selected) {
-                textColor = 'text-[var(--primary)]';
-              }
-
-              return (
-                <button
-                  key={date.toISOString()}
-                  onClick={() => handleDayClick(date)}
-                  onMouseEnter={() => handleDayHover(date)}
-                  onMouseLeave={() => setHoverDate(null)}
-                  className={`
-                    relative h-9 w-full flex items-center justify-center
-                    text-sm font-medium
-                    transition-colors duration-150
-                    ${bgColor}
-                    ${textColor}
-                    ${ring}
-                    ${zIndex}
-                    hover:z-10
-                  `}
-                  disabled={disabled}
-                >
+            {/* Weekdays */}
+            <div className="grid grid-cols-7 gap-0.5 mb-1.5">
+              {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
+                <div key={day} className="text-center text-[11px] font-bold text-[#94A3B8] py-1">
                   {day}
-                  {isToday && !selected && (
-                    <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-[var(--primary)] rounded-full" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+                </div>
+              ))}
+            </div>
 
-          {/* Footer */}
-          <div className="flex justify-end mt-3 pt-2 border-t border-[var(--color-border)]">
-            <button
-              onClick={() => {
-                onChange({ start: null, end: null });
-                setTempRange({ start: null, end: null });
-                setIsOpen(false);
-              }}
-              className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition"
-            >
-              Clear
-            </button>
+            {/* Days grid */}
+            <div className="grid grid-cols-7 gap-0.5">
+              {days.map(({ date, isOtherMonth }) => {
+                const day = date.getDate();
+                const selected = isSelected(date);
+                const inRange = isInRange(date);
+                const hovered = isHovered(date);
+                const isToday = isSameDay(date, today);
+
+                let bgColor = 'hover:bg-[rgba(255,255,255,0.08)] rounded-lg';
+                let textColor = isOtherMonth ? 'text-[#64748B]/55' : 'text-[#CBD5E1]';
+                let zIndex = '';
+
+                if (selected === 'start' || selected === 'end') {
+                  bgColor =
+                    'bg-gradient-to-br from-[#106BA3] to-[#188AC2] border border-[#38BDF8]/50 rounded-full shadow-[0_0_12px_rgba(56,189,248,0.35)]';
+                  textColor = 'text-white font-bold';
+                  zIndex = 'z-10';
+                } else if (inRange || hovered) {
+                  bgColor = 'bg-[#106BA3]/22 hover:bg-[#106BA3]/32 rounded-md';
+                  textColor = 'text-[#F8FAFC]';
+                }
+
+                if (isToday && !selected) {
+                  textColor = 'text-[#38BDF8] font-bold';
+                }
+
+                return (
+                  <button
+                    key={date.toISOString()}
+                    type="button"
+                    onClick={() => handleDayClick(date)}
+                    onMouseEnter={() => handleDayHover(date)}
+                    onMouseLeave={() => setHoverDate(null)}
+                    className={`relative h-9 w-full flex items-center justify-center text-xs num-mono transition-colors cursor-pointer ${bgColor} ${textColor} ${zIndex} hover:z-10`}
+                    disabled={disabled}
+                  >
+                    {day}
+                    {isToday && !selected && (
+                      <span className="absolute bottom-1 inset-x-0 mx-auto w-1 h-1 bg-[#38BDF8] rounded-full shadow-[0_0_6px_#38BDF8]" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Footer */}
+            <div className="flex justify-end mt-3 pt-2.5 border-t border-[rgba(255,255,255,0.08)]">
+              <button
+                type="button"
+                onClick={() => {
+                  onChange({ start: null, end: null });
+                  setTempRange({ start: null, end: null });
+                  setIsOpen(false);
+                }}
+                className="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+              >
+                Clear
+              </button>
+            </div>
           </div>
         </div>
       )}

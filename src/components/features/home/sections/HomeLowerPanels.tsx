@@ -19,7 +19,7 @@ import {
   ExternalLink,
   CheckCircle2,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { RecentTenant, SystemEvent, TransactionVolumePoint } from '../home.types';
 
 type HomeLowerPanelsProps = {

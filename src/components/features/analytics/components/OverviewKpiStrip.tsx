@@ -11,7 +11,7 @@ import {
   TrendingUp,
   Award,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { KpiMetricItem, KpiMetricKey } from '../analytics.types';
 
 type OverviewKpiStripProps = {

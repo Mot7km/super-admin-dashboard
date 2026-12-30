@@ -7,7 +7,7 @@ import {
   ArrowUpRight,
   Flame,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import { TRIAL_STATUS_OVERVIEW } from '../../analytics.mock';
 
 export const TrialsKpiStrip: FC = memo(() => {

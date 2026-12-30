@@ -2,7 +2,7 @@ import React, { useState, useRef, useCallback } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import html2canvas from 'html2canvas';
 import { Download, Share2, Upload, Check, X, Image as ImageIcon } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 
 type QrSectionProps = {
   onDownloadQr?: () => void;

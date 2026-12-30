@@ -4,7 +4,7 @@ import {
   UserCheck,
   Save,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { BusinessPolicySettings } from '../global-settings.types';
 
 type BusinessPoliciesSectionProps = {

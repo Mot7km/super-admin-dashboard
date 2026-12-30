@@ -5,7 +5,7 @@ import {
   Users2,
   Award,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import { RETENTION_CURVES_DATA } from '../../analytics.mock';
 import type { RetentionCurvePoint } from '../../analytics.types';
 

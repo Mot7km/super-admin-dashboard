@@ -12,18 +12,21 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { useAuth } from '../../../app/context/AuthContext';
-import { useTranslation } from '../../../app/context/LanguageContext';
+import { useAuth } from '../../../app/context/useAuth';
+import { useTranslation } from '../../../app/context/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
 import {
   approvePaymentThunk,
   fetchPaymentRequestsThunk,
+  fetchPricingCmsThunk,
   rejectPaymentThunk,
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
-import { useToast } from '../../../src/components/common/Toast';
+import { useToast } from '../../../src/components/common/useToast';
 import Select from '../../../src/components/ui/Select';
 import SegmentedControl from '../../../src/components/ui/SegmentedControl';
+import LtrNumber from '../../../src/components/ui/LtrNumber';
+import SpotlightCard from '../../../src/components/ui/SpotlightCard';
 import type { ManualPaymentRequest, PaymentRequestStatus } from '../../../src/types/superAdmin';
 
 const REJECT_REASONS = [
@@ -41,6 +44,7 @@ const PaymentsPage = () => {
 
   const dispatch = useAppDispatch();
   const requests = useAppSelector((state) => state.superAdmin.paymentRequests);
+  const cohortCampaign = useAppSelector((state) => state.superAdmin.cohortCampaign);
   const busy = useAppSelector((state) => state.ui.globalLoading);
 
   const [statusFilter, setStatusFilter] = useState<PaymentRequestStatus | 'all'>('pending_verification');
@@ -57,6 +61,7 @@ const PaymentsPage = () => {
 
   useEffect(() => {
     void dispatch(fetchPaymentRequestsThunk(statusFilter));
+    void dispatch(fetchPricingCmsThunk());
   }, [dispatch, statusFilter]);
 
   const filteredRequests = useMemo(() => {
@@ -153,6 +158,14 @@ const PaymentsPage = () => {
             variant: 'warning',
             isLive: true,
           },
+          ...(cohortCampaign
+            ? [
+                {
+                  text: `Founding 30: ${cohortCampaign.claimedSpots}/${cohortCampaign.maxSpots}`,
+                  variant: cohortCampaign.isActive ? ('gold' as const) : ('primary' as const),
+                },
+              ]
+            : []),
         ]}
       >
         <SegmentedControl
@@ -170,21 +183,21 @@ const PaymentsPage = () => {
       {/* Split-Pane Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left Pane: Queue List */}
-        <div className="lg:col-span-5 rounded-2xl border border-border bg-surface p-3 space-y-3">
+        <div className="lg:col-span-5 surface-card rounded-[20px] p-3.5 space-y-3">
           <div className="relative">
-            <Search className="h-4 w-4 text-muted-foreground absolute top-2.5 inset-s-3" />
+            <Search className="h-4 w-4 text-[#94A3B8] absolute top-3 inset-s-3" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={isAr ? 'بحث بالمطعم، الكود، المرجع...' : 'Search business, code, ref...'}
-              className="w-full rounded-xl border border-border bg-background ps-9 pe-3 py-2 text-xs outline-none focus:border-primary"
+              className="w-full min-h-[40px] rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] ps-9 pe-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
             />
           </div>
 
           <div className="space-y-2 max-h-[68dvh] overflow-y-auto pe-1">
             {filteredRequests.length === 0 ? (
-              <p className="py-10 text-center text-xs text-muted-foreground">
+              <p className="py-10 text-center text-xs text-[#94A3B8]">
                 {isAr ? 'لا توجد طلبات مطابقة' : 'No matching payment requests'}
               </p>
             ) : (
@@ -196,38 +209,46 @@ const PaymentsPage = () => {
                     key={req.id}
                     type="button"
                     onClick={() => handleSelect(req)}
-                    className={`w-full text-start p-3 rounded-xl border transition-colors cursor-pointer ${
+                    className={`w-full text-start p-3 rounded-xl border transition-all cursor-pointer ${
                       isSelected
-                        ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
-                        : 'border-border/70 hover:bg-surface-subtle/60'
+                        ? 'border-[#38BDF8]/55 bg-[#106BA3]/14 ring-1 ring-[#38BDF8]/25'
+                        : 'glass-obsidian-recessed hover:border-[rgba(255,255,255,0.18)]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-mono font-bold text-primary">
+                          <LtrNumber variant="mono" className="text-[11px] font-bold text-[#7DD3FC]">
                             {req.requestCode}
-                          </span>
+                          </LtrNumber>
+                          {req.isFoundingMemberEligible && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#F3D98B]/14 border border-[#D4AF37]/40 text-[#F3D98B] text-[10px] font-bold">
+                              Founding 30
+                            </span>
+                          )}
                           {isOverdue && (
-                            <span className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[10px] font-bold">
-                              {req.waitingMinutes}m!
+                            <span className="px-1.5 py-0.5 rounded bg-[#F43F5E]/15 border border-[#F43F5E]/30 text-[#FDA4AF] text-[10px] font-bold">
+                              <LtrNumber variant="mono">{req.waitingMinutes}m!</LtrNumber>
                             </span>
                           )}
                         </div>
-                        <p className="text-xs font-bold text-foreground truncate mt-0.5">
+                        <p className="text-xs font-bold text-[#F8FAFC] truncate mt-1">
                           {req.businessName}
                         </p>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">
+                        <p className="text-[11px] text-[#94A3B8] mt-0.5">
                           {req.planId} · {req.billingCycle}
                         </p>
                       </div>
                       <div className="text-end shrink-0">
-                        <p className="text-xs font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
-                          {req.expectedAmountEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+                        <p className="text-xs font-black text-[#5EEAD4]">
+                          <LtrNumber variant="display">
+                            {req.expectedAmountEgp.toLocaleString()}
+                          </LtrNumber>{' '}
+                          {isAr ? 'ج.م' : 'EGP'}
                         </p>
-                        <p className="text-[11px] text-muted-foreground inline-flex items-center gap-1 mt-0.5">
+                        <p className="text-[11px] text-[#94A3B8] inline-flex items-center gap-1 mt-0.5">
                           <Clock className="h-3 w-3" />
-                          {req.waitingMinutes}m
+                          <LtrNumber variant="mono">{req.waitingMinutes}m</LtrNumber>
                         </p>
                       </div>
                     </div>
@@ -239,232 +260,263 @@ const PaymentsPage = () => {
         </div>
 
         {/* Right Pane: Receipt & Action Panel */}
-        <div className="lg:col-span-7 rounded-2xl border border-border bg-surface p-4 sm:p-5">
-          {lastApprovedReq && (
-            <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                {isAr
-                  ? `تم تفعيل ${lastApprovedReq.businessName} بنجاح!`
-                  : `${lastApprovedReq.businessName} activated!`}
-              </p>
-              <a
-                href={buildWhatsappLink(
-                  lastApprovedReq.ownerPhone,
-                  isAr
-                    ? `أهلاً بك في Mot7km! تم تأكيد تحويل InstaPay وتفعيل باقة ${lastApprovedReq.planId} لمطعم ${lastApprovedReq.businessName} بنجاح.`
-                    : `Welcome to Mot7km! Your InstaPay transfer for ${lastApprovedReq.businessName} (${lastApprovedReq.planId}) has been approved & activated.`
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
-              >
-                <MessageCircle className="h-3.5 w-3.5" />
-                <span>{isAr ? 'إرسال تأكيد واتساب للعميل' : 'Send WhatsApp Confirmation'}</span>
-              </a>
-            </div>
-          )}
-
-          {!selected ? (
-            <div className="py-16 text-center text-xs text-muted-foreground">
-              {isAr ? 'اختر طلباً من القائمة للمراجعة' : 'Select a request from the left queue to review'}
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {/* Header */}
-              <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-border">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-primary">
-                      #{selected.requestCode}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-surface-subtle text-foreground">
-                      {selected.status}
-                    </span>
-                  </div>
-                  <h2 className="text-base font-bold text-foreground mt-1">
-                    {selected.businessName}
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    {selected.ownerName} · {selected.city}
+        <div className="lg:col-span-7">
+          <SpotlightCard variant={applyFoundingDiscount ? 'gold' : 'default'}>
+            <div className="p-4 sm:p-5">
+              {lastApprovedReq && (
+                <div className="mb-4 rounded-xl border border-[#14B8A6]/35 bg-[#14B8A6]/10 p-3 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-[#5EEAD4]">
+                    {isAr
+                      ? `تم تفعيل ${lastApprovedReq.businessName} بنجاح!`
+                      : `${lastApprovedReq.businessName} activated!`}
                   </p>
+                  <a
+                    href={buildWhatsappLink(
+                      lastApprovedReq.ownerPhone,
+                      isAr
+                        ? `أهلاً بك في Mot7km! تم تأكيد تحويل InstaPay وتفعيل باقة ${lastApprovedReq.planId} لمطعم ${lastApprovedReq.businessName} بنجاح.`
+                        : `Welcome to Mot7km! Your InstaPay transfer for ${lastApprovedReq.businessName} (${lastApprovedReq.planId}) has been approved & activated.`
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-whatsapp-solid inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'إرسال تأكيد واتساب للعميل' : 'Send WhatsApp Confirmation'}</span>
+                  </a>
                 </div>
+              )}
 
-                <a
-                  href={buildWhatsappLink(selected.ownerPhone, '')}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20"
-                >
-                  <MessageCircle className="h-3.5 w-3.5" />
-                  <span dir="ltr">{selected.ownerPhone}</span>
-                </a>
-              </div>
+              {!selected ? (
+                <div className="py-16 text-center text-xs text-[#94A3B8]">
+                  {isAr ? 'اختر طلباً من القائمة للمراجعة' : 'Select a request from the left queue to review'}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* Header */}
+                  <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[rgba(255,255,255,0.08)]">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <LtrNumber variant="mono" className="text-xs font-bold text-[#7DD3FC]">
+                          #{selected.requestCode}
+                        </LtrNumber>
+                        <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.10)] text-[#CBD5E1]">
+                          {selected.status}
+                        </span>
+                      </div>
+                      <h2 className="text-base font-bold text-[#F8FAFC] mt-1">
+                        {selected.businessName}
+                      </h2>
+                      <p className="text-xs text-[#94A3B8]">
+                        {selected.ownerName} · {selected.city}
+                      </p>
+                    </div>
 
-              {/* Payment Metadata Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="rounded-xl bg-surface-subtle/60 p-3 border border-border/60">
-                  <span className="text-[11px] text-muted-foreground block">
-                    {isAr ? 'الباقة' : 'Plan'}
-                  </span>
-                  <span className="font-bold text-foreground mt-0.5 block">
-                    {selected.planId} ({selected.billingCycle})
-                  </span>
-                </div>
-                <div className="rounded-xl bg-surface-subtle/60 p-3 border border-border/60">
-                  <span className="text-[11px] text-muted-foreground block">
-                    {isAr ? 'المبلغ المتوقع' : 'Expected Amount'}
-                  </span>
-                  <span className="font-black text-emerald-600 dark:text-emerald-400 mt-0.5 block tabular-nums">
-                    {computedAmount.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
-                  </span>
-                </div>
-                <div className="rounded-xl bg-surface-subtle/60 p-3 border border-border/60">
-                  <span className="text-[11px] text-muted-foreground block">
-                    {isAr ? 'مرجع المحوّل' : 'Sender Ref'}
-                  </span>
-                  <span className="font-mono font-bold text-foreground mt-0.5 block truncate">
-                    {selected.senderReference}
-                  </span>
-                </div>
-                <div className="rounded-xl bg-surface-subtle/60 p-3 border border-border/60">
-                  <span className="text-[11px] text-muted-foreground block">
-                    {isAr ? 'فروع إضافية' : 'Extra Branches'}
-                  </span>
-                  <span className="font-bold text-foreground mt-0.5 block">
-                    +{selected.extraBranchesCount}
-                  </span>
-                </div>
-              </div>
-
-              {/* Signed Receipt Preview */}
-              <div className="rounded-2xl border border-border bg-background p-3">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-semibold text-muted-foreground">
-                    {isAr ? 'معاينة الإيصال (Signed URL)' : 'Receipt Preview (Signed URL)'}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setZoom((z) => Math.max(0.6, z - 0.2))}
-                      className="h-7 w-7 rounded-lg border border-border flex items-center justify-center hover:bg-surface-subtle cursor-pointer"
-                      aria-label="Zoom out"
-                    >
-                      <ZoomOut className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setZoom((z) => Math.min(2.2, z + 0.2))}
-                      className="h-7 w-7 rounded-lg border border-border flex items-center justify-center hover:bg-surface-subtle cursor-pointer"
-                      aria-label="Zoom in"
-                    >
-                      <ZoomIn className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRotation((r) => (r + 90) % 360)}
-                      className="h-7 w-7 rounded-lg border border-border flex items-center justify-center hover:bg-surface-subtle cursor-pointer"
-                      aria-label="Rotate"
-                    >
-                      <RotateCw className="h-3.5 w-3.5" />
-                    </button>
                     <a
-                      href={selected.receiptSignedUrl}
+                      href={buildWhatsappLink(selected.ownerPhone, '')}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-7 w-7 rounded-lg border border-border flex items-center justify-center hover:bg-surface-subtle"
-                      aria-label="Open original"
+                      className="btn-whatsapp-solid inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold"
                     >
-                      <ExternalLink className="h-3.5 w-3.5" />
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      <LtrNumber variant="mono">{selected.ownerPhone}</LtrNumber>
                     </a>
                   </div>
-                </div>
-                <div className="h-72 overflow-auto flex items-center justify-center rounded-xl bg-surface-subtle/40 p-2">
-                  <img
-                    src={selected.receiptSignedUrl}
-                    alt="InstaPay receipt"
-                    className="max-h-full object-contain transition-transform duration-150"
-                    style={{ transform: `scale(${zoom}) rotate(${rotation}deg)` }}
-                  />
-                </div>
-              </div>
 
-              {/* Founding Discount + Actions */}
-              {selected.status === 'pending_verification' && canApprove && (
-                <div className="space-y-3 pt-1">
-                  <label className="flex items-center gap-2 text-xs font-semibold text-foreground cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={applyFoundingDiscount}
-                      onChange={(e) => setApplyFoundingDiscount(e.target.checked)}
-                      className="rounded border-border"
-                    />
-                    <span>
-                      {isAr
-                        ? 'تطبيق خصم Founding Member (30% — FOUNDING30)'
-                        : 'Apply Founding Member 30% discount (FOUNDING30)'}
-                    </span>
-                  </label>
-
-                  <div className="flex flex-wrap gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setApproveModalOpen(true)}
-                      className="flex-1 min-w-44 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white cursor-pointer"
-                    >
-                      <CheckCircle2 className="h-4 w-4" />
-                      <span>{isAr ? 'تفعيل الباقة الآن' : 'Approve & Activate'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRejectModalOpen(true)}
-                      className="flex-1 min-w-36 inline-flex items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 px-4 py-2.5 text-xs font-bold text-rose-600 dark:text-rose-400 cursor-pointer"
-                    >
-                      <XCircle className="h-4 w-4" />
-                      <span>{isAr ? 'رفض الطلب' : 'Reject'}</span>
-                    </button>
+                  {/* Payment Metadata Grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div className="glass-obsidian-recessed p-3">
+                      <span className="text-[11px] text-[#94A3B8] block">
+                        {isAr ? 'الباقة' : 'Plan'}
+                      </span>
+                      <span className="font-bold text-[#F8FAFC] mt-0.5 block">
+                        {selected.planId} ({selected.billingCycle})
+                      </span>
+                    </div>
+                    <div className="glass-obsidian-recessed p-3">
+                      <span className="text-[11px] text-[#94A3B8] block">
+                        {isAr ? 'المبلغ المتوقع' : 'Expected Amount'}
+                      </span>
+                      <span
+                        className={`font-black mt-0.5 block ${
+                          applyFoundingDiscount ? 'text-[#F3D98B]' : 'text-[#5EEAD4]'
+                        }`}
+                      >
+                        <LtrNumber variant="display">{computedAmount.toLocaleString()}</LtrNumber>{' '}
+                        {isAr ? 'ج.م' : 'EGP'}
+                      </span>
+                    </div>
+                    <div className="glass-obsidian-recessed p-3">
+                      <span className="text-[11px] text-[#94A3B8] block">
+                        {isAr ? 'مرجع المحوّل' : 'Sender Ref'}
+                      </span>
+                      <LtrNumber
+                        variant="mono"
+                        className="font-bold text-[#F8FAFC] mt-0.5 block truncate"
+                      >
+                        {selected.senderReference}
+                      </LtrNumber>
+                    </div>
+                    <div className="glass-obsidian-recessed p-3">
+                      <span className="text-[11px] text-[#94A3B8] block">
+                        {isAr ? 'فروع إضافية' : 'Extra Branches'}
+                      </span>
+                      <LtrNumber variant="mono" className="font-bold text-[#F8FAFC] mt-0.5 block">
+                        +{selected.extraBranchesCount}
+                      </LtrNumber>
+                    </div>
                   </div>
-                </div>
-              )}
 
-              {selected.adminNote && (
-                <div className="rounded-xl bg-surface-subtle/60 border border-border p-3 text-xs text-muted-foreground">
-                  <strong className="text-foreground">{isAr ? 'ملاحظة المراجع: ' : 'Admin Note: '}</strong>
-                  {selected.adminNote}
+                  {/* Signed Receipt Preview */}
+                  <div className="glass-obsidian-recessed p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[11px] font-semibold text-[#94A3B8]">
+                        {isAr ? 'معاينة الإيصال (Signed URL)' : 'Receipt Preview (Signed URL)'}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setZoom((z) => Math.max(0.6, z - 0.2))}
+                          className="btn-secondary h-8 w-8 rounded-lg flex items-center justify-center cursor-pointer"
+                          aria-label="Zoom out"
+                        >
+                          <ZoomOut className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setZoom((z) => Math.min(2.2, z + 0.2))}
+                          className="btn-secondary h-8 w-8 rounded-lg flex items-center justify-center cursor-pointer"
+                          aria-label="Zoom in"
+                        >
+                          <ZoomIn className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setRotation((r) => (r + 90) % 360)}
+                          className="btn-secondary h-8 w-8 rounded-lg flex items-center justify-center cursor-pointer"
+                          aria-label="Rotate"
+                        >
+                          <RotateCw className="h-3.5 w-3.5" />
+                        </button>
+                        <a
+                          href={selected.receiptSignedUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-secondary h-8 w-8 rounded-lg flex items-center justify-center"
+                          aria-label="Open original"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      </div>
+                    </div>
+                    <div className="h-72 overflow-auto flex items-center justify-center rounded-xl bg-[#040813] border border-[rgba(255,255,255,0.06)] p-2">
+                      <img
+                        src={selected.receiptSignedUrl}
+                        alt="InstaPay receipt"
+                        className="max-h-full object-contain transition-transform duration-150"
+                        style={{ transform: `scale(${zoom}) rotate(${rotation}deg)` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Founding Discount + Actions */}
+                  {selected.status === 'pending_verification' && canApprove && (
+                    <div className="space-y-3 pt-1">
+                      <label className="flex items-center gap-2 text-xs font-semibold text-[#F3D98B] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={applyFoundingDiscount}
+                          onChange={(e) => setApplyFoundingDiscount(e.target.checked)}
+                          className="rounded border-[#D4AF37]/50 accent-[#D4AF37]"
+                        />
+                        <span>
+                          {isAr
+                            ? 'تطبيق خصم Founding Member (30% — FOUNDING30)'
+                            : 'Apply Founding Member 30% discount (FOUNDING30)'}
+                        </span>
+                      </label>
+
+                      <div className="flex flex-wrap gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setApproveModalOpen(true)}
+                          className={`flex-1 min-w-44 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer ${
+                            applyFoundingDiscount ? 'btn-vip-gold' : 'btn-primary'
+                          }`}
+                        >
+                          <CheckCircle2 className="h-4 w-4" />
+                          <span>{isAr ? 'تفعيل الباقة الآن' : 'Approve & Activate'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setRejectModalOpen(true)}
+                          className="btn-danger flex-1 min-w-36 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer"
+                        >
+                          <XCircle className="h-4 w-4" />
+                          <span>{isAr ? 'رفض الطلب' : 'Reject'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {selected.adminNote && (
+                    <div className="glass-obsidian-recessed p-3 text-xs text-[#CBD5E1]">
+                      <strong className="text-[#F8FAFC]">
+                        {isAr ? 'ملاحظة المراجع: ' : 'Admin Note: '}
+                      </strong>
+                      {selected.adminNote}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          )}
+          </SpotlightCard>
         </div>
       </div>
 
       {/* Approve Confirm Modal */}
       {approveModalOpen && selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-5 space-y-4 shadow-xl">
-            <h3 className="text-base font-bold text-foreground">
-              {isAr ? 'تأكيد تفعيل الاشتراك' : 'Confirm Subscription Activation'}
-            </h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              {isAr
-                ? `سيتم تفعيل باقة ${selected.planId} (${selected.billingCycle}) لمطعم "${selected.businessName}" بمبلغ ${computedAmount.toLocaleString()} ج.م وتحديث الصلاحيات فوراً.`
-                : `Activate ${selected.planId} (${selected.billingCycle}) for "${selected.businessName}" at ${computedAmount.toLocaleString()} EGP and clear entitlement cache immediately.`}
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setApproveModalOpen(false)}
-                className="px-4 py-2 rounded-xl border border-border text-xs font-semibold cursor-pointer"
-              >
-                {isAr ? 'إلغاء' : 'Cancel'}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleApprove()}
-                className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
-              >
-                {isAr ? 'تأكيد التفعيل' : 'Confirm Activate'}
-              </button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040813]/80 backdrop-blur-md p-4">
+          <div
+            className={`w-full max-w-md rounded-[22px] ${
+              applyFoundingDiscount ? 'glass-bezel-gold' : 'glass-bezel-sky'
+            }`}
+          >
+            <div className="glass-obsidian rounded-[20.5px] p-5 space-y-4">
+              <h3 className="text-base font-bold text-[#F8FAFC]">
+                {isAr ? 'تأكيد تفعيل الاشتراك' : 'Confirm Subscription Activation'}
+              </h3>
+              <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                {isAr
+                  ? `سيتم تفعيل باقة ${selected.planId} (${selected.billingCycle}) لمطعم "${selected.businessName}" بمبلغ ${computedAmount.toLocaleString()} ج.م وتحديث الصلاحيات فوراً.`
+                  : `Activate ${selected.planId} (${selected.billingCycle}) for "${selected.businessName}" at ${computedAmount.toLocaleString()} EGP and clear entitlement cache immediately.`}
+                {applyFoundingDiscount && cohortCampaign && (
+                  <span className="block mt-2 font-semibold text-[#F3D98B]">
+                    {isAr
+                      ? `سيتم خصم مقعد واحد تلقائياً من حملة Founding 30 (${cohortCampaign.claimedSpots}/${cohortCampaign.maxSpots} حالياً).`
+                      : `Will automatically claim 1 Founding 30 spot (currently ${cohortCampaign.claimedSpots}/${cohortCampaign.maxSpots}).`}
+                  </span>
+                )}
+              </p>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setApproveModalOpen(false)}
+                  className="btn-secondary min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+                >
+                  {isAr ? 'إلغاء' : 'Cancel'}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleApprove()}
+                  className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-45 cursor-pointer ${
+                    applyFoundingDiscount ? 'btn-vip-gold' : 'btn-primary'
+                  }`}
+                >
+                  {isAr ? 'تأكيد التفعيل' : 'Confirm Activate'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -472,42 +524,44 @@ const PaymentsPage = () => {
 
       {/* Reject Reason Modal */}
       {rejectModalOpen && selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-5 space-y-4 shadow-xl">
-            <h3 className="text-base font-bold text-foreground">
-              {isAr ? 'سبب رفض الطلب' : 'Rejection Reason'}
-            </h3>
-            <Select
-              value={rejectReason}
-              onChange={(val) => setRejectReason(val)}
-              options={REJECT_REASONS.map((r) => ({
-                value: isAr ? r.ar : r.en,
-                label: isAr ? r.ar : r.en,
-              }))}
-            />
-            <textarea
-              rows={2}
-              value={customRejectNote}
-              onChange={(e) => setCustomRejectNote(e.target.value)}
-              placeholder={isAr ? 'أو اكتب سبباً مخصصاً (اختياري)...' : 'Or enter custom note (optional)...'}
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs outline-none focus:border-primary"
-            />
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setRejectModalOpen(false)}
-                className="px-4 py-2 rounded-xl border border-border text-xs font-semibold cursor-pointer"
-              >
-                {isAr ? 'إلغاء' : 'Cancel'}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleReject()}
-                className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
-              >
-                {isAr ? 'تأكيد الرفض' : 'Confirm Reject'}
-              </button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040813]/80 backdrop-blur-md p-4">
+          <div className="w-full max-w-md rounded-[22px] glass-bezel">
+            <div className="glass-obsidian rounded-[21px] p-5 space-y-4">
+              <h3 className="text-base font-bold text-[#F8FAFC]">
+                {isAr ? 'سبب رفض الطلب' : 'Rejection Reason'}
+              </h3>
+              <Select
+                value={rejectReason}
+                onChange={(val) => setRejectReason(val)}
+                options={REJECT_REASONS.map((r) => ({
+                  value: isAr ? r.ar : r.en,
+                  label: isAr ? r.ar : r.en,
+                }))}
+              />
+              <textarea
+                rows={2}
+                value={customRejectNote}
+                onChange={(e) => setCustomRejectNote(e.target.value)}
+                placeholder={isAr ? 'أو اكتب سبباً مخصصاً (اختياري)...' : 'Or enter custom note (optional)...'}
+                className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRejectModalOpen(false)}
+                  className="btn-secondary min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+                >
+                  {isAr ? 'إلغاء' : 'Cancel'}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleReject()}
+                  className="btn-danger min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-45 cursor-pointer"
+                >
+                  {isAr ? 'تأكيد الرفض' : 'Confirm Reject'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

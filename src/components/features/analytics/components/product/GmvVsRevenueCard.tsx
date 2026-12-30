@@ -6,7 +6,7 @@ import {
   Receipt,
   Store,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import { GMV_INTELLIGENCE_DATA } from '../../analytics.mock';
 
 export const GmvVsRevenueCard: FC = memo(() => {

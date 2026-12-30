@@ -31,6 +31,17 @@ export const router = createBrowserRouter([
           // P2: Governance & Team
           { path: 'security', element: lazyPage(() => import('./pages/SecurityPage')) },
 
+          // Website CMS & Ops (mot7km.store)
+          { path: 'website/settings', element: lazyPage(() => import('./pages/WebsiteSettingsPage')) },
+          { path: 'website/templates', element: lazyPage(() => import('./pages/DemoTemplatesPage')) },
+          { path: 'website/blog', element: lazyPage(() => import('./pages/BlogCmsPage')) },
+          { path: 'website/features', element: lazyPage(() => import('./pages/FeaturesRoadmapPage')) },
+          { path: 'website/content', element: lazyPage(() => import('./pages/FaqAboutPage')) },
+          { path: 'website/seo-media', element: lazyPage(() => import('./pages/SeoMediaPage')) },
+          { path: 'website/leads', element: lazyPage(() => import('./pages/LeadsCrmPage')) },
+          { path: 'website/legal', element: lazyPage(() => import('./pages/LegalCmsPage')) },
+          { path: 'compliance/deletions', element: lazyPage(() => import('./pages/DeletionQueuePage')) },
+
           // Clean redirects for legacy bookmarks
           { path: 'overview', element: <Navigate to="/" replace /> },
           { path: 'businesses', element: <Navigate to="/tenants" replace /> },

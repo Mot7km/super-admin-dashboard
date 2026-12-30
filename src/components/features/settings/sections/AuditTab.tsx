@@ -1,5 +1,5 @@
 import React from 'react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import { ShieldCheck, Search } from 'lucide-react';
 import Select from '../../../ui/Select';
 import type { SelectOption } from '../../../ui/Select';

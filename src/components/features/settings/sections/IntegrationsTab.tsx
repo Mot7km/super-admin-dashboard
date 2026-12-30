@@ -1,5 +1,5 @@
 import React from 'react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import { Printer, Server, Send, Save, Bell, Key, Copy } from 'lucide-react';
 import Checkbox from '../../../ui/Checkbox';
 import Select from '../../../ui/Select';

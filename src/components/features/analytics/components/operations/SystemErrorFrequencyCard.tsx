@@ -3,7 +3,7 @@ import {
   AlertOctagon,
   ShieldAlert,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../../app/context/useTranslation';
 import { SYSTEM_ERROR_CATEGORIES } from '../../analytics.mock';
 
 export const SystemErrorFrequencyCard: FC = memo(() => {

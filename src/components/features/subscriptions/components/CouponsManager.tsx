@@ -8,7 +8,7 @@ import {
   ToggleLeft,
   ToggleRight,
 } from 'lucide-react';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 import type { Coupon } from '../subscriptions.types';
 
 type CouponsManagerProps = {

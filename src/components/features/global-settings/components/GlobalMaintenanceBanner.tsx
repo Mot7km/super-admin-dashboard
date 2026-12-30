@@ -1,7 +1,7 @@
 import { memo, useState, useEffect, type FC } from 'react';
 import { Wrench, ShieldCheck, ArrowRight, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useTranslation } from '../../../../../app/context/LanguageContext';
+import { useTranslation } from '../../../../../app/context/useTranslation';
 
 export const GlobalMaintenanceBanner: FC = memo(() => {
   const { locale } = useTranslation();
