@@ -128,7 +128,7 @@ const ExpensesPage = () => {
     rawTab === 'revenue' || rawTab === 'analysis' ? rawTab : 'costs';
   const setActiveTab = (tab: FinanceTab) => setSearchParams({ tab });
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [draft, setDraft] = useState<MonthlyExpenseItem>(EMPTY_EXPENSE_DRAFT);
 
@@ -147,10 +147,10 @@ const ExpensesPage = () => {
 
   const items = useMemo(() => monthlyCosts?.items ?? [], [monthlyCosts]);
 
-  const activeExpense = useMemo<MonthlyExpenseItem | null>(() => {
+  const topExpense = useMemo<MonthlyExpenseItem | null>(() => {
     if (!items.length) return null;
-    return items.find((i) => i.id === selectedId) ?? items[0];
-  }, [items, selectedId]);
+    return [...items].sort((a, b) => b.monthlyCostEgp - a.monthlyCostEgp)[0];
+  }, [items]);
 
   const starterPrice = useMemo(
     () => plans.find((p) => p.planId === 'starter')?.monthlyPriceEgp ?? 590,
@@ -302,11 +302,6 @@ const ExpensesPage = () => {
     },
   ];
 
-  const ActiveIcon = activeExpense ? EXPENSE_ICON_MAP[activeExpense.category] : Receipt;
-  const activeSharePct = activeExpense
-    ? Math.round((activeExpense.monthlyCostEgp / Math.max(1, totalCostsEgp)) * 100)
-    : 0;
-
   const openAddModal = () => {
     setDraft({ ...EMPTY_EXPENSE_DRAFT, lastUpdatedAt: new Date().toISOString() });
     setModalOpen(true);
@@ -343,7 +338,7 @@ const ExpensesPage = () => {
   const handleDeleteExpense = async (item: MonthlyExpenseItem) => {
     const res = await dispatch(deleteExpenseThunk(item.id));
     if (deleteExpenseThunk.fulfilled.match(res)) {
-      if (selectedId === item.id) setSelectedId(null);
+      if (expandedId === item.id) setExpandedId(null);
       showToast(isAr ? 'تم حذف المصروف' : 'Expense deleted', 'info');
     }
   };
@@ -453,291 +448,302 @@ const ExpensesPage = () => {
         />
       </div>
 
-      {/* ─── SECTION 1: COSTS & EXPENSES (INTERACTIVE + CRUD) ──────────────── */}
+      {/* ─── SECTION 1: COSTS & EXPENSES (BALANCED SUMMARY + FULL-WIDTH LIST) ─ */}
       {activeTab === 'costs' && (
         <div className="space-y-5">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <SpotlightCard variant="sky" className="lg:col-span-5">
-              <div className="p-4 space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-bold text-[#F8FAFC]">
-                    {isAr ? 'توزيع المصاريف الشهرية' : 'Monthly Cost Distribution'}
-                  </h2>
-                  <span className="text-[11px] font-mono text-[#94A3B8]">
-                    {isAr ? 'ثابت:' : 'Fixed:'} {fixedCostsEgp.toLocaleString()} ·{' '}
-                    {isAr ? 'متغير:' : 'Var:'} {variableCostsEgp.toLocaleString()}
-                  </span>
-                </div>
+          {/* Top Balanced Summary Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <SpotlightCard variant="sky" className="lg:col-span-5 h-full">
+              <div className="p-5 h-full flex flex-col justify-between gap-3">
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'توزيع المصاريف الشهرية' : 'Monthly Cost Distribution'}
+                </h2>
 
-                <div className="h-52 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={costChartData}
-                        dataKey="cost"
-                        nameKey="name"
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={52}
-                        outerRadius={80}
-                        paddingAngle={3}
-                      >
-                        {costChartData.map((_, idx) => (
-                          <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={TOOLTIP_STYLE}
-                        formatter={(val) => [
-                          `${Number(val).toLocaleString()} EGP`,
-                          isAr ? 'التكلفة' : 'Cost',
-                        ]}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
+                <div className="flex flex-col sm:flex-row items-center gap-4">
+                  <div className="h-44 w-44 shrink-0">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={costChartData}
+                          dataKey="cost"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={44}
+                          outerRadius={72}
+                          paddingAngle={3}
+                        >
+                          {costChartData.map((_, idx) => (
+                            <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip
+                          contentStyle={TOOLTIP_STYLE}
+                          formatter={(val) => [
+                            `${Number(val).toLocaleString()} EGP`,
+                            isAr ? 'التكلفة' : 'Cost',
+                          ]}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
 
-                <div className="space-y-2 pt-2 border-t border-[rgba(255,255,255,0.08)]">
-                  {items.map((item, idx) => {
-                    const Icon = EXPENSE_ICON_MAP[item.category];
-                    const isSelected = activeExpense?.id === item.id;
-                    const share = Math.round(
-                      (item.monthlyCostEgp / Math.max(1, totalCostsEgp)) * 100
-                    );
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setSelectedId(item.id)}
-                        className={`w-full text-start p-3 rounded-xl border transition-colors cursor-pointer ${
-                          isSelected
-                            ? 'border-[#38BDF8] bg-[#38BDF8]/10'
-                            : 'border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.02)] hover:border-[rgba(255,255,255,0.2)]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex-1 w-full space-y-2">
+                    {items.map((item, idx) => {
+                      const share = Math.round(
+                        (item.monthlyCostEgp / Math.max(1, totalCostsEgp)) * 100
+                      );
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between gap-2 text-xs"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
                             <span
                               className="h-2.5 w-2.5 rounded-full shrink-0"
                               style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }}
                             />
-                            <Icon className="h-4 w-4 text-[#94A3B8] shrink-0" />
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold text-[#F8FAFC] truncate">
-                                {isAr ? item.nameAr : item.nameEn}
-                              </p>
-                              <p className="text-[11px] text-[#94A3B8] truncate">{item.provider}</p>
-                            </div>
+                            <span className="text-[#CBD5E1] truncate">
+                              {isAr ? CATEGORY_LABELS[item.category].ar : CATEGORY_LABELS[item.category].en}
+                            </span>
                           </div>
-                          <div className="text-end shrink-0">
-                            <p className="text-xs font-extrabold text-[#5EEAD4]">
-                              <LtrNumber variant="display">
-                                {item.monthlyCostEgp.toLocaleString()}
-                              </LtrNumber>{' '}
-                              {isAr ? 'ج.م' : 'EGP'}
-                            </p>
-                            <p className="text-[10px] font-mono text-[#94A3B8]">{share}%</p>
-                          </div>
+                          <span className="font-mono font-bold text-[#F8FAFC] shrink-0">
+                            {share}%
+                          </span>
                         </div>
-                      </button>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </SpotlightCard>
 
-            <SpotlightCard variant="default" className="lg:col-span-7">
-              {activeExpense && (
-                <div className="p-5 space-y-5">
-                  <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[rgba(255,255,255,0.08)]">
-                    <div className="flex items-center gap-3">
-                      <div className="h-11 w-11 rounded-xl bg-[#38BDF8]/15 border border-[#38BDF8]/30 text-[#38BDF8] flex items-center justify-center">
-                        <ActiveIcon className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <h3 className="text-base font-bold text-[#F8FAFC]">
-                          {isAr ? activeExpense.nameAr : activeExpense.nameEn}
-                        </h3>
-                        <p className="text-xs text-[#94A3B8]">
-                          {activeExpense.provider} ·{' '}
-                          {isAr
-                            ? CYCLE_LABELS[activeExpense.billingCycle].ar
-                            : CYCLE_LABELS[activeExpense.billingCycle].en}
-                        </p>
-                      </div>
+            <SpotlightCard variant="default" className="lg:col-span-7 h-full">
+              <div className="p-5 h-full flex flex-col justify-between gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-bold text-[#F8FAFC]">
+                      {isAr ? 'هيكل المصاريف الثابتة والمتغيرة' : 'Burn Structure & Cost Drivers'}
+                    </h2>
+                    <p className="text-[11px] text-[#94A3B8]">
+                      {isAr
+                        ? 'فصل التكاليف الثابتة الشهرية عن التكاليف المرتبطة بالاستهلاك.'
+                        : 'Fixed monthly baseline separated from usage-based variable spend.'}
+                    </p>
+                  </div>
+                  <span className="text-xs font-mono font-bold text-[#5EEAD4]">
+                    {totalCostsEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'} · ${monthlyCosts.totalUsd.toFixed(2)}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="glass-obsidian-recessed rounded-xl p-3.5 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-[#94A3B8]">
+                        {isAr ? 'مصاريف ثابتة' : 'Fixed Baseline'}
+                      </span>
+                      <span className="font-mono font-bold text-[#7DD3FC]">
+                        {fixedCostsEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+                      </span>
                     </div>
-                    <div className="text-end">
-                      <p className="text-xl font-black text-[#5EEAD4]">
-                        <LtrNumber variant="display">
-                          {activeExpense.monthlyCostEgp.toLocaleString()}
-                        </LtrNumber>{' '}
-                        {isAr ? 'ج.م' : 'EGP'}
-                      </p>
-                      <p className="text-[11px] font-mono text-[#94A3B8]">
-                        <DollarSign className="inline h-3 w-3" />
-                        {activeExpense.monthlyCostUsd.toFixed(2)} USD · {activeSharePct}%{' '}
-                        {isAr ? 'من الإجمالي' : 'of total'}
-                      </p>
+                    <div className="h-1.5 w-full rounded-full bg-[#050914] overflow-hidden">
+                      <div
+                        className="h-full bg-[#38BDF8]"
+                        style={{
+                          width: `${Math.round((fixedCostsEgp / Math.max(1, totalCostsEgp)) * 100)}%`,
+                        }}
+                      />
                     </div>
                   </div>
 
-                  <p className="text-xs text-[#CBD5E1]">
-                    {isAr ? activeExpense.usageSummaryAr : activeExpense.usageSummaryEn}
-                  </p>
-
-                  {activeExpense.details.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      {activeExpense.details.map((d) => (
-                        <div
-                          key={d.labelEn}
-                          className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[rgba(15,23,42,0.7)] p-3.5"
-                        >
-                          <span className="text-[11px] text-[#94A3B8] block">
-                            {isAr ? d.labelAr : d.labelEn}
-                          </span>
-                          <span className="text-sm font-bold text-[#F8FAFC] mt-1 block font-mono">
-                            {d.value}
-                          </span>
-                        </div>
-                      ))}
+                  <div className="glass-obsidian-recessed rounded-xl p-3.5 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-[#94A3B8]">
+                        {isAr ? 'حسب الاستهلاك (AI / Ops)' : 'Usage-Based'}
+                      </span>
+                      <span className="font-mono font-bold text-[#5EEAD4]">
+                        {variableCostsEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+                      </span>
                     </div>
-                  )}
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[rgba(255,255,255,0.08)] text-[11px] text-[#94A3B8]">
-                    <span>
-                      {isAr ? 'آخر تحديث:' : 'Last updated:'}{' '}
-                      {new Date(activeExpense.lastUpdatedAt).toLocaleString()}
-                    </span>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {canManage && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(activeExpense)}
-                            className="btn-secondary inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer"
-                          >
-                            <Edit3 className="h-3.5 w-3.5" />
-                            <span>{isAr ? 'تعديل' : 'Edit'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleDeleteExpense(activeExpense)}
-                            className="btn-danger inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            <span>{isAr ? 'حذف' : 'Delete'}</span>
-                          </button>
-                        </>
-                      )}
-                      {activeExpense.category === 'ai' && (
-                        <Link
-                          to="/ai-imports"
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#38BDF8] px-3.5 py-1.5 text-xs font-bold text-[#0F172A] hover:opacity-90"
-                        >
-                          <Sparkles className="h-3.5 w-3.5" />
-                          <span>
-                            {isAr ? 'فتح مراقب استيراد الـ AI' : 'Open AI Importer Monitor'}
-                          </span>
-                        </Link>
-                      )}
-                      {(activeExpense.category === 'storage' ||
-                        activeExpense.category === 'infrastructure') && (
-                        <Link
-                          to="/security?tab=team_health"
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3.5 py-1.5 text-xs font-bold text-[#7DD3FC] hover:bg-[#38BDF8]/20"
-                        >
-                          <Server className="h-3.5 w-3.5" />
-                          <span>{isAr ? 'فحص صحة النظام والتخزين' : 'Inspect System Health'}</span>
-                        </Link>
-                      )}
+                    <div className="h-1.5 w-full rounded-full bg-[#050914] overflow-hidden">
+                      <div
+                        className="h-full bg-[#5EEAD4]"
+                        style={{
+                          width: `${Math.round((variableCostsEgp / Math.max(1, totalCostsEgp)) * 100)}%`,
+                        }}
+                      />
                     </div>
                   </div>
                 </div>
-              )}
+
+                {topExpense && (
+                  <div className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#060B18] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <DollarSign className="h-4 w-4 text-[#FBBF24] shrink-0" />
+                      <span className="text-[#94A3B8]">
+                        {isAr ? 'أكبر بند تكلفة:' : 'Top cost driver:'}
+                      </span>
+                      <span className="font-bold text-[#F8FAFC] truncate">
+                        {isAr ? topExpense.nameAr : topExpense.nameEn}
+                      </span>
+                    </div>
+                    <span className="font-mono font-bold text-[#FBBF24]">
+                      {topExpense.monthlyCostEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'} (
+                      {Math.round((topExpense.monthlyCostEgp / Math.max(1, totalCostsEgp)) * 100)}%)
+                    </span>
+                  </div>
+                )}
+              </div>
             </SpotlightCard>
           </div>
 
-          <DataTable<MonthlyExpenseItem>
-            title={isAr ? 'جدول جميع التكاليف الشهرية' : 'All Monthly Expenses'}
-            data={items}
-            keyExtractor={(row) => row.id}
-            hideToolbar
-            columns={
-              [
-                {
-                  id: 'name',
-                  header: isAr ? 'البند' : 'Expense',
-                  accessorKey: 'nameEn',
-                  sortable: true,
-                  cell: ({ row }) => (
-                    <div>
-                      <p className="font-bold text-[var(--text-primary)]">
-                        {isAr ? row.nameAr : row.nameEn}
-                      </p>
-                      <p className="text-[11px] text-[var(--text-muted)]">{row.provider}</p>
+          {/* Full-Width All Monthly Expenses List (Scales to any item count with inline details) */}
+          <div className="surface-card rounded-[20px] p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[rgba(255,255,255,0.08)]">
+              <div>
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'جميع بنود التكاليف الشهرية' : 'All Monthly Expenses'}
+                </h2>
+                <p className="text-[11px] text-[#94A3B8]">
+                  {isAr
+                    ? 'كل مصروف بتفاصيله واستهلاكه مع أزرار التعديل والحذف مباشرة.'
+                    : 'Every expense with usage, cost share, and direct edit/delete actions.'}
+                </p>
+              </div>
+              <span className="text-xs font-mono text-[#94A3B8]">
+                {items.length} {isAr ? 'بنود' : 'items'}
+              </span>
+            </div>
+
+            <div className="space-y-2.5">
+              {items.map((item, idx) => {
+                const Icon = EXPENSE_ICON_MAP[item.category];
+                const share = Math.round((item.monthlyCostEgp / Math.max(1, totalCostsEgp)) * 100);
+                const isExpanded = expandedId === item.id;
+
+                return (
+                  <div
+                    key={item.id}
+                    className="glass-obsidian-recessed rounded-2xl p-4 space-y-3 border border-[rgba(255,255,255,0.08)]"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }}
+                        />
+                        <div className="h-9 w-9 rounded-xl bg-[#38BDF8]/12 border border-[#38BDF8]/25 text-[#38BDF8] flex items-center justify-center shrink-0">
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-bold text-[#F8FAFC] truncate">
+                              {isAr ? item.nameAr : item.nameEn}
+                            </p>
+                            <span className="px-2 py-0.5 rounded-md bg-[#38BDF8]/12 text-[#7DD3FC] text-[10px] font-bold">
+                              {isAr ? CATEGORY_LABELS[item.category].ar : CATEGORY_LABELS[item.category].en}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-md bg-[rgba(255,255,255,0.06)] text-[#94A3B8] text-[10px] font-semibold">
+                              {isAr ? CYCLE_LABELS[item.billingCycle].ar : CYCLE_LABELS[item.billingCycle].en}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#94A3B8] mt-0.5">
+                            {item.provider} · {isAr ? item.usageSummaryAr : item.usageSummaryEn}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3 ms-auto">
+                        <div className="text-end">
+                          <p className="text-sm font-black text-[#5EEAD4]">
+                            <LtrNumber variant="display">
+                              {item.monthlyCostEgp.toLocaleString()}
+                            </LtrNumber>{' '}
+                            {isAr ? 'ج.م' : 'EGP'}
+                          </p>
+                          <p className="text-[11px] font-mono text-[#94A3B8]">
+                            ${item.monthlyCostUsd.toFixed(2)} · {share}%
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          {item.details.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setExpandedId(isExpanded ? null : item.id)}
+                              className="btn-secondary rounded-lg px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer"
+                            >
+                              {isExpanded
+                                ? isAr
+                                  ? 'إخفاء'
+                                  : 'Hide'
+                                : isAr
+                                  ? 'التفاصيل'
+                                  : 'Details'}
+                            </button>
+                          )}
+                          {item.category === 'ai' && (
+                            <Link
+                              to="/ai-imports"
+                              className="btn-secondary rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-[#7DD3FC]"
+                            >
+                              {isAr ? 'مراقب AI' : 'AI Monitor'}
+                            </Link>
+                          )}
+                          {(item.category === 'storage' || item.category === 'infrastructure') && (
+                            <Link
+                              to="/security?tab=team_health"
+                              className="btn-secondary rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-[#7DD3FC]"
+                            >
+                              {isAr ? 'صحة النظام' : 'Health'}
+                            </Link>
+                          )}
+                          {canManage && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(item)}
+                                className="btn-secondary rounded-lg p-1.5 cursor-pointer"
+                                aria-label={isAr ? 'تعديل' : 'Edit'}
+                              >
+                                <Edit3 className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteExpense(item)}
+                                className="btn-danger rounded-lg p-1.5 cursor-pointer"
+                                aria-label={isAr ? 'حذف' : 'Delete'}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                  ),
-                },
-                {
-                  id: 'category',
-                  header: isAr ? 'التصنيف' : 'Category',
-                  accessorKey: 'category',
-                  sortable: true,
-                  cell: ({ row }) => (
-                    <span className="px-2 py-0.5 rounded-lg bg-primary/10 text-primary text-[11px] font-bold whitespace-nowrap">
-                      {isAr ? CATEGORY_LABELS[row.category].ar : CATEGORY_LABELS[row.category].en}
-                    </span>
-                  ),
-                },
-                {
-                  id: 'cycle',
-                  header: isAr ? 'النوع' : 'Billing',
-                  accessorKey: 'billingCycle',
-                  cell: ({ row }) => (
-                    <span className="text-xs text-[var(--text-secondary)] whitespace-nowrap">
-                      {isAr
-                        ? CYCLE_LABELS[row.billingCycle].ar
-                        : CYCLE_LABELS[row.billingCycle].en}
-                    </span>
-                  ),
-                },
-                {
-                  id: 'usage',
-                  header: isAr ? 'الاستهلاك' : 'Usage',
-                  cell: ({ row }) => (
-                    <span className="text-xs text-[var(--text-secondary)]">
-                      {isAr ? row.usageSummaryAr : row.usageSummaryEn}
-                    </span>
-                  ),
-                },
-                {
-                  id: 'costEgp',
-                  header: isAr ? 'التكلفة (ج.م)' : 'Cost (EGP)',
-                  accessorKey: 'monthlyCostEgp',
-                  align: 'end',
-                  sortable: true,
-                  cell: ({ row }) => (
-                    <span className="font-mono font-bold text-emerald-500 whitespace-nowrap">
-                      {row.monthlyCostEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
-                    </span>
-                  ),
-                },
-                {
-                  id: 'costUsd',
-                  header: 'USD',
-                  accessorKey: 'monthlyCostUsd',
-                  align: 'end',
-                  sortable: true,
-                  cell: ({ row }) => (
-                    <span className="font-mono text-xs text-[var(--text-muted)] whitespace-nowrap">
-                      ${row.monthlyCostUsd.toFixed(2)}
-                    </span>
-                  ),
-                },
-              ] satisfies DataTableColumn<MonthlyExpenseItem>[]
-            }
-            onRowClick={(row) => setSelectedId(row.id)}
-          />
+
+                    {isExpanded && item.details.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-[rgba(255,255,255,0.06)]">
+                        {item.details.map((d) => (
+                          <div
+                            key={d.labelEn}
+                            className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#060B18] p-3"
+                          >
+                            <span className="text-[11px] text-[#94A3B8] block">
+                              {isAr ? d.labelAr : d.labelEn}
+                            </span>
+                            <span className="text-xs font-bold text-[#F8FAFC] mt-0.5 block font-mono">
+                              {d.value}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 

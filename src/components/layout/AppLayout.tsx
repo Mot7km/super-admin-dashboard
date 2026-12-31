@@ -39,7 +39,6 @@ import { Mot7kmBackground } from '../ui/Mot7kmBackground';
 import { ScrollHorizonDivider } from '../ui/ScrollHorizonDivider';
 import { ResponsiveContainer } from '../responsive/ResponsiveContainer';
 import { LtrNumber } from '../ui/LtrNumber';
-import Footer from './Footer';
 
 interface SubNavEntry {
   to: string;
@@ -952,8 +951,8 @@ const AppLayout = () => {
 
       {/* Main Content Area */}
       <div className="relative z-10 flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-20 bg-[#040813]/82 backdrop-blur-xl pt-safe">
-          <div className="flex h-15 items-center justify-between px-4 lg:px-6 safe-padding">
+        <header className="sticky top-0 z-20 bg-[#050914]/88 backdrop-blur-xl border-b border-[rgba(255,255,255,0.08)]">
+          <div className="flex min-h-[64px] items-center justify-between gap-4 px-5 sm:px-6 lg:px-8 py-3">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -1036,13 +1035,11 @@ const AppLayout = () => {
           <ScrollHorizonDivider variant="sky" />
         </header>
 
-        <main className="flex-1 py-5 lg:py-6">
+        <main className="flex-1 py-6 lg:py-7">
           <ResponsiveContainer>
             <Outlet />
           </ResponsiveContainer>
         </main>
-
-        <Footer />
       </div>
     </div>
   );

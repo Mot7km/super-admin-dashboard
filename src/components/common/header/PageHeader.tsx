@@ -160,7 +160,9 @@ export const PageHeader: FC<PageHeaderProps> = ({
   };
 
   return (
-    <header className={`relative space-y-4 pt-1 ${className}`}>
+    <header
+      className={`relative rounded-[20px] border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/85 backdrop-blur-xl px-5 py-4 sm:px-6 sm:py-5 shadow-[0_8px_32px_rgba(4,8,19,0.45)] space-y-4 ${className}`}
+    >
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex-1 min-w-0">
           <div className="flex items-start gap-3.5">
