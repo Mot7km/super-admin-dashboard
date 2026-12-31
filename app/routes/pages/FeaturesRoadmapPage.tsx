@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Lock, RefreshCw, Rocket, Save, Sparkles } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Lock, RefreshCw, Rocket, Save } from 'lucide-react';
 import { useAuth } from '../../../app/context/useAuth';
 import { useTranslation } from '../../../app/context/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
@@ -11,7 +12,6 @@ import {
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/useToast';
-import Tabs from '../../../src/components/ui/Tabs';
 import Select from '../../../src/components/ui/Select';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
 import SpotlightCard from '../../../src/components/ui/SpotlightCard';
@@ -32,7 +32,9 @@ const FeaturesRoadmapPage = () => {
   const features = useAppSelector((state) => state.superAdmin.productFeatures);
   const roadmap = useAppSelector((state) => state.superAdmin.roadmapModules);
 
-  const [tab, setTab] = useState<'roadmap' | 'features'>('roadmap');
+  const [searchParams] = useSearchParams();
+  const tab: 'roadmap' | 'features' =
+    searchParams.get('tab') === 'features' ? 'features' : 'roadmap';
   const [draftRoadmap, setDraftRoadmap] = useState<Record<string, RoadmapOsModule>>({});
   const [draftFeatures, setDraftFeatures] = useState<Record<string, ProductFeatureItem>>({});
 
@@ -77,15 +79,6 @@ const FeaturesRoadmapPage = () => {
           </button>
         )}
       </PageHeader>
-
-      <Tabs<'roadmap' | 'features'>
-        activeKey={tab}
-        onChange={setTab}
-        items={[
-          { key: 'roadmap', label: isAr ? 'خارطة طريق OS (2×2)' : 'Coming Soon OS Roadmap', icon: Rocket },
-          { key: 'features', label: isAr ? 'المميزات الحيّة (/features)' : 'Live Features Deck', icon: Sparkles },
-        ]}
-      />
 
       {tab === 'roadmap' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

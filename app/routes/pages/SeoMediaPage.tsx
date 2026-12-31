@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
-  ArrowRightLeft,
   CheckCircle2,
   Copy,
-  Image,
   Plus,
   RefreshCw,
   Save,
@@ -24,7 +23,6 @@ import {
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/useToast';
 import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
-import Tabs from '../../../src/components/ui/Tabs';
 import Select from '../../../src/components/ui/Select';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
 import { lintMediaAsset } from '../../../src/utils/brandComplianceLinter';
@@ -42,7 +40,10 @@ const SeoMediaPage = () => {
   const redirects = useAppSelector((state) => state.superAdmin.urlRedirects);
   const mediaAssets = useAppSelector((state) => state.superAdmin.mediaAssets);
 
-  const [tab, setTab] = useState<'seo' | 'redirects' | 'media'>('seo');
+  const [searchParams] = useSearchParams();
+  const rawTab = searchParams.get('tab');
+  const tab: 'seo' | 'redirects' | 'media' =
+    rawTab === 'redirects' || rawTab === 'media' ? rawTab : 'seo';
   const [seoDrafts, setSeoDrafts] = useState<Record<string, SeoOverrideItem>>({});
 
   // New Redirect State
@@ -153,16 +154,6 @@ const SeoMediaPage = () => {
         }
         icon={SearchCode}
         iconVariant="primary"
-      />
-
-      <Tabs<'seo' | 'redirects' | 'media'>
-        activeKey={tab}
-        onChange={setTab}
-        items={[
-          { key: 'seo', label: isAr ? 'تجاوزات SEO' : 'SEO Overrides', icon: SearchCode },
-          { key: 'redirects', label: isAr ? 'التحويلات 301/302' : 'URL Redirects', icon: ArrowRightLeft },
-          { key: 'media', label: isAr ? 'مكتبة الوسائط' : 'Media Library', icon: Image },
-        ]}
       />
 
       {tab === 'seo' && (

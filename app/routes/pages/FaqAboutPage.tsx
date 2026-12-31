@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { HelpCircle, History, Plus, RefreshCw, Save, Trash2, Users } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { HelpCircle, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
 import { useAuth } from '../../../app/context/useAuth';
 import { useTranslation } from '../../../app/context/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
@@ -13,7 +14,6 @@ import {
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/useToast';
-import Tabs from '../../../src/components/ui/Tabs';
 import Select from '../../../src/components/ui/Select';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
 import type { AboutTimelineItem, FaqItem, FaqScope, TeamMemberItem } from '../../../src/types/superAdmin';
@@ -31,7 +31,10 @@ const FaqAboutPage = () => {
   const pillars = useAppSelector((state) => state.superAdmin.aboutPillars);
   const team = useAppSelector((state) => state.superAdmin.teamMembers);
 
-  const [tab, setTab] = useState<'faq' | 'about' | 'team'>('faq');
+  const [searchParams] = useSearchParams();
+  const rawTab = searchParams.get('tab');
+  const tab: 'faq' | 'about' | 'team' =
+    rawTab === 'about' || rawTab === 'team' ? rawTab : 'faq';
   const [faqDrafts, setFaqDrafts] = useState<Record<string, FaqItem>>({});
   const [timelineDrafts, setTimelineDrafts] = useState<Record<string, AboutTimelineItem>>({});
   const [teamDrafts, setTeamDrafts] = useState<Record<string, TeamMemberItem>>({});
@@ -84,16 +87,6 @@ const FaqAboutPage = () => {
           </button>
         )}
       </PageHeader>
-
-      <Tabs<'faq' | 'about' | 'team'>
-        activeKey={tab}
-        onChange={setTab}
-        items={[
-          { key: 'faq', label: isAr ? 'الأسئلة الشائعة (FAQ)' : 'FAQ Items', icon: HelpCircle },
-          { key: 'about', label: isAr ? 'المخطط الزمني والركائز' : 'Timeline & Pillars', icon: History },
-          { key: 'team', label: isAr ? 'الفريق المؤسس' : 'Founding Team', icon: Users },
-        ]}
-      />
 
       {tab === 'faq' && (
         <div className="space-y-4 text-xs">

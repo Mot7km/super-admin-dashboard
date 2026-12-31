@@ -13,6 +13,7 @@ import {
   INITIAL_GROWTH_FUNNEL,
   INITIAL_LEGAL_DOCS,
   INITIAL_MEDIA_ASSETS,
+  INITIAL_MONTHLY_COSTS,
   INITIAL_OVERVIEW,
   INITIAL_PARTNER_REFERRALS,
   INITIAL_PAYMENT_CONFIG,
@@ -28,6 +29,7 @@ import {
   INITIAL_SEO_OVERRIDES,
   INITIAL_SIMULATOR_PRESETS,
   INITIAL_SYSTEM_HEALTH,
+  INITIAL_SYSTEM_LOGS,
   INITIAL_TEAM_MEMBERS,
   INITIAL_TENANTS,
   INITIAL_TICKETS,
@@ -57,6 +59,7 @@ import type {
   LegalDocumentVersion,
   ManualPaymentRequest,
   MediaAssetItem,
+  MonthlyCostsSummary,
   OverviewKpis,
   PartnerReferralCode,
   PaymentGatewayConfig,
@@ -75,6 +78,7 @@ import type {
   SubscriptionPlanConfig,
   SupportTicketItem,
   SystemHealthStatus,
+  SystemLogEntry,
   TeamMemberItem,
   TenantDetail,
   TenantStatus,
@@ -127,6 +131,8 @@ const demoState = {
   deletionRequests: structuredClone(INITIAL_DELETION_REQUESTS),
   seoOverrides: structuredClone(INITIAL_SEO_OVERRIDES),
   mediaAssets: structuredClone(INITIAL_MEDIA_ASSETS),
+  monthlyCosts: structuredClone(INITIAL_MONTHLY_COSTS),
+  systemLogs: structuredClone(INITIAL_SYSTEM_LOGS),
   lastRevalidation: null as RevalidateResult | null,
   isDemoMode: true,
 };
@@ -683,6 +689,16 @@ export const superAdminApi = {
   async getSystemHealth(): Promise<SystemHealthStatus> {
     const res = await requestBackend<SystemHealthStatus>('/api/SuperAdmin/system-health');
     return res.ok ? res.data : structuredClone(demoState.systemHealth);
+  },
+
+  async getSystemLogs(): Promise<SystemLogEntry[]> {
+    const res = await requestBackend<SystemLogEntry[]>('/api/SuperAdmin/system-logs');
+    return res.ok ? res.data : structuredClone(demoState.systemLogs);
+  },
+
+  async getMonthlyCosts(): Promise<MonthlyCostsSummary> {
+    const res = await requestBackend<MonthlyCostsSummary>('/api/SuperAdmin/monthly-costs');
+    return res.ok ? res.data : structuredClone(demoState.monthlyCosts);
   },
 
   // ============================================================================

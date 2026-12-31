@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Gift, Link2, MessageCircle, Plus, TrendingUp } from 'lucide-react';
 import { useAuth } from '../../../app/context/useAuth';
 import { useTranslation } from '../../../app/context/useTranslation';
@@ -14,7 +14,6 @@ import { PageHeader } from '../../../src/components/common/header';
 import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
 import { useToast } from '../../../src/components/common/useToast';
 import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
-import Tabs from '../../../src/components/ui/Tabs';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
 
 const GrowthPage = () => {
@@ -28,7 +27,9 @@ const GrowthPage = () => {
   const leaders = useAppSelector((state) => state.superAdmin.referrals);
   const partners = useAppSelector((state) => state.superAdmin.partnerReferrals);
 
-  const [tab, setTab] = useState<'viral' | 'partners'>('viral');
+  const [searchParams] = useSearchParams();
+  const tab: 'viral' | 'partners' =
+    searchParams.get('tab') === 'partners' ? 'partners' : 'viral';
   const [newCode, setNewCode] = useState('');
   const [newPartnerName, setNewPartnerName] = useState('');
   const [newCommission, setNewCommission] = useState(20);
@@ -198,23 +199,14 @@ const GrowthPage = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={isAr ? 'النمو، الشركاء (?ref=)، والإحالات الفيروسية' : 'Growth, Attribution (?ref=) & Referrals'}
+        title={isAr ? 'الإحالات وقمع النمو' : 'Referrals & Funnel'}
         subtitle={
           isAr
-            ? 'قمع التفعيل، شريط Powered by Mot7km، ومحرك تتبع أكواد المندوبين والشركاء'
-            : 'Activation funnel, Powered by Mot7km K-factor, and partner ?ref=/UTM attribution engine'
+            ? 'شاهد عدد المطاعم في كل خطوة من التسجيل للدفع، والمطاعم والمندوبين الذين يجلبون عملاء جدد.'
+            : 'Track how many restaurants go from signup to paid, and reward top referring restaurants and partners.'
         }
         icon={TrendingUp}
         iconVariant="emerald"
-      />
-
-      <Tabs<'viral' | 'partners'>
-        activeKey={tab}
-        onChange={setTab}
-        items={[
-          { key: 'viral', label: isAr ? 'إحالات المطاعم (K-Factor)' : 'Viral Tenant Referrals', icon: TrendingUp },
-          { key: 'partners', label: isAr ? 'شركاء التسويق وتتبع ?ref=' : 'Partner ?ref= Attribution', icon: Link2 },
-        ]}
       />
 
       {tab === 'viral' && (

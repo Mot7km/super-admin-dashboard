@@ -144,11 +144,11 @@ const PaymentsPage = () => {
   return (
     <div className="space-y-4">
       <PageHeader
-        title={isAr ? 'مراجعة تحويلات InstaPay (01278988474)' : 'InstaPay Verification Queue (01278988474)'}
+        title={isAr ? 'مراجعة تحويلات InstaPay (01278988474)' : 'InstaPay Queue (01278988474)'}
         subtitle={
           isAr
-            ? 'مراجعة الإيصالات وتفعيل الاشتراكات خلال أقل من 20 ثانية'
-            : 'Split-pane receipt review & instant subscription activation'
+            ? 'راجع صورة الإيصال، وتأكد من المبلغ، واضغط تفعيل أو رفض مع إرسال رسالة واتساب للعميل.'
+            : 'Check the receipt image, verify the amount, and approve or reject the restaurant subscription.'
         }
         icon={CreditCard}
         iconVariant="emerald"

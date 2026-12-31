@@ -22,6 +22,7 @@ export const router = createBrowserRouter([
           { path: 'tenants', element: lazyPage(() => import('./pages/BusinessesPage')) },
           { path: 'tenants/:id', element: lazyPage(() => import('./pages/BusinessesPage')) },
           { path: 'plans', element: lazyPage(() => import('./pages/SubscriptionsPage')) },
+          { path: 'expenses', element: lazyPage(() => import('./pages/ExpensesPage')) },
 
           // P1: Operations & Growth
           { path: 'ai-imports', element: lazyPage(() => import('./pages/AiImportsPage')) },

@@ -35,11 +35,11 @@ const SupportPage = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={isAr ? 'الدعم الفني، الرقابة، والإعلانات' : 'Support, Moderation & Broadcasts'}
+        title={isAr ? 'الدعم الفني والإشعارات' : 'Support & Broadcast'}
         subtitle={
           isAr
-            ? 'تذاكر الدعم، بلاغات المحتوى المخالف، وإرسال إشعارات FCM المستهدفة'
-            : 'Help tickets, content moderation reports, and targeted FCM push broadcasts'
+            ? 'حل تذاكر المطاعم وبلاغات المحتوى، وأرسل إشعارات جماعية داخل التطبيق.'
+            : 'Resolve restaurant support tickets, review content reports, and send app push broadcasts.'
         }
         icon={Headphones}
         iconVariant="cyan"

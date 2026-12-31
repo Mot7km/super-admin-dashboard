@@ -142,11 +142,11 @@ const AiImportsPage = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title={isAr ? 'مراقب الذكاء الاصطناعي (AI Menu Importer)' : 'AI Menu Importer Monitor'}
+        title={isAr ? 'مراقب استيراد المنيو بالـ AI' : 'AI Menu Importer'}
         subtitle={
           isAr
-            ? 'مراقبة التوكنز والتكلفة، فحص الصور الفاشلة، ورفع المنيو بالنيابة'
-            : 'Unit economics guard, failed-job inspection, and White-Glove imports'
+            ? 'تابع محاولات استيراد المنيو، افحص سبب الفشل، امنح محاولات إضافية، أو ارفع منيو بالنيابة عن مطعم.'
+            : 'Track menu AI import jobs, inspect failures, grant extra quota, or upload a menu for a restaurant.'
         }
         icon={Sparkles}
         iconVariant="amber"

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   Download,
   ExternalLink,
   MessageCircle,
-  Rocket,
   Search,
   Sparkles,
   Tag,
@@ -25,7 +25,6 @@ import { useToast } from '../../../src/components/common/useToast';
 import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
 import SegmentedControl from '../../../src/components/ui/SegmentedControl';
 import Select from '../../../src/components/ui/Select';
-import Tabs from '../../../src/components/ui/Tabs';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
 import type {
   RoadmapModuleKey,
@@ -53,7 +52,9 @@ const LeadsCrmPage = () => {
   const leads = useAppSelector((state) => state.superAdmin.websiteLeads);
   const waitlist = useAppSelector((state) => state.superAdmin.roadmapWaitlist);
 
-  const [tab, setTab] = useState<'leads' | 'waitlist'>('leads');
+  const [searchParams] = useSearchParams();
+  const tab: 'leads' | 'waitlist' =
+    searchParams.get('tab') === 'waitlist' ? 'waitlist' : 'leads';
   const [stageFilter, setStageFilter] = useState<'all' | WebsiteLeadStage>('all');
   const [moduleFilter, setModuleFilter] = useState<'all' | RoadmapModuleKey>('all');
   const [search, setSearch] = useState('');
@@ -200,11 +201,11 @@ const LeadsCrmPage = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title={isAr ? 'العملاء المحتملون (CRM) وقائمة الانتظار' : 'Leads CRM & Roadmap Waitlist'}
+        title={isAr ? 'العملاء المحتملون وقائمة الانتظار' : 'Leads & Waitlist'}
         subtitle={
           isAr
-            ? 'طلبات نماذج /contact و/demo و/pricing وقائمة انتظار وحدات OS القادمة'
-            : 'Inbound leads pipeline + OS Roadmap beta waitlist management'
+            ? 'طلبات المطاعم من نماذج الموقع وتابع مراحلهم، بالإضافة إلى المسجلين في انتظار الميزات القادمة.'
+            : 'Restaurants requesting a menu or trial from mot7km.store, plus signups waiting for upcoming POS/KDS features.'
         }
         icon={Users}
         iconVariant="primary"
@@ -240,15 +241,6 @@ const LeadsCrmPage = () => {
           </button>
         )}
       </PageHeader>
-
-      <Tabs<'leads' | 'waitlist'>
-        activeKey={tab}
-        onChange={setTab}
-        items={[
-          { key: 'leads', label: isAr ? 'خط أنابيب المبيعات (Leads)' : 'Leads Pipeline', icon: Users },
-          { key: 'waitlist', label: isAr ? 'قائمة انتظار الميزات (Waitlist)' : 'Roadmap Waitlist', icon: Rocket },
-        ]}
-      />
 
       {tab === 'leads' && (
         <>

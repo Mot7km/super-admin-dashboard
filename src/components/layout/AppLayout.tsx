@@ -27,6 +27,8 @@ import {
   Scale,
   Trash2,
   Layers,
+  Receipt,
+  Wallet,
 } from 'lucide-react';
 import { useAuth } from '../../../app/context/useAuth';
 import { useTranslation } from '../../../app/context/useTranslation';
@@ -39,6 +41,14 @@ import { ResponsiveContainer } from '../responsive/ResponsiveContainer';
 import { LtrNumber } from '../ui/LtrNumber';
 import Footer from './Footer';
 
+interface SubNavEntry {
+  to: string;
+  tabParam: string;
+  isDefault?: boolean;
+  labelEn: string;
+  labelAr: string;
+}
+
 interface NavEntry {
   to: string;
   labelEn: string;
@@ -46,6 +56,7 @@ interface NavEntry {
   icon: ComponentType<{ className?: string }>;
   badge?: number;
   badgeTone?: 'warning' | 'danger' | 'neutral';
+  children?: SubNavEntry[];
 }
 
 interface NavCategory {
@@ -56,6 +67,31 @@ interface NavCategory {
   items: NavEntry[];
 }
 
+const GROUPS_STORAGE_KEY = 'mot7km_superadmin_sidebar_groups_v1';
+const THREADS_STORAGE_KEY = 'mot7km_superadmin_sidebar_threads_v1';
+
+function readStoredMap(storageKey: string): Record<string, boolean> {
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, boolean>;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return {};
+}
+
+function writeStoredMap(storageKey: string, map: Record<string, boolean>) {
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(map));
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
 const AppLayout = () => {
   const { locale, isRtl, toggleLocale } = useTranslation();
   const { user, logout } = useAuth();
@@ -64,16 +100,30 @@ const AppLayout = () => {
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() =>
+    readStoredMap(GROUPS_STORAGE_KEY)
+  );
+  const [collapsedThreads, setCollapsedThreads] = useState<Record<string, boolean>>(() =>
+    readStoredMap(THREADS_STORAGE_KEY)
+  );
   const dispatch = useAppDispatch();
   const badges = useAppSelector((state) => state.ui.badges);
   const isDemo = useAppSelector((state) => state.ui.isDemoMode);
 
   const toggleCategory = (categoryId: string) => {
-    setCollapsedGroups((prev) => ({
-      ...prev,
-      [categoryId]: !prev[categoryId],
-    }));
+    setCollapsedGroups((prev) => {
+      const next = { ...prev, [categoryId]: !prev[categoryId] };
+      writeStoredMap(GROUPS_STORAGE_KEY, next);
+      return next;
+    });
+  };
+
+  const toggleThread = (itemTo: string) => {
+    setCollapsedThreads((prev) => {
+      const next = { ...prev, [itemTo]: !prev[itemTo] };
+      writeStoredMap(THREADS_STORAGE_KEY, next);
+      return next;
+    });
   };
 
   useEffect(() => {
@@ -96,8 +146,8 @@ const AppLayout = () => {
   const navCategories: NavCategory[] = [
     {
       id: 'core_ops',
-      titleEn: 'SaaS Core Ops',
-      titleAr: 'التشغيل والاشتراكات',
+      titleEn: 'Core Operations',
+      titleAr: 'العمليات الرئيسية',
       icon: Layers,
       items: [
         {
@@ -105,14 +155,6 @@ const AppLayout = () => {
           labelEn: 'Overview',
           labelAr: 'نظرة عامة',
           icon: LayoutDashboard,
-        },
-        {
-          to: '/payments',
-          labelEn: 'InstaPay Queue',
-          labelAr: 'مراجعة التحويلات',
-          icon: CreditCard,
-          badge: badges.pendingPayments,
-          badgeTone: 'danger',
         },
         {
           to: '/tenants',
@@ -123,32 +165,12 @@ const AppLayout = () => {
           badgeTone: 'warning',
         },
         {
-          to: '/plans',
-          labelEn: 'Plans & Founding 30',
-          labelAr: 'الباقات وFounding 30',
-          icon: Tags,
-        },
-      ],
-    },
-    {
-      id: 'growth_support',
-      titleEn: 'Growth & Support',
-      titleAr: 'النمو والدعم',
-      icon: TrendingUp,
-      items: [
-        {
           to: '/ai-imports',
           labelEn: 'AI Importer',
           labelAr: 'مراقب الـ AI',
           icon: Sparkles,
           badge: badges.failedAi,
           badgeTone: 'danger',
-        },
-        {
-          to: '/growth',
-          labelEn: 'Growth & Referrals',
-          labelAr: 'النمو والشركاء (?ref=)',
-          icon: TrendingUp,
         },
         {
           to: '/support',
@@ -158,6 +180,84 @@ const AppLayout = () => {
           badge: badges.openTickets,
           badgeTone: 'warning',
         },
+      ],
+    },
+    {
+      id: 'billing_finance',
+      titleEn: 'Billing & Finance',
+      titleAr: 'المالية والاشتراكات',
+      icon: Wallet,
+      items: [
+        {
+          to: '/payments',
+          labelEn: 'InstaPay Queue',
+          labelAr: 'مراجعة التحويلات',
+          icon: CreditCard,
+          badge: badges.pendingPayments,
+          badgeTone: 'danger',
+        },
+        {
+          to: '/expenses',
+          labelEn: 'Costs & Revenue',
+          labelAr: 'التكاليف والإيرادات',
+          icon: Receipt,
+          children: [
+            {
+              to: '/expenses?tab=costs',
+              tabParam: 'costs',
+              isDefault: true,
+              labelEn: 'Costs & Expenses',
+              labelAr: 'التكاليف والمصاريف',
+            },
+            {
+              to: '/expenses?tab=revenue',
+              tabParam: 'revenue',
+              labelEn: 'Revenue & MRR',
+              labelAr: 'الإيرادات والباقات',
+            },
+            {
+              to: '/expenses?tab=analysis',
+              tabParam: 'analysis',
+              labelEn: 'Profit & ROI Analysis',
+              labelAr: 'تحليل الربحية والـ ROI',
+            },
+          ],
+        },
+        {
+          to: '/plans',
+          labelEn: 'Plans & Founding 30',
+          labelAr: 'الباقات وFounding 30',
+          icon: Tags,
+          children: [
+            {
+              to: '/plans?tab=plans',
+              tabParam: 'plans',
+              isDefault: true,
+              labelEn: 'Plans & Copy',
+              labelAr: 'الباقات والأسعار',
+            },
+            {
+              to: '/plans?tab=founding',
+              tabParam: 'founding',
+              labelEn: 'Founding 30 & Promos',
+              labelAr: 'حملة Founding 30 والأكواد',
+            },
+            {
+              to: '/plans?tab=matrix',
+              tabParam: 'matrix',
+              labelEn: 'Comparison Matrix',
+              labelAr: 'مصفوفة المقارنة',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'growth_crm',
+      titleEn: 'Growth & CRM',
+      titleAr: 'النمو والعملاء',
+      icon: TrendingUp,
+      items: [
         {
           to: '/website/leads',
           labelEn: 'Leads & Waitlist',
@@ -165,13 +265,49 @@ const AppLayout = () => {
           icon: Users,
           badge: badges.newLeads,
           badgeTone: 'warning',
+          children: [
+            {
+              to: '/website/leads?tab=leads',
+              tabParam: 'leads',
+              isDefault: true,
+              labelEn: 'Leads Pipeline',
+              labelAr: 'خط أنابيب المبيعات',
+            },
+            {
+              to: '/website/leads?tab=waitlist',
+              tabParam: 'waitlist',
+              labelEn: 'Roadmap Waitlist',
+              labelAr: 'قائمة انتظار الميزات',
+            },
+          ],
+        },
+        {
+          to: '/growth',
+          labelEn: 'Referrals & Funnel',
+          labelAr: 'الإحالات وقمع النمو',
+          icon: TrendingUp,
+          children: [
+            {
+              to: '/growth?tab=viral',
+              tabParam: 'viral',
+              isDefault: true,
+              labelEn: 'Viral Tenant Referrals',
+              labelAr: 'إحالات المطاعم (K-Factor)',
+            },
+            {
+              to: '/growth?tab=partners',
+              tabParam: 'partners',
+              labelEn: 'Partner ?ref= Attribution',
+              labelAr: 'شركاء التسويق وتتبع ?ref=',
+            },
+          ],
         },
       ],
     },
     {
       id: 'website_cms',
       titleEn: 'Website CMS',
-      titleAr: 'إدارة الموقع والمحتوى',
+      titleAr: 'إدارة الموقع',
       icon: Globe,
       items: [
         {
@@ -182,9 +318,45 @@ const AppLayout = () => {
         },
         {
           to: '/website/templates',
-          labelEn: 'Demo & Simulator',
-          labelAr: 'القوالب والمحاكي',
+          labelEn: 'Menu Templates',
+          labelAr: 'قوالب المنيو',
           icon: LayoutTemplate,
+          children: [
+            {
+              to: '/website/templates?tab=templates',
+              tabParam: 'templates',
+              isDefault: true,
+              labelEn: 'Demo Templates',
+              labelAr: 'القوالب الحيّة',
+            },
+            {
+              to: '/website/templates?tab=simulator',
+              tabParam: 'simulator',
+              labelEn: 'Brand Simulator',
+              labelAr: 'إعدادات المحاكي',
+            },
+          ],
+        },
+        {
+          to: '/website/features',
+          labelEn: 'Features & Roadmap',
+          labelAr: 'المميزات وخارطة OS',
+          icon: Rocket,
+          children: [
+            {
+              to: '/website/features?tab=roadmap',
+              tabParam: 'roadmap',
+              isDefault: true,
+              labelEn: 'OS Roadmap (2×2)',
+              labelAr: 'خارطة طريق OS',
+            },
+            {
+              to: '/website/features?tab=features',
+              tabParam: 'features',
+              labelEn: 'Live Features Deck',
+              labelAr: 'المميزات الحيّة',
+            },
+          ],
         },
         {
           to: '/website/blog',
@@ -193,36 +365,93 @@ const AppLayout = () => {
           icon: FileText,
         },
         {
-          to: '/website/features',
-          labelEn: 'Features & Roadmap',
-          labelAr: 'المميزات وخارطة OS',
-          icon: Rocket,
-        },
-        {
           to: '/website/content',
           labelEn: 'FAQ, About & Team',
           labelAr: 'الأسئلة وعن متحكم',
           icon: HelpCircle,
+          children: [
+            {
+              to: '/website/content?tab=faq',
+              tabParam: 'faq',
+              isDefault: true,
+              labelEn: 'FAQ Items',
+              labelAr: 'الأسئلة الشائعة',
+            },
+            {
+              to: '/website/content?tab=about',
+              tabParam: 'about',
+              labelEn: 'Timeline & Pillars',
+              labelAr: 'المخطط الزمني والركائز',
+            },
+            {
+              to: '/website/content?tab=team',
+              tabParam: 'team',
+              labelEn: 'Founding Team',
+              labelAr: 'الفريق المؤسس',
+            },
+          ],
         },
         {
           to: '/website/seo-media',
           labelEn: 'SEO, 301s & Media',
           labelAr: 'السيو والوسائط 301',
           icon: SearchCode,
+          children: [
+            {
+              to: '/website/seo-media?tab=seo',
+              tabParam: 'seo',
+              isDefault: true,
+              labelEn: 'SEO Overrides',
+              labelAr: 'تجاوزات SEO',
+            },
+            {
+              to: '/website/seo-media?tab=redirects',
+              tabParam: 'redirects',
+              labelEn: 'URL Redirects (301/302)',
+              labelAr: 'التحويلات 301/302',
+            },
+            {
+              to: '/website/seo-media?tab=media',
+              tabParam: 'media',
+              labelEn: 'Media Library',
+              labelAr: 'مكتبة الوسائط',
+            },
+          ],
         },
       ],
     },
     {
       id: 'compliance',
-      titleEn: 'Compliance & Security',
-      titleAr: 'الامتثال والحوكمة',
+      titleEn: 'Logs & Compliance',
+      titleAr: 'السجلات والامتثال',
       icon: ShieldCheck,
       items: [
         {
-          to: '/website/legal',
-          labelEn: 'Legal & Versions',
-          labelAr: 'السياسات القانونية',
-          icon: Scale,
+          to: '/security',
+          labelEn: 'Logs & Security',
+          labelAr: 'السجلات والأمان',
+          icon: ShieldCheck,
+          children: [
+            {
+              to: '/security?tab=general_logs',
+              tabParam: 'general_logs',
+              isDefault: true,
+              labelEn: 'General Logs',
+              labelAr: 'السجلات العامة',
+            },
+            {
+              to: '/security?tab=audit_logs',
+              tabParam: 'audit_logs',
+              labelEn: 'Admin Audit Logs',
+              labelAr: 'سجل تدقيق المشرفين',
+            },
+            {
+              to: '/security?tab=team_health',
+              tabParam: 'team_health',
+              labelEn: 'Team & System Health',
+              labelAr: 'الفريق وصحة النظام',
+            },
+          ],
         },
         {
           to: '/compliance/deletions',
@@ -233,10 +462,10 @@ const AppLayout = () => {
           badgeTone: 'warning',
         },
         {
-          to: '/security',
-          labelEn: 'Audit & Team',
-          labelAr: 'سجل التدقيق والفريق',
-          icon: ShieldCheck,
+          to: '/website/legal',
+          labelEn: 'Legal & Versions',
+          labelAr: 'السياسات القانونية',
+          icon: Scale,
         },
       ],
     },
@@ -247,6 +476,12 @@ const AppLayout = () => {
     return location.pathname === to || location.pathname.startsWith(`${to}/`);
   };
 
+  const isSubItemActive = (parentTo: string, sub: SubNavEntry) => {
+    if (!isRouteActive(parentTo)) return false;
+    const currentTab = new URLSearchParams(location.search).get('tab');
+    return currentTab ? currentTab === sub.tabParam : Boolean(sub.isDefault);
+  };
+
   const allCollapsed = navCategories.every((c) => Boolean(collapsedGroups[c.id]));
 
   const handleToggleAllCategories = () => {
@@ -255,6 +490,7 @@ const AppLayout = () => {
       nextState[c.id] = !allCollapsed;
     });
     setCollapsedGroups(nextState);
+    writeStoredMap(GROUPS_STORAGE_KEY, nextState);
   };
 
   const renderBadge = (count?: number, tone: NavEntry['badgeTone'] = 'neutral') => {
@@ -443,26 +679,55 @@ const AppLayout = () => {
                           {category.items.map((item) => {
                             const Icon = item.icon;
                             return (
-                              <NavLink
-                                key={item.to}
-                                to={item.to}
-                                end={item.to === '/'}
-                                className={({ isActive }) =>
-                                  `flex min-h-[36px] items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-all ${
-                                    isActive
-                                      ? 'bg-[#106BA3]/22 border border-[#38BDF8]/40 text-[#7DD3FC] font-bold'
-                                      : 'text-[#CBD5E1] hover:bg-[rgba(255,255,255,0.06)] hover:text-[#F8FAFC] border border-transparent'
-                                  }`
-                                }
-                              >
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                                  <span className="truncate">
-                                    {isAr ? item.labelAr : item.labelEn}
-                                  </span>
-                                </div>
-                                {renderBadge(item.badge, item.badgeTone)}
-                              </NavLink>
+                              <div key={item.to} className="space-y-0.5">
+                                <NavLink
+                                  to={item.to}
+                                  end={item.to === '/'}
+                                  className={({ isActive }) =>
+                                    `flex min-h-[36px] items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                                      isActive
+                                        ? 'bg-[#106BA3]/22 border border-[#38BDF8]/40 text-[#7DD3FC] font-bold'
+                                        : 'text-[#CBD5E1] hover:bg-[rgba(255,255,255,0.06)] hover:text-[#F8FAFC] border border-transparent'
+                                    }`
+                                  }
+                                >
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                                    <span className="truncate">
+                                      {isAr ? item.labelAr : item.labelEn}
+                                    </span>
+                                  </div>
+                                  {renderBadge(item.badge, item.badgeTone)}
+                                </NavLink>
+
+                                {item.children && item.children.length > 0 && (
+                                  <div className="relative ms-4 ps-2.5 space-y-0.5 before:content-[''] before:absolute before:top-0 before:bottom-2 before:inset-s-0 before:w-px before:bg-[rgba(255,255,255,0.12)]">
+                                    {item.children.map((sub) => {
+                                      const subActive = isSubItemActive(item.to, sub);
+                                      return (
+                                        <NavLink
+                                          key={sub.to}
+                                          to={sub.to}
+                                          className={`relative flex min-h-[28px] items-center gap-2 rounded-lg px-2 py-1 text-[11px] transition-colors before:content-[''] before:absolute before:top-1/2 before:-translate-y-1/2 before:-inset-s-2.5 before:w-2 before:h-px before:bg-[rgba(255,255,255,0.12)] ${
+                                            subActive
+                                              ? 'bg-[#38BDF8]/12 text-[#7DD3FC] font-bold'
+                                              : 'text-[#94A3B8] hover:bg-[rgba(255,255,255,0.05)] hover:text-[#F8FAFC]'
+                                          }`}
+                                        >
+                                          <span
+                                            className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                                              subActive ? 'bg-[#38BDF8]' : 'bg-[#475569]'
+                                            }`}
+                                          />
+                                          <span className="truncate">
+                                            {isAr ? sub.labelAr : sub.labelEn}
+                                          </span>
+                                        </NavLink>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </div>
                             );
                           })}
                         </div>
@@ -507,23 +772,24 @@ const AppLayout = () => {
                   >
                     {category.items.map((item) => {
                       const Icon = item.icon;
+                      const hasChildren = Boolean(item.children && item.children.length > 0);
+                      const isThreadOpen = !collapsedThreads[item.to];
+                      const parentActive = isRouteActive(item.to);
+
                       return (
-                        <NavLink
-                          key={item.to}
-                          to={item.to}
-                          end={item.to === '/'}
-                          onClick={() => setMobileOpen(false)}
-                          className={({ isActive }) =>
-                            `group/nav relative flex min-h-[38px] items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                              isActive
-                                ? 'bg-[rgba(56,189,248,0.10)] text-[#F8FAFC] font-bold'
-                                : 'text-[#94A3B8] hover:bg-[rgba(255,255,255,0.05)] hover:text-[#F8FAFC]'
-                            }`
-                          }
-                        >
-                          {({ isActive }) => (
-                            <>
-                              {isActive && (
+                        <div key={item.to} className="space-y-0.5">
+                          {hasChildren ? (
+                            <button
+                              type="button"
+                              onClick={() => toggleThread(item.to)}
+                              aria-expanded={isThreadOpen}
+                              className={`group/nav relative flex min-h-[38px] w-full items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                                parentActive
+                                  ? 'bg-[rgba(56,189,248,0.10)] text-[#F8FAFC] font-bold'
+                                  : 'text-[#94A3B8] hover:bg-[rgba(255,255,255,0.05)] hover:text-[#F8FAFC]'
+                              }`}
+                            >
+                              {parentActive && (
                                 <span
                                   aria-hidden="true"
                                   className="absolute inset-y-2 inset-s-0 w-[3px] rounded-e-full bg-[#38BDF8]"
@@ -532,7 +798,7 @@ const AppLayout = () => {
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <Icon
                                   className={`h-3.5 w-3.5 shrink-0 transition-colors ${
-                                    isActive
+                                    parentActive
                                       ? 'text-[#38BDF8]'
                                       : 'text-[#94A3B8] group-hover/nav:text-[#F8FAFC]'
                                   }`}
@@ -541,10 +807,85 @@ const AppLayout = () => {
                                   {isAr ? item.labelAr : item.labelEn}
                                 </span>
                               </div>
-                              {renderBadge(item.badge, item.badgeTone)}
-                            </>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {renderBadge(item.badge, item.badgeTone)}
+                                <ChevronDown
+                                  className={`h-3.5 w-3.5 text-[#64748B] transition-transform duration-200 ${
+                                    isThreadOpen ? 'rotate-0 text-[#94A3B8]' : isRtl ? 'rotate-90' : '-rotate-90'
+                                  }`}
+                                />
+                              </div>
+                            </button>
+                          ) : (
+                            <NavLink
+                              to={item.to}
+                              end={item.to === '/'}
+                              onClick={() => setMobileOpen(false)}
+                              className={({ isActive }) =>
+                                `group/nav relative flex min-h-[38px] items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                                  isActive
+                                    ? 'bg-[rgba(56,189,248,0.10)] text-[#F8FAFC] font-bold'
+                                    : 'text-[#94A3B8] hover:bg-[rgba(255,255,255,0.05)] hover:text-[#F8FAFC]'
+                                }`
+                              }
+                            >
+                              {({ isActive }) => (
+                                <>
+                                  {isActive && (
+                                    <span
+                                      aria-hidden="true"
+                                      className="absolute inset-y-2 inset-s-0 w-[3px] rounded-e-full bg-[#38BDF8]"
+                                    />
+                                  )}
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <Icon
+                                      className={`h-3.5 w-3.5 shrink-0 transition-colors ${
+                                        isActive
+                                          ? 'text-[#38BDF8]'
+                                          : 'text-[#94A3B8] group-hover/nav:text-[#F8FAFC]'
+                                      }`}
+                                    />
+                                    <span className="truncate">
+                                      {isAr ? item.labelAr : item.labelEn}
+                                    </span>
+                                  </div>
+                                  {renderBadge(item.badge, item.badgeTone)}
+                                </>
+                              )}
+                            </NavLink>
                           )}
-                        </NavLink>
+
+                          {hasChildren && isThreadOpen && item.children && (
+                            <div className="relative ms-4 ps-3 mt-0.5 mb-1.5 space-y-0.5 before:content-[''] before:absolute before:top-0 before:bottom-2.5 before:inset-s-0 before:w-px before:bg-[rgba(255,255,255,0.12)]">
+                              {item.children.map((sub) => {
+                                const subActive = isSubItemActive(item.to, sub);
+                                return (
+                                  <NavLink
+                                    key={sub.to}
+                                    to={sub.to}
+                                    onClick={() => setMobileOpen(false)}
+                                    className={`group/sub relative flex min-h-[30px] items-center gap-2 px-2.5 py-1 rounded-lg text-[11px] transition-colors before:content-[''] before:absolute before:top-1/2 before:-translate-y-1/2 before:-inset-s-3 before:w-2.5 before:h-px before:bg-[rgba(255,255,255,0.12)] ${
+                                      subActive
+                                        ? 'bg-[rgba(56,189,248,0.12)] text-[#7DD3FC] font-bold'
+                                        : 'text-[#94A3B8] hover:bg-[rgba(255,255,255,0.04)] hover:text-[#F8FAFC] font-medium'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`h-1.5 w-1.5 rounded-full shrink-0 transition-colors ${
+                                        subActive
+                                          ? 'bg-[#38BDF8] shadow-[0_0_6px_rgba(56,189,248,0.8)]'
+                                          : 'bg-[#475569] group-hover/sub:bg-[#94A3B8]'
+                                      }`}
+                                    />
+                                    <span className="truncate">
+                                      {isAr ? sub.labelAr : sub.labelEn}
+                                    </span>
+                                  </NavLink>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
                       );
                     })}
                   </div>

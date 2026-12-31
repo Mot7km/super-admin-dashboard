@@ -143,7 +143,7 @@ const BusinessesPage = () => {
           </a>
         </div>
 
-        <Tabs
+        <Tabs<DetailTab>
           activeKey={activeTab}
           onChange={setActiveTab}
           items={[
@@ -685,11 +685,11 @@ const BusinessesPage = () => {
   return (
     <div className="space-y-4">
       <PageHeader
-        title={isAr ? 'دليل المطاعم والمشتركين (360°)' : 'Tenants 360° Directory'}
+        title={isAr ? 'المطاعم والمشتركين' : 'Tenants'}
         subtitle={
           isAr
-            ? 'بحث فوري وفلاتر جاهزة لمتابعة التجارب والترقيات'
-            : 'Instant search and actionable lifecycle filters'
+            ? 'ابحث عن أي مطعم، راجع استهلاكه، مدّد التجربة، عدّل الباقة، أو أوقف الحساب مؤقتاً.'
+            : 'Search restaurants, inspect usage, extend trials, change plans, or suspend an account.'
         }
         icon={Store}
         iconVariant="primary"

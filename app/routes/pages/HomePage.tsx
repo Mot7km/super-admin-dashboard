@@ -6,7 +6,7 @@ import {
   Clock,
   CreditCard,
   LayoutDashboard,
-  Sparkles,
+  Receipt,
   Store,
   TrendingUp,
 } from 'lucide-react';
@@ -26,6 +26,7 @@ const HomePage = () => {
 
   const dispatch = useAppDispatch();
   const overview = useAppSelector((state) => state.superAdmin.overview);
+  const monthlyCosts = useAppSelector((state) => state.superAdmin.monthlyCosts);
   const refreshing = useAppSelector((state) => state.superAdmin.overviewLoading);
   const pendingPayments = useAppSelector((state) => state.superAdmin.paymentRequests).slice(0, 5);
   const expiringTenants = useAppSelector((state) => state.superAdmin.tenants).slice(0, 5);
@@ -64,11 +65,11 @@ const HomePage = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={isAr ? 'نظرة عامة تنفيذية' : 'Executive SaaS Overview'}
+        title={isAr ? 'نظرة عامة' : 'Overview'}
         subtitle={
           isAr
-            ? 'متابعة طلبات InstaPay المعلّقة، الإيرادات الشهرية، وتجارب المطاعم'
-            : 'Real-time InstaPay queue, MRR/ARR, trial expirations, and AI unit economics'
+            ? 'ملخص سريع لطلبات InstaPay المعلّقة، الإيرادات الشهرية، المصاريف، والتجارب القريبة من الانتهاء.'
+            : 'Quick snapshot of pending InstaPay transfers, monthly revenue, expenses, and expiring trials.'
         }
         icon={LayoutDashboard}
         iconVariant="primary"
@@ -162,23 +163,23 @@ const HomePage = () => {
         />
 
         <TelemetryKpiCard
-          title={isAr ? 'التحويل للمدفوع & AI' : 'Trial→Paid & AI Cost'}
-          value={`${overview.trialToPaidRate}%`}
+          title={isAr ? 'التكاليف والمصاريف الشهرية' : 'Monthly Costs & Expenses'}
+          value={`${(monthlyCosts?.totalEgp ?? overview.aiUsageMonth.estimatedCostEgp).toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`}
           subValue={
             isAr
-              ? `AI اليوم: ${overview.aiUsageToday.estimatedCostEgp} ج.م`
-              : `AI Today: ${overview.aiUsageToday.estimatedCostEgp} EGP`
+              ? `AI: ${monthlyCosts?.aiCostEgp ?? overview.aiUsageMonth.estimatedCostEgp} ج.م · ${monthlyCosts?.items.length ?? 1} بنود`
+              : `AI: ${monthlyCosts?.aiCostEgp ?? overview.aiUsageMonth.estimatedCostEgp} EGP · ${monthlyCosts?.items.length ?? 1} items`
           }
-          icon={Sparkles}
+          icon={Receipt}
           variant="cyan"
           badge={{
-            text: `${overview.aiUsageMonth.jobsCount} ${isAr ? 'مهمة/شهر' : 'jobs/mo'}`,
+            text: isAr ? 'فحص البنود' : 'Inspect',
           }}
           footer={{
-            label: isAr ? 'تكلفة AI الشهر' : 'Monthly AI Cost',
-            value: `${overview.aiUsageMonth.estimatedCostEgp} ${isAr ? 'ج.م' : 'EGP'}`,
+            label: isAr ? 'صافي بعد المصاريف' : 'Net after costs',
+            value: `${Math.max(0, overview.mrrEgp - (monthlyCosts?.totalEgp ?? 0)).toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`,
           }}
-          onClick={() => navigate('/ai-imports')}
+          onClick={() => navigate('/expenses')}
         />
       </div>
 

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   CheckCircle2,
   ExternalLink,
   LayoutTemplate,
-  Palette,
   Plus,
   RefreshCw,
   Save,
@@ -21,7 +21,6 @@ import {
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/useToast';
-import Tabs from '../../../src/components/ui/Tabs';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
 import SpotlightCard from '../../../src/components/ui/SpotlightCard';
 import { lintDemoTemplate } from '../../../src/utils/brandComplianceLinter';
@@ -48,7 +47,9 @@ const DemoTemplatesPage = () => {
   const templates = useAppSelector((state) => state.superAdmin.demoTemplates);
   const storedPresets = useAppSelector((state) => state.superAdmin.simulatorPresets);
 
-  const [tab, setTab] = useState<'templates' | 'simulator'>('templates');
+  const [searchParams] = useSearchParams();
+  const tab: 'templates' | 'simulator' =
+    searchParams.get('tab') === 'simulator' ? 'simulator' : 'templates';
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<DemoTemplate | null>(null);
   const [presetsDraft, setPresetsDraft] = useState<DemoSimulatorPresets | null>(null);
@@ -121,11 +122,11 @@ const DemoTemplatesPage = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={isAr ? 'مدير القوالب الحيّة وبيئة التجربة' : 'Live Demo Templates & Brand Simulator'}
+        title={isAr ? 'قوالب المنيو في الموقع' : 'Menu Templates'}
         subtitle={
           isAr
-            ? 'إدارة القوالب في / و /demo، اختيار 4 قوالب للرئيسية، وتجهيز إعدادات المحاكي التفاعلي'
-            : 'Manage live templates on / and /demo, select 4 home showcases & simulator presets'
+            ? 'تحكم في الـ 4 قوالب المعروضة كأمثلة في mot7km.store، وألوان وأصناف أداة تجربة المنيو.'
+            : 'Manage the 4 example menus shown on mot7km.store and the presets in the live preview widget.'
         }
         icon={LayoutTemplate}
         iconVariant="primary"
@@ -170,15 +171,6 @@ const DemoTemplatesPage = () => {
           )}
         </div>
       </PageHeader>
-
-      <Tabs<'templates' | 'simulator'>
-        activeKey={tab}
-        onChange={setTab}
-        items={[
-          { key: 'templates', label: isAr ? 'القوالب الحيّة (/demo & /)' : 'Demo Templates', icon: LayoutTemplate },
-          { key: 'simulator', label: isAr ? 'إعدادات المحاكي المباشر' : 'Brand Simulator Presets', icon: Palette },
-        ]}
-      />
 
       {tab === 'templates' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">

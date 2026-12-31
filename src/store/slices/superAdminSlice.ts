@@ -22,6 +22,7 @@ import type {
   LegalDocumentVersion,
   ManualPaymentRequest,
   MediaAssetItem,
+  MonthlyCostsSummary,
   OverviewKpis,
   PartnerReferralCode,
   PaymentGatewayConfig,
@@ -40,6 +41,7 @@ import type {
   SubscriptionPlanConfig,
   SupportTicketItem,
   SystemHealthStatus,
+  SystemLogEntry,
   TeamMemberItem,
   TenantDetail,
   TenantStatus,
@@ -74,6 +76,8 @@ interface SuperAdminState {
   auditLogs: AuditLogEntry[];
   admins: AdminTeamMember[];
   systemHealth: SystemHealthStatus | null;
+  systemLogs: SystemLogEntry[];
+  monthlyCosts: MonthlyCostsSummary | null;
   securityLoading: boolean;
   websiteSettings: WebsiteBrandSettings | null;
   cohortCampaign: CohortCampaign | null;
@@ -124,6 +128,8 @@ const initialState: SuperAdminState = {
   auditLogs: [],
   admins: [],
   systemHealth: null,
+  systemLogs: [],
+  monthlyCosts: null,
   securityLoading: false,
   websiteSettings: null,
   cohortCampaign: null,
@@ -179,13 +185,23 @@ export const fetchSidebarBadges = createAsyncThunk(
 export const fetchOverviewData = createAsyncThunk(
   'superAdmin/fetchOverviewData',
   async (_, { dispatch }) => {
-    const [overview, pendingPayments, expiringTenants] = await Promise.all([
+    const [overview, pendingPayments, expiringTenants, monthlyCosts] = await Promise.all([
       superAdminApi.getOverview(),
       superAdminApi.getPaymentRequests('pending_verification'),
       superAdminApi.getTenants({ filter: 'expiring_48h' }),
+      superAdminApi.getMonthlyCosts(),
     ]);
     dispatch(setDemoMode(superAdminApi.isDemoMode()));
-    return { overview, pendingPayments, expiringTenants };
+    return { overview, pendingPayments, expiringTenants, monthlyCosts };
+  }
+);
+
+export const fetchMonthlyCostsThunk = createAsyncThunk(
+  'superAdmin/fetchMonthlyCosts',
+  async (_, { dispatch }) => {
+    const monthlyCosts = await superAdminApi.getMonthlyCosts();
+    dispatch(setDemoMode(superAdminApi.isDemoMode()));
+    return monthlyCosts;
   }
 );
 
@@ -491,13 +507,14 @@ export const sendBroadcastThunk = createAsyncThunk(
 export const fetchSecurityDataThunk = createAsyncThunk(
   'superAdmin/fetchSecurityData',
   async (_, { dispatch }) => {
-    const [auditLogs, admins, systemHealth] = await Promise.all([
+    const [auditLogs, admins, systemHealth, systemLogs] = await Promise.all([
       superAdminApi.getAuditLogs(),
       superAdminApi.getAdminTeam(),
       superAdminApi.getSystemHealth(),
+      superAdminApi.getSystemLogs(),
     ]);
     dispatch(setDemoMode(superAdminApi.isDemoMode()));
-    return { auditLogs, admins, systemHealth };
+    return { auditLogs, admins, systemHealth, systemLogs };
   }
 );
 
@@ -1016,9 +1033,13 @@ const superAdminSlice = createSlice({
         state.overview = action.payload.overview;
         state.paymentRequests = action.payload.pendingPayments;
         state.tenants = action.payload.expiringTenants;
+        state.monthlyCosts = action.payload.monthlyCosts;
       })
       .addCase(fetchOverviewData.rejected, (state) => {
         state.overviewLoading = false;
+      })
+      .addCase(fetchMonthlyCostsThunk.fulfilled, (state, action) => {
+        state.monthlyCosts = action.payload;
       })
       .addCase(fetchPaymentRequestsThunk.pending, (state) => {
         state.paymentsLoading = true;
@@ -1114,6 +1135,7 @@ const superAdminSlice = createSlice({
         state.auditLogs = action.payload.auditLogs;
         state.admins = action.payload.admins;
         state.systemHealth = action.payload.systemHealth;
+        state.systemLogs = action.payload.systemLogs;
       })
       .addCase(fetchSecurityDataThunk.rejected, (state) => {
         state.securityLoading = false;

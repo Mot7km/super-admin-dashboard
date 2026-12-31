@@ -253,6 +253,52 @@ export interface SystemHealthStatus {
   sentryUrl: string;
 }
 
+export type ExpenseCategory =
+  | 'ai'
+  | 'infrastructure'
+  | 'storage'
+  | 'cdn_domain'
+  | 'messaging_ops';
+
+export interface MonthlyExpenseItem {
+  id: string;
+  category: ExpenseCategory;
+  nameEn: string;
+  nameAr: string;
+  provider: string;
+  monthlyCostEgp: number;
+  monthlyCostUsd: number;
+  billingCycle: 'monthly' | 'usage_based' | 'annual_amortized';
+  usageSummaryEn: string;
+  usageSummaryAr: string;
+  details: Array<{ labelEn: string; labelAr: string; value: string }>;
+  lastUpdatedAt: string;
+}
+
+export interface MonthlyCostsSummary {
+  monthLabel: string;
+  totalEgp: number;
+  totalUsd: number;
+  aiCostEgp: number;
+  items: MonthlyExpenseItem[];
+}
+
+export type SystemLogLevel = 'info' | 'warn' | 'error';
+export type SystemLogSource = 'api' | 'webhook' | 'intake' | 'ai' | 'auth' | 'job';
+
+export interface SystemLogEntry {
+  id: string;
+  level: SystemLogLevel;
+  source: SystemLogSource;
+  event: string;
+  message: string;
+  path?: string;
+  statusCode?: number;
+  durationMs?: number;
+  ipAddress?: string;
+  createdAt: string;
+}
+
 // ============================================================================
 // Mot7km Website CMS & Ops — Phase 1 MVP Domain Contracts
 // ============================================================================

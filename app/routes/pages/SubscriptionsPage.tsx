@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  Calculator,
   Flame,
   Plus,
   RefreshCw,
   Save,
-  Table2,
   Tags,
   Trash2,
 } from 'lucide-react';
@@ -17,32 +16,27 @@ import {
   fetchPlansAndConfigThunk,
   fetchPricingCmsThunk,
   saveCohortCampaignThunk,
-  savePaymentConfigThunk,
   savePlanThunk,
   savePricingMatrixRowThunk,
-  saveRoiSettingsThunk,
   triggerWebsiteRevalidateThunk,
   upsertPromoCodeThunk,
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/useToast';
 import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
-import Tabs from '../../../src/components/ui/Tabs';
 import Select from '../../../src/components/ui/Select';
 import { SpotlightCard } from '../../../src/components/ui/SpotlightCard';
 import { LtrNumber } from '../../../src/components/ui/LtrNumber';
 import { lintSubscriptionPlan } from '../../../src/utils/brandComplianceLinter';
 import type {
   CohortCampaign,
-  PaymentGatewayConfig,
   PricingMatrixCell,
   PricingMatrixGroupKey,
   PricingMatrixRow,
-  RoiCalculatorSettings,
   SubscriptionPlanConfig,
 } from '../../../src/types/superAdmin';
 
-type PlansTabKey = 'plans' | 'founding' | 'matrix' | 'roi_gateway';
+type PlansTabKey = 'plans' | 'founding' | 'matrix';
 
 function formatCellLabel(cell: PricingMatrixCell, isAr: boolean): string {
   if (typeof cell === 'boolean') return cell ? '✓' : '—';
@@ -59,17 +53,16 @@ const SubscriptionsPage = () => {
 
   const storePlans = useAppSelector((state) => state.superAdmin.plans);
   const promos = useAppSelector((state) => state.superAdmin.promoCodes);
-  const storeGateway = useAppSelector((state) => state.superAdmin.paymentConfig);
   const storeCohort = useAppSelector((state) => state.superAdmin.cohortCampaign);
   const matrixRows = useAppSelector((state) => state.superAdmin.pricingMatrix);
-  const storeRoi = useAppSelector((state) => state.superAdmin.roiSettings);
   const lastRevalidation = useAppSelector((state) => state.superAdmin.lastRevalidation);
 
-  const [activeTab, setActiveTab] = useState<PlansTabKey>('plans');
+  const [searchParams] = useSearchParams();
+  const rawTab = searchParams.get('tab');
+  const activeTab: PlansTabKey =
+    rawTab === 'founding' || rawTab === 'matrix' ? rawTab : 'plans';
   const [draftPlans, setDraftPlans] = useState<Record<string, SubscriptionPlanConfig>>({});
-  const [draftGateway, setDraftGateway] = useState<PaymentGatewayConfig | null>(null);
   const [draftCohort, setDraftCohort] = useState<CohortCampaign | null>(null);
-  const [draftRoi, setDraftRoi] = useState<RoiCalculatorSettings | null>(null);
   const [newPromoCode, setNewPromoCode] = useState('');
   const [newPromoDiscount, setNewPromoDiscount] = useState(30);
 
@@ -88,9 +81,7 @@ const SubscriptionsPage = () => {
   }, [dispatch]);
 
   const plans = storePlans.map((p) => draftPlans[p.planId] ?? p);
-  const gateway = draftGateway ?? storeGateway;
   const cohort = draftCohort ?? storeCohort;
-  const roi = draftRoi ?? storeRoi;
 
   const handlePlanChange = (plan: SubscriptionPlanConfig, patch: Partial<SubscriptionPlanConfig>) => {
     setDraftPlans((prev) => ({
@@ -198,11 +189,11 @@ const SubscriptionsPage = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={isAr ? 'الباقات، عرض Founding 30، وحاسبة العائد' : 'Plans, Founding 30 & Pricing CMS'}
+        title={isAr ? 'الباقات وعرض Founding 30' : 'Plans & Founding 30'}
         subtitle={
           isAr
-            ? 'إدارة حدود الباقات، عدّاد Founding 30 الحي، مصفوفة المقارنة، وROI Calculator على mot7km.store'
-            : 'Manage pricing tiers, live Founding 30 counter, comparison matrix, ROI & InstaPay settings'
+            ? 'عدّل أسعار وحدود الباقات، عدّاد عرض Founding 30، وأكواد الخصم في الموقع.'
+            : 'Edit plan prices and limits, the Founding 30 spot counter, and promo codes.'
         }
         icon={Tags}
         iconVariant="gold"
@@ -244,17 +235,6 @@ const SubscriptionsPage = () => {
           </span>
         </div>
       )}
-
-      <Tabs<PlansTabKey>
-        activeKey={activeTab}
-        onChange={setActiveTab}
-        items={[
-          { key: 'plans', label: isAr ? 'الباقات والأسعار' : 'Plans & Copy', icon: Tags },
-          { key: 'founding', label: isAr ? 'حملة Founding 30 والأكواد' : 'Founding 30 & Promos', icon: Flame },
-          { key: 'matrix', label: isAr ? 'مصفوفة المقارنة' : 'Comparison Matrix', icon: Table2 },
-          { key: 'roi_gateway', label: isAr ? 'حاسبة ROI وإنستاباي' : 'ROI & InstaPay', icon: Calculator },
-        ]}
-      />
 
       {/* Tab 1: 3 Plans + CMS Copy */}
       {activeTab === 'plans' && (
@@ -848,143 +828,6 @@ const SubscriptionsPage = () => {
                 <Plus className="h-3.5 w-3.5" />
                 <span>{isAr ? 'إضافة إلى المصفوفة' : 'Add Row'}</span>
               </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Tab 4: ROI Calculator Settings + Payment Gateway */}
-      {activeTab === 'roi_gateway' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {roi && (
-            <div className="surface-card rounded-[20px] p-5 space-y-3">
-              <h2 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
-                <Calculator className="h-4 w-4 text-[#38BDF8]" />
-                <span>{isAr ? 'إعدادات حاسبة العائد (ROI Calculator)' : 'ROI Calculator Settings'}</span>
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <label className="space-y-1">
-                  <span className="text-[11px] text-[#94A3B8]">
-                    {isAr ? 'نسبة عمولة منصات التوصيل %' : 'Default Aggregator Commission %'}
-                  </span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={50}
-                    disabled={!canEdit}
-                    value={roi.defaultCommissionPct}
-                    onChange={(e) =>
-                      setDraftRoi({ ...roi, defaultCommissionPct: Number(e.target.value) })
-                    }
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[11px] text-[#94A3B8]">
-                    {isAr ? 'تكلفة إعادة الطباعة السنوية (ج.م)' : 'Annual Reprint Cost (EGP)'}
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    disabled={!canEdit}
-                    value={roi.reprintAnnualCostEgp}
-                    onChange={(e) =>
-                      setDraftRoi({ ...roi, reprintAnnualCostEgp: Number(e.target.value) })
-                    }
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                  />
-                </label>
-              </div>
-              <label className="space-y-1 block text-xs">
-                <span className="text-[11px] text-[#94A3B8]">
-                  {isAr ? 'شرائح متوسط الفاتورة (مفصولة بفاصلة)' : 'Ticket Presets (comma separated)'}
-                </span>
-                <input
-                  type="text"
-                  dir="ltr"
-                  disabled={!canEdit}
-                  value={roi.ticketPresets.join(', ')}
-                  onChange={(e) =>
-                    setDraftRoi({
-                      ...roi,
-                      ticketPresets: e.target.value
-                        .split(',')
-                        .map((n) => Number(n.trim()))
-                        .filter((n) => Number.isFinite(n) && n > 0),
-                    })
-                  }
-                  className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                />
-              </label>
-              {canEdit && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await dispatch(saveRoiSettingsThunk(roi));
-                    setDraftRoi(null);
-                    showToast(
-                      isAr ? 'تم حفظ إعدادات حاسبة العائد' : 'ROI settings saved',
-                      'success'
-                    );
-                  }}
-                  className="btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
-                >
-                  <Save className="h-3.5 w-3.5" />
-                  <span>{isAr ? 'حفظ إعدادات ROI' : 'Save ROI Settings'}</span>
-                </button>
-              )}
-            </div>
-          )}
-
-          {gateway && (
-            <div className="surface-card rounded-[20px] p-5 space-y-3">
-              <h2 className="text-sm font-bold text-[#F8FAFC]">
-                {isAr ? 'إعدادات الدفع اليدوي (InstaPay)' : 'Manual Payment Gateway Config'}
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <label className="space-y-1">
-                  <span className="text-[11px] text-[#94A3B8]">InstaPay Number</span>
-                  <input
-                    type="text"
-                    dir="ltr"
-                    disabled={!canEdit}
-                    value={gateway.instaPayNumber}
-                    onChange={(e) =>
-                      setDraftGateway({ ...gateway, instaPayNumber: e.target.value })
-                    }
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[11px] text-[#94A3B8]">Support WhatsApp</span>
-                  <input
-                    type="text"
-                    dir="ltr"
-                    disabled={!canEdit}
-                    value={gateway.supportWhatsapp}
-                    onChange={(e) =>
-                      setDraftGateway({ ...gateway, supportWhatsapp: e.target.value })
-                    }
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                  />
-                </label>
-              </div>
-              {canEdit && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await dispatch(savePaymentConfigThunk(gateway));
-                    showToast(
-                      isAr ? 'تم تحديث إعدادات الدفع' : 'Payment config saved',
-                      'success'
-                    );
-                  }}
-                  className="btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
-                >
-                  <Save className="h-3.5 w-3.5" />
-                  <span>{isAr ? 'حفظ الإعدادات' : 'Save Config'}</span>
-                </button>
-              )}
             </div>
           )}
         </div>
