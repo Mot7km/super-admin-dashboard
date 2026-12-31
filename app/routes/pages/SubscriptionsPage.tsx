@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
+  CheckCircle2,
   Flame,
   Plus,
   RefreshCw,
+  RotateCcw,
   Save,
   Tags,
   Trash2,
@@ -62,6 +64,7 @@ const SubscriptionsPage = () => {
   const activeTab: PlansTabKey =
     rawTab === 'founding' || rawTab === 'matrix' ? rawTab : 'plans';
   const [draftPlans, setDraftPlans] = useState<Record<string, SubscriptionPlanConfig>>({});
+  const [selectedPlanId, setSelectedPlanId] = useState<string>('starter');
   const [draftCohort, setDraftCohort] = useState<CohortCampaign | null>(null);
   const [newPromoCode, setNewPromoCode] = useState('');
   const [newPromoDiscount, setNewPromoDiscount] = useState(30);
@@ -81,6 +84,7 @@ const SubscriptionsPage = () => {
   }, [dispatch]);
 
   const plans = storePlans.map((p) => draftPlans[p.planId] ?? p);
+  const selectedPlan = plans.find((p) => p.planId === selectedPlanId) ?? plans[0] ?? null;
   const cohort = draftCohort ?? storeCohort;
 
   const handlePlanChange = (plan: SubscriptionPlanConfig, patch: Partial<SubscriptionPlanConfig>) => {
@@ -189,25 +193,14 @@ const SubscriptionsPage = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={isAr ? 'الباقات وعرض Founding 30' : 'Plans & Founding 30'}
+        title={isAr ? 'الباقات والأسعار' : 'Plans & Pricing'}
         subtitle={
           isAr
-            ? 'عدّل أسعار وحدود الباقات، عدّاد عرض Founding 30، وأكواد الخصم في الموقع.'
-            : 'Edit plan prices and limits, the Founding 30 spot counter, and promo codes.'
+            ? 'عدّل أسعار وحدود الباقات، نصوصها بالعربية والإنجليزية، ومصفوفة المقارنة.'
+            : 'Edit plan prices, limits, bilingual copy, and the comparison matrix.'
         }
         icon={Tags}
-        iconVariant="gold"
-        badges={[
-          ...(cohort
-            ? [
-                {
-                  text: `Founding 30: ${cohort.claimedSpots}/${cohort.maxSpots}`,
-                  variant: cohort.isActive ? ('gold' as const) : ('warning' as const),
-                  isLive: cohort.isActive,
-                },
-              ]
-            : []),
-        ]}
+        iconVariant="primary"
       >
         {canEdit && (
           <button
@@ -236,230 +229,459 @@ const SubscriptionsPage = () => {
         </div>
       )}
 
-      {/* Tab 1: 3 Plans + CMS Copy */}
+      {/* Tab 1: Practical Plan Selector + Wide Bilingual Editor */}
       {activeTab === 'plans' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {plans.map((plan) => {
-            const isPro = plan.planId === 'pro_brand';
-            return (
-              <SpotlightCard
-                key={plan.planId}
-                variant={isPro ? 'gold' : plan.planId === 'starter' ? 'sky' : 'default'}
-              >
-                <div className="p-5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span
-                        className={`eyebrow-latin text-[10px] font-bold ${
-                          isPro ? 'text-[#F3D98B]' : 'text-[#7DD3FC]'
-                        }`}
-                      >
-                        {plan.eyebrow ?? plan.planId}
-                      </span>
-                      <h2
-                        className={`text-base font-extrabold ${
-                          isPro ? 'text-gradient-gold' : 'text-[#F8FAFC]'
-                        }`}
-                      >
-                        {isAr ? plan.nameAr : plan.nameEn}
-                      </h2>
+        <div className="space-y-5">
+          {/* 3-Card Plan Selector Strip */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {plans.map((plan) => {
+              const isSelected = selectedPlan?.planId === plan.planId;
+              const isDirty = Boolean(draftPlans[plan.planId]);
+              return (
+                <button
+                  key={plan.planId}
+                  type="button"
+                  onClick={() => setSelectedPlanId(plan.planId)}
+                  className={`text-start rounded-2xl p-4 border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'border-[#38BDF8] bg-[#106BA3]/16 ring-1 ring-[#38BDF8]/30'
+                      : 'surface-card hover:border-[rgba(255,255,255,0.2)]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="eyebrow-latin text-[10px] font-bold text-[#7DD3FC]">
+                      {plan.eyebrow ?? plan.planId}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {isDirty && (
+                        <span className="px-1.5 py-0.5 rounded bg-[#FBBF24]/15 border border-[#FBBF24]/35 text-[#FBBF24] text-[10px] font-bold">
+                          {isAr ? 'غير محفوظ' : 'Unsaved'}
+                        </span>
+                      )}
+                      {plan.highlight && (
+                        <span className="px-1.5 py-0.5 rounded bg-[#38BDF8]/15 border border-[#38BDF8]/35 text-[#7DD3FC] text-[10px] font-bold">
+                          {isAr ? 'مميزة' : 'Featured'}
+                        </span>
+                      )}
                     </div>
-                    <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#CBD5E1] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        disabled={!canEdit}
-                        checked={Boolean(plan.highlight)}
-                        onChange={(e) => handlePlanChange(plan, { highlight: e.target.checked })}
-                        className="rounded border-border"
-                      />
-                      <span>{isAr ? 'مميزة' : 'Highlight'}</span>
-                    </label>
                   </div>
-
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <label className="space-y-1">
-                      <span className="text-[11px] text-[#94A3B8]">
-                        {isAr ? 'شهري (ج.م)' : 'Monthly (EGP)'}
-                      </span>
-                      <input
-                        type="number"
-                        disabled={!canEdit}
-                        value={plan.monthlyPriceEgp}
-                        onChange={(e) =>
-                          handlePlanChange(plan, { monthlyPriceEgp: Number(e.target.value) })
-                        }
-                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-2 num-mono text-[#F8FAFC]"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="text-[11px] text-[#94A3B8]">
-                        {isAr ? 'سنوي (ج.م)' : 'Annual (EGP)'}
-                      </span>
-                      <input
-                        type="number"
-                        disabled={!canEdit}
-                        value={plan.annualPriceEgp}
-                        onChange={(e) =>
-                          handlePlanChange(plan, { annualPriceEgp: Number(e.target.value) })
-                        }
-                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-2 num-mono text-[#F8FAFC]"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="text-[11px] text-[#94A3B8]">
-                        {isAr ? 'سعر Founding 30' : 'Founding Monthly'}
-                      </span>
-                      <input
-                        type="number"
-                        disabled={!canEdit}
-                        value={plan.foundingMonthlyEgp ?? 0}
-                        onChange={(e) =>
-                          handlePlanChange(plan, { foundingMonthlyEgp: Number(e.target.value) })
-                        }
-                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-2 num-mono text-[#F3D98B]"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="text-[11px] text-[#94A3B8]">
-                        {isAr ? 'فرق يومي (ج.م)' : 'Diff / Day'}
-                      </span>
-                      <input
-                        type="number"
-                        disabled={!canEdit}
-                        value={plan.diffPerDayEgp ?? 0}
-                        onChange={(e) =>
-                          handlePlanChange(plan, { diffPerDayEgp: Number(e.target.value) })
-                        }
-                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-2 num-mono text-[#F8FAFC]"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="text-[11px] text-[#94A3B8]">
-                        {isAr ? 'حد الفروع' : 'Max Branches'}
-                      </span>
-                      <input
-                        type="number"
-                        disabled={!canEdit}
-                        value={plan.maxBranches}
-                        onChange={(e) =>
-                          handlePlanChange(plan, { maxBranches: Number(e.target.value) })
-                        }
-                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-2 num-mono text-[#F8FAFC]"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="text-[11px] text-[#94A3B8]">
-                        {isAr ? 'استيراد AI/شهر' : 'AI Imports/mo'}
-                      </span>
-                      <input
-                        type="number"
-                        disabled={!canEdit}
-                        value={plan.aiImportsPerMonth}
-                        onChange={(e) =>
-                          handlePlanChange(plan, { aiImportsPerMonth: Number(e.target.value) })
-                        }
-                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-2 num-mono text-[#F8FAFC]"
-                      />
-                    </label>
+                  <div className="mt-2 flex items-baseline justify-between gap-2">
+                    <h2 className="text-base font-extrabold text-[#F8FAFC]">
+                      {isAr ? plan.nameAr : plan.nameEn}
+                    </h2>
+                    <p className="text-sm font-black text-[#5EEAD4] font-mono">
+                      {plan.monthlyPriceEgp.toLocaleString()} {isAr ? 'ج.م/ش' : 'EGP/mo'}
+                    </p>
                   </div>
+                  <p className="mt-1 text-[11px] text-[#94A3B8] truncate">
+                    {plan.maxBranches} {isAr ? 'فروع' : 'branches'} · {plan.aiImportsPerMonth}{' '}
+                    {isAr ? 'استيراد AI' : 'AI imports/mo'} ·{' '}
+                    {(plan.featuresAr ?? []).length} {isAr ? 'مزايا' : 'features'}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
 
-                  <div className="space-y-2 text-xs">
-                    <label className="space-y-1 block">
-                      <span className="text-[11px] text-[#94A3B8]">
-                        {isAr ? 'الوصف المختصر (AR)' : 'Tagline (AR)'}
+          {selectedPlan && (
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+              {/* Left Column: Pricing, Limits & Live Preview */}
+              <div className="xl:col-span-4 space-y-4">
+                <SpotlightCard variant={selectedPlan.highlight ? 'sky' : 'default'}>
+                  <div className="p-5 space-y-4">
+                    <div className="flex items-center justify-between gap-2 pb-3 border-b border-[rgba(255,255,255,0.08)]">
+                      <div>
+                        <h3 className="text-sm font-bold text-[#F8FAFC]">
+                          {isAr ? 'التسعير والحدود' : 'Pricing & Limits'}
+                        </h3>
+                        <p className="text-[11px] text-[#94A3B8]">{selectedPlan.planId}</p>
+                      </div>
+                      <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#CBD5E1] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          disabled={!canEdit}
+                          checked={Boolean(selectedPlan.highlight)}
+                          onChange={(e) =>
+                            handlePlanChange(selectedPlan, { highlight: e.target.checked })
+                          }
+                          className="rounded border-border accent-[#38BDF8]"
+                        />
+                        <span>{isAr ? 'باقة مميزة' : 'Highlight'}</span>
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <label className="space-y-1">
+                        <span className="text-[11px] text-[#94A3B8]">
+                          {isAr ? 'السعر الشهري (ج.م)' : 'Monthly (EGP)'}
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          disabled={!canEdit}
+                          value={selectedPlan.monthlyPriceEgp}
+                          onChange={(e) =>
+                            handlePlanChange(selectedPlan, {
+                              monthlyPriceEgp: Number(e.target.value) || 0,
+                            })
+                          }
+                          className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[11px] text-[#94A3B8]">
+                          {isAr ? 'السعر السنوي (ج.م)' : 'Annual (EGP)'}
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          disabled={!canEdit}
+                          value={selectedPlan.annualPriceEgp}
+                          onChange={(e) =>
+                            handlePlanChange(selectedPlan, {
+                              annualPriceEgp: Number(e.target.value) || 0,
+                            })
+                          }
+                          className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[11px] text-[#94A3B8]">
+                          {isAr ? 'حد الفروع' : 'Max Branches'}
+                        </span>
+                        <input
+                          type="number"
+                          min={1}
+                          disabled={!canEdit}
+                          value={selectedPlan.maxBranches}
+                          onChange={(e) =>
+                            handlePlanChange(selectedPlan, {
+                              maxBranches: Number(e.target.value) || 1,
+                            })
+                          }
+                          className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[11px] text-[#94A3B8]">
+                          {isAr ? 'استيراد AI / شهر' : 'AI Imports / mo'}
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          disabled={!canEdit}
+                          value={selectedPlan.aiImportsPerMonth}
+                          onChange={(e) =>
+                            handlePlanChange(selectedPlan, {
+                              aiImportsPerMonth: Number(e.target.value) || 0,
+                            })
+                          }
+                          className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                        />
+                      </label>
+                      <label className="space-y-1 col-span-2">
+                        <span className="text-[11px] text-[#94A3B8]">
+                          {isAr ? 'فرق السعر اليومي المعروض (ج.م)' : 'Displayed Diff / Day (EGP)'}
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          disabled={!canEdit}
+                          value={selectedPlan.diffPerDayEgp ?? 0}
+                          onChange={(e) =>
+                            handlePlanChange(selectedPlan, {
+                              diffPerDayEgp: Number(e.target.value) || 0,
+                            })
+                          }
+                          className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </SpotlightCard>
+
+                {/* Live Website Card Preview */}
+                <div className="surface-card rounded-[20px] p-5 space-y-3">
+                  <span className="text-[10px] font-bold eyebrow-latin text-[#7DD3FC]">
+                    {isAr ? 'معاينة شكل البطاقة في الموقع' : 'Live Website Card Preview'}
+                  </span>
+                  <div className="rounded-2xl border border-[#38BDF8]/30 bg-[#060B18] p-4 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-extrabold text-[#F8FAFC]">
+                        {isAr ? selectedPlan.nameAr : selectedPlan.nameEn}
                       </span>
-                      <input
-                        type="text"
-                        dir="rtl"
-                        disabled={!canEdit}
-                        value={plan.taglineAr ?? ''}
-                        onChange={(e) => handlePlanChange(plan, { taglineAr: e.target.value })}
-                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-2 text-[#F8FAFC]"
-                      />
-                    </label>
-                    <label className="space-y-1 block">
-                      <span className="text-[11px] text-[#94A3B8]">
-                        {isAr ? 'الوصف المختصر (EN)' : 'Tagline (EN)'}
+                      {(isAr ? selectedPlan.badgeAr : selectedPlan.badgeEn) && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#38BDF8]/15 text-[#7DD3FC] text-[10px] font-bold">
+                          {isAr ? selectedPlan.badgeAr : selectedPlan.badgeEn}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#94A3B8]">
+                      {isAr ? selectedPlan.taglineAr : selectedPlan.taglineEn}
+                    </p>
+                    <p className="text-xl font-black text-[#5EEAD4] font-mono">
+                      {selectedPlan.monthlyPriceEgp.toLocaleString()}{' '}
+                      <span className="text-xs font-normal text-[#94A3B8]">
+                        {isAr ? 'ج.م / شهر' : 'EGP / mo'}
                       </span>
-                      <input
-                        type="text"
-                        dir="ltr"
-                        disabled={!canEdit}
-                        value={plan.taglineEn ?? ''}
-                        onChange={(e) => handlePlanChange(plan, { taglineEn: e.target.value })}
-                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-2 text-[#F8FAFC]"
-                      />
-                    </label>
-                    <label className="space-y-1 block">
-                      <span className="text-[11px] text-[#94A3B8]">
-                        {isAr ? 'المميزات بالعربية (سطر لكل ميزة)' : 'Features AR (1 per line)'}
-                      </span>
-                      <textarea
-                        rows={3}
-                        dir="rtl"
-                        disabled={!canEdit}
-                        value={(plan.featuresAr ?? []).join('\n')}
-                        onChange={(e) =>
-                          handlePlanChange(plan, {
-                            featuresAr: e.target.value
-                              .split('\n')
-                              .map((s) => s.trim())
-                              .filter(Boolean),
-                          })
-                        }
-                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-2 text-[11px] text-[#F8FAFC]"
-                      />
-                    </label>
-                    <label className="space-y-1 block">
-                      <span className="text-[11px] text-[#94A3B8]">
-                        {isAr ? 'المميزات بالإنجليزية (سطر لكل ميزة)' : 'Features EN (1 per line)'}
-                      </span>
-                      <textarea
-                        rows={3}
-                        dir="ltr"
-                        disabled={!canEdit}
-                        value={(plan.featuresEn ?? []).join('\n')}
-                        onChange={(e) =>
-                          handlePlanChange(plan, {
-                            featuresEn: e.target.value
-                              .split('\n')
-                              .map((s) => s.trim())
-                              .filter(Boolean),
-                          })
-                        }
-                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-2 text-[11px] text-[#F8FAFC]"
-                      />
-                    </label>
+                    </p>
+                    <ul className="space-y-1.5 pt-2 border-t border-[rgba(255,255,255,0.08)]">
+                      {(isAr ? selectedPlan.featuresAr : selectedPlan.featuresEn ?? [])
+                        ?.filter((f) => f.trim().length > 0)
+                        .slice(0, 5)
+                        .map((feat, idx) => (
+                          <li key={idx} className="flex items-start gap-2 text-[11px] text-[#CBD5E1]">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-[#38BDF8] shrink-0 mt-0.5" />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Column: Wide Bilingual Copy & Feature Bullets */}
+              <div className="xl:col-span-8 surface-card rounded-[20px] p-5 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[rgba(255,255,255,0.08)]">
+                  <div>
+                    <h3 className="text-sm font-bold text-[#F8FAFC]">
+                      {isAr ? 'نصوص الباقة والمميزات (عربي / إنجليزي)' : 'Bilingual Copy & Features'}
+                    </h3>
+                    <p className="text-[11px] text-[#94A3B8]">
+                      {isAr
+                        ? 'عدّل الاسم، الشارة، الوصف، وقائمة المميزات بوضوح لكل لغة.'
+                        : 'Edit display names, badges, taglines, and feature bullets side-by-side.'}
+                    </p>
                   </div>
 
                   {canEdit && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const issues = lintSubscriptionPlan(plan);
-                        const blocking = issues.find((i) => i.severity === 'error');
-                        if (blocking) {
-                          showToast(isAr ? blocking.messageAr : blocking.messageEn, 'error');
-                          return;
-                        }
-                        await dispatch(savePlanThunk(plan));
-                        showToast(
-                          isAr ? `تم حفظ باقة ${plan.nameAr}` : `Saved ${plan.nameEn}`,
-                          'success'
-                        );
-                      }}
-                      className={`w-full min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold cursor-pointer ${
-                        isPro ? 'btn-vip-gold' : 'btn-primary'
-                      }`}
-                    >
-                      <Save className="h-3.5 w-3.5" />
-                      <span>{isAr ? 'حفظ الباقة' : 'Save Plan'}</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {draftPlans[selectedPlan.planId] && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDraftPlans((prev) => {
+                              const next = { ...prev };
+                              delete next[selectedPlan.planId];
+                              return next;
+                            })
+                          }
+                          className="btn-secondary min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          <span>{isAr ? 'تراجع' : 'Discard'}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const cleanedPlan: SubscriptionPlanConfig = {
+                            ...selectedPlan,
+                            featuresAr: (selectedPlan.featuresAr ?? [])
+                              .map((s) => s.trim())
+                              .filter(Boolean),
+                            featuresEn: (selectedPlan.featuresEn ?? [])
+                              .map((s) => s.trim())
+                              .filter(Boolean),
+                          };
+                          const issues = lintSubscriptionPlan(cleanedPlan);
+                          const blocking = issues.find((i) => i.severity === 'error');
+                          if (blocking) {
+                            showToast(isAr ? blocking.messageAr : blocking.messageEn, 'error');
+                            return;
+                          }
+                          await dispatch(savePlanThunk(cleanedPlan));
+                          setDraftPlans((prev) => {
+                            const next = { ...prev };
+                            delete next[selectedPlan.planId];
+                            return next;
+                          });
+                          showToast(
+                            isAr
+                              ? `تم حفظ باقة ${cleanedPlan.nameAr}`
+                              : `Saved ${cleanedPlan.nameEn}`,
+                            'success'
+                          );
+                        }}
+                        className="btn-primary min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold cursor-pointer"
+                      >
+                        <Save className="h-3.5 w-3.5" />
+                        <span>{isAr ? 'حفظ الباقة' : 'Save Plan'}</span>
+                      </button>
+                    </div>
                   )}
                 </div>
-              </SpotlightCard>
-            );
-          })}
+
+                {/* Names, Badges, Taglines Side-by-Side */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#94A3B8]">
+                      {isAr ? 'اسم الباقة (عربي)' : 'Plan Name (AR)'}
+                    </span>
+                    <input
+                      type="text"
+                      dir="rtl"
+                      disabled={!canEdit}
+                      value={selectedPlan.nameAr}
+                      onChange={(e) => handlePlanChange(selectedPlan, { nameAr: e.target.value })}
+                      className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#94A3B8]">
+                      {isAr ? 'اسم الباقة (إنجليزي)' : 'Plan Name (EN)'}
+                    </span>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      disabled={!canEdit}
+                      value={selectedPlan.nameEn}
+                      onChange={(e) => handlePlanChange(selectedPlan, { nameEn: e.target.value })}
+                      className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#94A3B8]">
+                      {isAr ? 'الشارة (عربي - اختياري)' : 'Badge (AR - optional)'}
+                    </span>
+                    <input
+                      type="text"
+                      dir="rtl"
+                      disabled={!canEdit}
+                      value={selectedPlan.badgeAr ?? ''}
+                      onChange={(e) => handlePlanChange(selectedPlan, { badgeAr: e.target.value })}
+                      className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#94A3B8]">
+                      {isAr ? 'الشارة (إنجليزي - اختياري)' : 'Badge (EN - optional)'}
+                    </span>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      disabled={!canEdit}
+                      value={selectedPlan.badgeEn ?? ''}
+                      onChange={(e) => handlePlanChange(selectedPlan, { badgeEn: e.target.value })}
+                      className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#94A3B8]">
+                      {isAr ? 'الوصف المختصر (عربي)' : 'Tagline (AR)'}
+                    </span>
+                    <input
+                      type="text"
+                      dir="rtl"
+                      disabled={!canEdit}
+                      value={selectedPlan.taglineAr ?? ''}
+                      onChange={(e) => handlePlanChange(selectedPlan, { taglineAr: e.target.value })}
+                      className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#94A3B8]">
+                      {isAr ? 'الوصف المختصر (إنجليزي)' : 'Tagline (EN)'}
+                    </span>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      disabled={!canEdit}
+                      value={selectedPlan.taglineEn ?? ''}
+                      onChange={(e) => handlePlanChange(selectedPlan, { taglineEn: e.target.value })}
+                      className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                    />
+                  </label>
+                </div>
+
+                {/* Feature Bullets List Builder */}
+                <div className="space-y-2.5 pt-2 border-t border-[rgba(255,255,255,0.08)]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#F8FAFC]">
+                      {isAr ? 'قائمة مميزات الباقة (سطر بسطر)' : 'Plan Feature Bullets'}
+                    </span>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handlePlanChange(selectedPlan, {
+                            featuresAr: [...(selectedPlan.featuresAr ?? []), ''],
+                            featuresEn: [...(selectedPlan.featuresEn ?? []), ''],
+                          })
+                        }
+                        className="btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold cursor-pointer"
+                      >
+                        <Plus className="h-3 w-3" />
+                        <span>{isAr ? 'إضافة ميزة' : 'Add Feature'}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    {Array.from({
+                      length: Math.max(
+                        selectedPlan.featuresAr?.length ?? 0,
+                        selectedPlan.featuresEn?.length ?? 0
+                      ),
+                    }).map((_, idx) => {
+                      const arList = selectedPlan.featuresAr ?? [];
+                      const enList = selectedPlan.featuresEn ?? [];
+                      return (
+                        <div
+                          key={idx}
+                          className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center"
+                        >
+                          <input
+                            type="text"
+                            dir="rtl"
+                            disabled={!canEdit}
+                            value={arList[idx] ?? ''}
+                            placeholder={isAr ? `ميزة ${idx + 1} بالعربية...` : `Feature ${idx + 1} (AR)`}
+                            onChange={(e) => {
+                              const nextAr = [...arList];
+                              nextAr[idx] = e.target.value;
+                              handlePlanChange(selectedPlan, { featuresAr: nextAr });
+                            }}
+                            className="md:col-span-6 rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                          />
+                          <input
+                            type="text"
+                            dir="ltr"
+                            disabled={!canEdit}
+                            value={enList[idx] ?? ''}
+                            placeholder={`Feature ${idx + 1} (EN)`}
+                            onChange={(e) => {
+                              const nextEn = [...enList];
+                              nextEn[idx] = e.target.value;
+                              handlePlanChange(selectedPlan, { featuresEn: nextEn });
+                            }}
+                            className="md:col-span-5 rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                          />
+                          {canEdit && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handlePlanChange(selectedPlan, {
+                                  featuresAr: arList.filter((_, i) => i !== idx),
+                                  featuresEn: enList.filter((_, i) => i !== idx),
+                                })
+                              }
+                              className="md:col-span-1 btn-danger h-9 rounded-xl flex items-center justify-center cursor-pointer"
+                              aria-label={isAr ? 'حذف الميزة' : 'Remove feature'}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
