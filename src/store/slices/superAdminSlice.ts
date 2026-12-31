@@ -23,6 +23,7 @@ import type {
   ManualPaymentRequest,
   MediaAssetItem,
   MonthlyCostsSummary,
+  MonthlyExpenseItem,
   OverviewKpis,
   PartnerReferralCode,
   PaymentGatewayConfig,
@@ -202,6 +203,20 @@ export const fetchMonthlyCostsThunk = createAsyncThunk(
     const monthlyCosts = await superAdminApi.getMonthlyCosts();
     dispatch(setDemoMode(superAdminApi.isDemoMode()));
     return monthlyCosts;
+  }
+);
+
+export const upsertExpenseThunk = createAsyncThunk(
+  'superAdmin/upsertExpense',
+  async (item: MonthlyExpenseItem) => {
+    return superAdminApi.upsertExpenseItem(item);
+  }
+);
+
+export const deleteExpenseThunk = createAsyncThunk(
+  'superAdmin/deleteExpense',
+  async (id: string) => {
+    return superAdminApi.deleteExpenseItem(id);
   }
 );
 
@@ -1039,6 +1054,12 @@ const superAdminSlice = createSlice({
         state.overviewLoading = false;
       })
       .addCase(fetchMonthlyCostsThunk.fulfilled, (state, action) => {
+        state.monthlyCosts = action.payload;
+      })
+      .addCase(upsertExpenseThunk.fulfilled, (state, action) => {
+        state.monthlyCosts = action.payload;
+      })
+      .addCase(deleteExpenseThunk.fulfilled, (state, action) => {
         state.monthlyCosts = action.payload;
       })
       .addCase(fetchPaymentRequestsThunk.pending, (state) => {

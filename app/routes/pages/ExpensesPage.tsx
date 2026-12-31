@@ -1,8 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Area,
-  AreaChart,
+  AlertTriangle,
+  BarChart3,
+  Bell,
+  CheckCircle2,
+  CreditCard,
+  DollarSign,
+  Edit3,
+  Globe,
+  HardDrive,
+  Plus,
+  Receipt,
+  Server,
+  Sparkles,
+  Trash2,
+  TrendingUp,
+} from 'lucide-react';
+import {
   Bar,
   BarChart,
   CartesianGrid,
@@ -14,31 +29,24 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import {
-  AlertTriangle,
-  BarChart3,
-  Bell,
-  CheckCircle2,
-  DollarSign,
-  Globe,
-  HardDrive,
-  Receipt,
-  Server,
-  Sparkles,
-  TrendingUp,
-} from 'lucide-react';
+import { useAuth } from '../../../app/context/useAuth';
 import { useTranslation } from '../../../app/context/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
 import {
+  deleteExpenseThunk,
   fetchMonthlyCostsThunk,
   fetchOverviewData,
+  fetchPaymentRequestsThunk,
   fetchPlansAndConfigThunk,
+  upsertExpenseThunk,
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
+import { useToast } from '../../../src/components/common/useToast';
 import { SpotlightCard } from '../../../src/components/ui/SpotlightCard';
 import { LtrNumber } from '../../../src/components/ui/LtrNumber';
 import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
+import Select from '../../../src/components/ui/Select';
 import type { ExpenseCategory, MonthlyExpenseItem } from '../../../src/types/superAdmin';
 
 type FinanceTab = 'costs' | 'revenue' | 'analysis';
@@ -68,6 +76,12 @@ const CATEGORY_LABELS: Record<ExpenseCategory, { en: string; ar: string }> = {
   messaging_ops: { en: 'Messaging & Ops', ar: 'الإشعارات والتشغيل' },
 };
 
+const CYCLE_LABELS: Record<MonthlyExpenseItem['billingCycle'], { en: string; ar: string }> = {
+  monthly: { en: 'Fixed Monthly', ar: 'ثابت شهرياً' },
+  usage_based: { en: 'Usage-Based', ar: 'حسب الاستهلاك' },
+  annual_amortized: { en: 'Annual (Amortized)', ar: 'سنوي مقسم شهرياً' },
+};
+
 const CHART_COLORS = ['#38BDF8', '#5EEAD4', '#818CF8', '#FBBF24', '#FDA4AF'];
 
 const TOOLTIP_STYLE = {
@@ -78,15 +92,34 @@ const TOOLTIP_STYLE = {
   fontSize: '12px',
 };
 
+const EMPTY_EXPENSE_DRAFT: MonthlyExpenseItem = {
+  id: '',
+  category: 'infrastructure',
+  nameEn: '',
+  nameAr: '',
+  provider: '',
+  monthlyCostEgp: 0,
+  monthlyCostUsd: 0,
+  billingCycle: 'monthly',
+  usageSummaryEn: '',
+  usageSummaryAr: '',
+  details: [],
+  lastUpdatedAt: new Date().toISOString(),
+};
+
 const ExpensesPage = () => {
   const { locale } = useTranslation();
   const isAr = locale === 'ar';
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const { can } = useAuth();
+  const { showToast } = useToast();
+  const canManage = can('manage_plans');
 
   const monthlyCosts = useAppSelector((state) => state.superAdmin.monthlyCosts);
   const overview = useAppSelector((state) => state.superAdmin.overview);
   const plans = useAppSelector((state) => state.superAdmin.plans);
+  const paymentRequests = useAppSelector((state) => state.superAdmin.paymentRequests);
   const loading = useAppSelector((state) => state.superAdmin.overviewLoading);
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -94,7 +127,10 @@ const ExpensesPage = () => {
   const activeTab: FinanceTab =
     rawTab === 'revenue' || rawTab === 'analysis' ? rawTab : 'costs';
   const setActiveTab = (tab: FinanceTab) => setSearchParams({ tab });
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [draft, setDraft] = useState<MonthlyExpenseItem>(EMPTY_EXPENSE_DRAFT);
 
   useEffect(() => {
     void dispatch(fetchMonthlyCostsThunk());
@@ -104,7 +140,10 @@ const ExpensesPage = () => {
     if (plans.length === 0) {
       void dispatch(fetchPlansAndConfigThunk());
     }
-  }, [dispatch, overview, plans.length]);
+    if (paymentRequests.length === 0) {
+      void dispatch(fetchPaymentRequestsThunk('all'));
+    }
+  }, [dispatch, overview, plans.length, paymentRequests.length]);
 
   const items = useMemo(() => monthlyCosts?.items ?? [], [monthlyCosts]);
 
@@ -113,13 +152,17 @@ const ExpensesPage = () => {
     return items.find((i) => i.id === selectedId) ?? items[0];
   }, [items, selectedId]);
 
+  const starterPrice = useMemo(
+    () => plans.find((p) => p.planId === 'starter')?.monthlyPriceEgp ?? 590,
+    [plans]
+  );
+  const proPrice = useMemo(
+    () => plans.find((p) => p.planId === 'pro_brand')?.monthlyPriceEgp ?? 950,
+    [plans]
+  );
+
   const revenueRows = useMemo<RevenueStreamRow[]>(() => {
     if (!overview) return [];
-    const starterPlan = plans.find((p) => p.planId === 'starter');
-    const proPlan = plans.find((p) => p.planId === 'pro_brand');
-    const starterPrice = starterPlan?.monthlyPriceEgp ?? 590;
-    const proPrice = proPlan?.monthlyPriceEgp ?? 950;
-
     const starterRev = overview.tenantsBreakdown.starter * starterPrice;
     const proRev = overview.tenantsBreakdown.proBrand * proPrice;
     const totalCalc = Math.max(1, starterRev + proRev);
@@ -158,7 +201,7 @@ const ExpensesPage = () => {
         sharePct: 0,
       },
     ];
-  }, [overview, plans, isAr]);
+  }, [overview, starterPrice, proPrice, isAr]);
 
   const costChartData = useMemo(
     () =>
@@ -169,27 +212,37 @@ const ExpensesPage = () => {
     [items, isAr]
   );
 
-  const mrrEgp = overview?.mrrEgp ?? 0;
-  const totalCostsEgp = monthlyCosts?.totalEgp ?? 0;
+  const fixedCostsEgp = useMemo(
+    () =>
+      items
+        .filter((i) => i.billingCycle !== 'usage_based')
+        .reduce((s, i) => s + i.monthlyCostEgp, 0),
+    [items]
+  );
+  const variableCostsEgp = useMemo(
+    () =>
+      items
+        .filter((i) => i.billingCycle === 'usage_based')
+        .reduce((s, i) => s + i.monthlyCostEgp, 0),
+    [items]
+  );
 
-  // 6-month trajectory derived from current MRR & Costs
-  const trendData = useMemo(() => {
-    const factors = [0.58, 0.67, 0.76, 0.85, 0.93, 1.0];
-    const costFactors = [0.78, 0.82, 0.86, 0.91, 0.96, 1.0];
-    const months = isAr
-      ? ['يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
-      : ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return months.map((month, idx) => {
-      const revenue = Math.round(mrrEgp * factors[idx]);
-      const costs = Math.round(totalCostsEgp * costFactors[idx]);
-      return {
-        month,
-        revenue,
-        costs,
-        profit: revenue - costs,
-      };
-    });
-  }, [mrrEgp, totalCostsEgp, isAr]);
+  const approvedInstaPay = useMemo(
+    () => paymentRequests.filter((r) => r.status === 'approved'),
+    [paymentRequests]
+  );
+  const pendingInstaPay = useMemo(
+    () => paymentRequests.filter((r) => r.status === 'pending_verification'),
+    [paymentRequests]
+  );
+  const collectedInstaPayEgp = useMemo(
+    () => approvedInstaPay.reduce((s, r) => s + r.expectedAmountEgp, 0),
+    [approvedInstaPay]
+  );
+  const pendingInstaPayEgp = useMemo(
+    () => pendingInstaPay.reduce((s, r) => s + r.expectedAmountEgp, 0),
+    [pendingInstaPay]
+  );
 
   if (!monthlyCosts) {
     return (
@@ -207,21 +260,19 @@ const ExpensesPage = () => {
     );
   }
 
-  const aiSharePct = Math.round(
-    (monthlyCosts.aiCostEgp / Math.max(1, monthlyCosts.totalEgp)) * 100
-  );
+  const mrrEgp = overview?.mrrEgp ?? 0;
   const arrEgp = overview?.arrEgp ?? mrrEgp * 12;
-  const netProfitEgp = mrrEgp - monthlyCosts.totalEgp;
+  const totalCostsEgp = monthlyCosts.totalEgp;
+  const netProfitEgp = mrrEgp - totalCostsEgp;
   const annualizedNetProfitEgp = netProfitEgp * 12;
   const netMarginPct = mrrEgp > 0 ? Math.round((netProfitEgp / mrrEgp) * 100) : 0;
   const costRatioPct =
-    mrrEgp > 0 ? Number(((monthlyCosts.totalEgp / mrrEgp) * 100).toFixed(1)) : 0;
-
-  // ROI & SaaS Unit Economics
+    mrrEgp > 0 ? Number(((totalCostsEgp / mrrEgp) * 100).toFixed(1)) : 0;
   const operatingRoiPct =
-    monthlyCosts.totalEgp > 0
-      ? Math.round((netProfitEgp / monthlyCosts.totalEgp) * 100)
-      : 0;
+    totalCostsEgp > 0 ? Math.round((netProfitEgp / totalCostsEgp) * 100) : 0;
+  const aiSharePct = Math.round(
+    (monthlyCosts.aiCostEgp / Math.max(1, totalCostsEgp)) * 100
+  );
   const aiRoiMultiple =
     monthlyCosts.aiCostEgp > 0
       ? Number((mrrEgp / monthlyCosts.aiCostEgp).toFixed(1))
@@ -235,25 +286,67 @@ const ExpensesPage = () => {
     (overview?.tenantsBreakdown.free ?? 0);
   const arpuEgp = paidTenants > 0 ? Math.round(mrrEgp / paidTenants) : 0;
   const costPerTenantEgp =
-    totalActiveTenants > 0 ? Number((monthlyCosts.totalEgp / totalActiveTenants).toFixed(2)) : 0;
-  const estimatedAvgLifespanMonths = 14;
-  const ltvEgp = arpuEgp * estimatedAvgLifespanMonths;
-  // Organic + WhatsApp + referral CAC estimate based on monthly messaging/ops + onboarding AI cost
-  const cacEgp = Math.max(45, Math.round((monthlyCosts.aiCostEgp + 82.5) / Math.max(1, paidTenants * 0.15)));
-  const ltvToCac = cacEgp > 0 ? Number((ltvEgp / cacEgp).toFixed(1)) : 0;
-  const paybackMonths = arpuEgp > 0 ? Number((cacEgp / arpuEgp).toFixed(2)) : 0;
-  const breakEvenProTenants = Math.ceil(monthlyCosts.totalEgp / 950);
+    totalActiveTenants > 0 ? Number((totalCostsEgp / totalActiveTenants).toFixed(2)) : 0;
+  const breakEvenProTenants = Math.ceil(totalCostsEgp / Math.max(1, proPrice));
+  const breakEvenStarterTenants = Math.ceil(totalCostsEgp / Math.max(1, starterPrice));
+  const coverageMultiple =
+    totalCostsEgp > 0 ? Number((mrrEgp / totalCostsEgp).toFixed(1)) : 0;
 
   const pnlWaterfallData = [
     { name: isAr ? 'الإيرادات (MRR)' : 'Gross MRR', amount: mrrEgp, fill: '#5EEAD4' },
-    { name: isAr ? 'المصاريف' : 'Total Costs', amount: monthlyCosts.totalEgp, fill: '#FDA4AF' },
-    { name: isAr ? 'صافي الربح' : 'Net Profit', amount: Math.max(0, netProfitEgp), fill: '#38BDF8' },
+    { name: isAr ? 'المصاريف' : 'Total Costs', amount: totalCostsEgp, fill: '#FDA4AF' },
+    {
+      name: isAr ? 'صافي الربح' : 'Net Profit',
+      amount: Math.max(0, netProfitEgp),
+      fill: '#38BDF8',
+    },
   ];
 
   const ActiveIcon = activeExpense ? EXPENSE_ICON_MAP[activeExpense.category] : Receipt;
   const activeSharePct = activeExpense
-    ? Math.round((activeExpense.monthlyCostEgp / Math.max(1, monthlyCosts.totalEgp)) * 100)
+    ? Math.round((activeExpense.monthlyCostEgp / Math.max(1, totalCostsEgp)) * 100)
     : 0;
+
+  const openAddModal = () => {
+    setDraft({ ...EMPTY_EXPENSE_DRAFT, lastUpdatedAt: new Date().toISOString() });
+    setModalOpen(true);
+  };
+
+  const openEditModal = (item: MonthlyExpenseItem) => {
+    setDraft({ ...item });
+    setModalOpen(true);
+  };
+
+  const handleSaveExpense = async () => {
+    if (!draft.nameEn.trim() && !draft.nameAr.trim()) return;
+    const finalNameEn = draft.nameEn.trim() || draft.nameAr.trim();
+    const finalNameAr = draft.nameAr.trim() || draft.nameEn.trim();
+    const res = await dispatch(
+      upsertExpenseThunk({
+        ...draft,
+        nameEn: finalNameEn,
+        nameAr: finalNameAr,
+        provider: draft.provider.trim() || 'Manual Entry',
+        usageSummaryEn: draft.usageSummaryEn.trim() || 'Recorded monthly cost',
+        usageSummaryAr: draft.usageSummaryAr.trim() || 'مصروف شهري مسجل',
+      })
+    );
+    setModalOpen(false);
+    if (upsertExpenseThunk.fulfilled.match(res)) {
+      showToast(
+        isAr ? 'تم حفظ المصروف وتحديث الإجمالي' : 'Expense saved & totals updated',
+        'success'
+      );
+    }
+  };
+
+  const handleDeleteExpense = async (item: MonthlyExpenseItem) => {
+    const res = await dispatch(deleteExpenseThunk(item.id));
+    if (deleteExpenseThunk.fulfilled.match(res)) {
+      if (selectedId === item.id) setSelectedId(null);
+      showToast(isAr ? 'تم حذف المصروف' : 'Expense deleted', 'info');
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -280,15 +373,27 @@ const ExpensesPage = () => {
         onRefresh={() => {
           void dispatch(fetchMonthlyCostsThunk());
           void dispatch(fetchOverviewData());
+          void dispatch(fetchPaymentRequestsThunk('all'));
         }}
         isRefreshing={loading}
-      />
+      >
+        {canManage && activeTab === 'costs' && (
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>{isAr ? 'إضافة مصروف' : 'Add Expense'}</span>
+          </button>
+        )}
+      </PageHeader>
 
       {/* 4 Top Executive Financial KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <TelemetryKpiCard
           title={isAr ? 'إجمالي المصاريف الشهرية' : 'Total Monthly Costs'}
-          value={`${monthlyCosts.totalEgp.toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`}
+          value={`${totalCostsEgp.toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`}
           subValue={`$${monthlyCosts.totalUsd.toFixed(2)} USD · ${items.length} ${isAr ? 'بنود' : 'items'}`}
           icon={Receipt}
           variant="warning"
@@ -321,7 +426,7 @@ const ExpensesPage = () => {
         <TelemetryKpiCard
           title={isAr ? 'صافي الربح & ROI' : 'Net Profit & ROI'}
           value={`${netProfitEgp.toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`}
-          subValue={`ROI: ${operatingRoiPct.toLocaleString()}% · LTV:CAC ${ltvToCac}x`}
+          subValue={`ROI: ${operatingRoiPct.toLocaleString()}% · ${coverageMultiple}x ${isAr ? 'تغطية' : 'coverage'}`}
           icon={BarChart3}
           variant={netProfitEgp >= 0 ? 'primary' : 'destructive'}
           progress={{ value: Math.max(0, Math.min(100, netMarginPct)) }}
@@ -348,16 +453,22 @@ const ExpensesPage = () => {
         />
       </div>
 
-      {/* ─── TAB 1: COSTS & EXPENSES (WITH VISUAL BREAKDOWN CHART) ─────────────── */}
+      {/* ─── SECTION 1: COSTS & EXPENSES (INTERACTIVE + CRUD) ──────────────── */}
       {activeTab === 'costs' && (
         <div className="space-y-5">
-          {/* Cost Distribution Chart + Inspector */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <SpotlightCard variant="sky" className="lg:col-span-5">
               <div className="p-4 space-y-4">
-                <h2 className="text-sm font-bold text-[#F8FAFC]">
-                  {isAr ? 'توزيع المصاريف الشهرية' : 'Monthly Cost Distribution'}
-                </h2>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-[#F8FAFC]">
+                    {isAr ? 'توزيع المصاريف الشهرية' : 'Monthly Cost Distribution'}
+                  </h2>
+                  <span className="text-[11px] font-mono text-[#94A3B8]">
+                    {isAr ? 'ثابت:' : 'Fixed:'} {fixedCostsEgp.toLocaleString()} ·{' '}
+                    {isAr ? 'متغير:' : 'Var:'} {variableCostsEgp.toLocaleString()}
+                  </span>
+                </div>
+
                 <div className="h-52 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
@@ -372,15 +483,15 @@ const ExpensesPage = () => {
                         paddingAngle={3}
                       >
                         {costChartData.map((_, idx) => (
-                          <Cell
-                            key={idx}
-                            fill={CHART_COLORS[idx % CHART_COLORS.length]}
-                          />
+                          <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
                         ))}
                       </Pie>
                       <Tooltip
                         contentStyle={TOOLTIP_STYLE}
-                        formatter={(val) => [`${Number(val).toLocaleString()} EGP`, isAr ? 'التكلفة' : 'Cost']}
+                        formatter={(val) => [
+                          `${Number(val).toLocaleString()} EGP`,
+                          isAr ? 'التكلفة' : 'Cost',
+                        ]}
                       />
                     </PieChart>
                   </ResponsiveContainer>
@@ -391,7 +502,7 @@ const ExpensesPage = () => {
                     const Icon = EXPENSE_ICON_MAP[item.category];
                     const isSelected = activeExpense?.id === item.id;
                     const share = Math.round(
-                      (item.monthlyCostEgp / Math.max(1, monthlyCosts.totalEgp)) * 100
+                      (item.monthlyCostEgp / Math.max(1, totalCostsEgp)) * 100
                     );
                     return (
                       <button
@@ -448,7 +559,10 @@ const ExpensesPage = () => {
                           {isAr ? activeExpense.nameAr : activeExpense.nameEn}
                         </h3>
                         <p className="text-xs text-[#94A3B8]">
-                          {activeExpense.provider} · {activeExpense.billingCycle}
+                          {activeExpense.provider} ·{' '}
+                          {isAr
+                            ? CYCLE_LABELS[activeExpense.billingCycle].ar
+                            : CYCLE_LABELS[activeExpense.billingCycle].en}
                         </p>
                       </div>
                     </div>
@@ -471,46 +585,72 @@ const ExpensesPage = () => {
                     {isAr ? activeExpense.usageSummaryAr : activeExpense.usageSummaryEn}
                   </p>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {activeExpense.details.map((d) => (
-                      <div
-                        key={d.labelEn}
-                        className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[rgba(15,23,42,0.7)] p-3.5"
-                      >
-                        <span className="text-[11px] text-[#94A3B8] block">
-                          {isAr ? d.labelAr : d.labelEn}
-                        </span>
-                        <span className="text-sm font-bold text-[#F8FAFC] mt-1 block font-mono">
-                          {d.value}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                  {activeExpense.details.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {activeExpense.details.map((d) => (
+                        <div
+                          key={d.labelEn}
+                          className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[rgba(15,23,42,0.7)] p-3.5"
+                        >
+                          <span className="text-[11px] text-[#94A3B8] block">
+                            {isAr ? d.labelAr : d.labelEn}
+                          </span>
+                          <span className="text-sm font-bold text-[#F8FAFC] mt-1 block font-mono">
+                            {d.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[rgba(255,255,255,0.08)] text-[11px] text-[#94A3B8]">
                     <span>
                       {isAr ? 'آخر تحديث:' : 'Last updated:'}{' '}
                       {new Date(activeExpense.lastUpdatedAt).toLocaleString()}
                     </span>
-                    {activeExpense.category === 'ai' && (
-                      <Link
-                        to="/ai-imports"
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#38BDF8] px-3.5 py-2 text-xs font-bold text-[#0F172A] hover:opacity-90"
-                      >
-                        <Sparkles className="h-3.5 w-3.5" />
-                        <span>{isAr ? 'فتح مراقب استيراد الـ AI' : 'Open AI Importer Monitor'}</span>
-                      </Link>
-                    )}
-                    {(activeExpense.category === 'storage' ||
-                      activeExpense.category === 'infrastructure') && (
-                      <Link
-                        to="/security"
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3.5 py-2 text-xs font-bold text-[#7DD3FC] hover:bg-[#38BDF8]/20"
-                      >
-                        <Server className="h-3.5 w-3.5" />
-                        <span>{isAr ? 'فحص صحة النظام والتخزين' : 'Inspect System Health'}</span>
-                      </Link>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {canManage && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(activeExpense)}
+                            className="btn-secondary inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                            <span>{isAr ? 'تعديل' : 'Edit'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteExpense(activeExpense)}
+                            className="btn-danger inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>{isAr ? 'حذف' : 'Delete'}</span>
+                          </button>
+                        </>
+                      )}
+                      {activeExpense.category === 'ai' && (
+                        <Link
+                          to="/ai-imports"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#38BDF8] px-3.5 py-1.5 text-xs font-bold text-[#0F172A] hover:opacity-90"
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <span>
+                            {isAr ? 'فتح مراقب استيراد الـ AI' : 'Open AI Importer Monitor'}
+                          </span>
+                        </Link>
+                      )}
+                      {(activeExpense.category === 'storage' ||
+                        activeExpense.category === 'infrastructure') && (
+                        <Link
+                          to="/security?tab=team_health"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3.5 py-1.5 text-xs font-bold text-[#7DD3FC] hover:bg-[#38BDF8]/20"
+                        >
+                          <Server className="h-3.5 w-3.5" />
+                          <span>{isAr ? 'فحص صحة النظام والتخزين' : 'Inspect System Health'}</span>
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}
@@ -546,6 +686,18 @@ const ExpensesPage = () => {
                   cell: ({ row }) => (
                     <span className="px-2 py-0.5 rounded-lg bg-primary/10 text-primary text-[11px] font-bold whitespace-nowrap">
                       {isAr ? CATEGORY_LABELS[row.category].ar : CATEGORY_LABELS[row.category].en}
+                    </span>
+                  ),
+                },
+                {
+                  id: 'cycle',
+                  header: isAr ? 'النوع' : 'Billing',
+                  accessorKey: 'billingCycle',
+                  cell: ({ row }) => (
+                    <span className="text-xs text-[var(--text-secondary)] whitespace-nowrap">
+                      {isAr
+                        ? CYCLE_LABELS[row.billingCycle].ar
+                        : CYCLE_LABELS[row.billingCycle].en}
                     </span>
                   ),
                 },
@@ -589,48 +741,14 @@ const ExpensesPage = () => {
         </div>
       )}
 
-      {/* ─── TAB 2: REVENUE & MRR (WITH TREND & PLAN CHARTS) ──────────────────── */}
+      {/* ─── SECTION 2: REAL REVENUE & INSTAPAY CASH COLLECTION ─────────────── */}
       {activeTab === 'revenue' && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <SpotlightCard variant="sky" className="lg:col-span-7">
               <div className="p-5 space-y-3">
                 <h2 className="text-sm font-bold text-[#F8FAFC]">
-                  {isAr ? 'نمو الإيرادات مقابل التكاليف (6 أشهر)' : '6-Month Revenue vs. Costs Trajectory'}
-                </h2>
-                <div className="h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={trendData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                      <XAxis dataKey="month" stroke="#94A3B8" fontSize={11} />
-                      <YAxis stroke="#94A3B8" fontSize={11} />
-                      <Tooltip contentStyle={TOOLTIP_STYLE} />
-                      <Area
-                        type="monotone"
-                        dataKey="revenue"
-                        name={isAr ? 'الإيرادات' : 'Revenue'}
-                        stroke="#5EEAD4"
-                        fill="rgba(94, 234, 212, 0.18)"
-                        strokeWidth={2}
-                      />
-                      <Area
-                        type="monotone"
-                        dataKey="costs"
-                        name={isAr ? 'المصاريف' : 'Costs'}
-                        stroke="#FDA4AF"
-                        fill="rgba(253, 164, 175, 0.14)"
-                        strokeWidth={2}
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            </SpotlightCard>
-
-            <SpotlightCard variant="default" className="lg:col-span-5">
-              <div className="p-5 space-y-3">
-                <h2 className="text-sm font-bold text-[#F8FAFC]">
-                  {isAr ? 'الإيرادات حسب الباقة' : 'Monthly Revenue by Plan'}
+                  {isAr ? 'الإيراد الشهري المتكرر حسب الباقة' : 'Monthly Recurring Revenue by Plan'}
                 </h2>
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
@@ -650,10 +768,82 @@ const ExpensesPage = () => {
                 </div>
               </div>
             </SpotlightCard>
+
+            <SpotlightCard variant="default" className="lg:col-span-5">
+              <div className="p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-[rgba(255,255,255,0.08)]">
+                  <h2 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
+                    <CreditCard className="h-4 w-4 text-[#5EEAD4]" />
+                    <span>{isAr ? 'تحصيل InstaPay الفعلي' : 'InstaPay Cash Collection'}</span>
+                  </h2>
+                  <Link
+                    to="/payments"
+                    className="text-xs font-bold text-[#38BDF8] hover:underline"
+                  >
+                    {isAr ? 'فتح الطابور' : 'Open Queue'}
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="glass-obsidian-recessed rounded-xl p-3.5">
+                    <span className="text-[11px] text-[#94A3B8] block">
+                      {isAr ? 'محصّل ومفعّل' : 'Collected & Approved'}
+                    </span>
+                    <p className="text-lg font-black text-[#5EEAD4] mt-1 font-mono">
+                      {collectedInstaPayEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+                    </p>
+                    <span className="text-[11px] text-[#94A3B8]">
+                      {approvedInstaPay.length} {isAr ? 'عملية' : 'payments'}
+                    </span>
+                  </div>
+                  <div className="glass-obsidian-recessed rounded-xl p-3.5">
+                    <span className="text-[11px] text-[#94A3B8] block">
+                      {isAr ? 'معلّق بانتظار التأكيد' : 'Pending Verification'}
+                    </span>
+                    <p className="text-lg font-black text-[#FBBF24] mt-1 font-mono">
+                      {pendingInstaPayEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+                    </p>
+                    <span className="text-[11px] text-[#94A3B8]">
+                      {pendingInstaPay.length} {isAr ? 'طلبات' : 'requests'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <span className="text-[11px] font-semibold text-[#94A3B8] block">
+                    {isAr ? 'أحدث تحويلات InstaPay:' : 'Latest InstaPay Requests:'}
+                  </span>
+                  {paymentRequests.slice(0, 3).map((r) => (
+                    <div
+                      key={r.id}
+                      className="glass-obsidian-recessed rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold text-[#F8FAFC] truncate">{r.businessName}</p>
+                        <p className="text-[10px] text-[#94A3B8]">
+                          {r.planId} · {r.billingCycle}
+                        </p>
+                      </div>
+                      <span
+                        className={`font-mono font-bold shrink-0 ${
+                          r.status === 'approved'
+                            ? 'text-[#5EEAD4]'
+                            : r.status === 'rejected'
+                              ? 'text-[#FDA4AF]'
+                              : 'text-[#FBBF24]'
+                        }`}
+                      >
+                        {r.expectedAmountEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </SpotlightCard>
           </div>
 
           <DataTable<RevenueStreamRow>
-            title={isAr ? 'توزيع الإيرادات حسب الباقة' : 'Revenue Breakdown by Plan'}
+            title={isAr ? 'توزيع الإيرادات والمطاعم حسب الباقة' : 'Revenue & Tenants by Plan'}
             data={revenueRows}
             keyExtractor={(r) => r.id}
             hideToolbar
@@ -704,7 +894,9 @@ const ExpensesPage = () => {
                   accessorKey: 'sharePct',
                   align: 'end',
                   cell: ({ row }) => (
-                    <span className="font-mono text-xs text-[var(--text-muted)]">{row.sharePct}%</span>
+                    <span className="font-mono text-xs text-[var(--text-muted)]">
+                      {row.sharePct}%
+                    </span>
                   ),
                 },
               ] satisfies DataTableColumn<RevenueStreamRow>[]
@@ -713,10 +905,9 @@ const ExpensesPage = () => {
         </div>
       )}
 
-      {/* ─── TAB 3: ROI, P&L & FULL UNIT ECONOMICS ANALYSIS ───────────────────── */}
+      {/* ─── SECTION 3: VERIFIABLE P&L, BREAK-EVEN & UNIT COST ANALYSIS ──────── */}
       {activeTab === 'analysis' && (
         <div className="space-y-5">
-          {/* P&L Waterfall Chart + Executive ROI Card */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <SpotlightCard variant="sky" className="lg:col-span-6">
               <div className="p-5 space-y-3">
@@ -744,7 +935,7 @@ const ExpensesPage = () => {
             <SpotlightCard variant="default" className="lg:col-span-6">
               <div className="p-5 space-y-4">
                 <h2 className="text-sm font-bold text-[#F8FAFC] pb-2 border-b border-[rgba(255,255,255,0.08)]">
-                  {isAr ? 'مؤشرات العائد على الاستثمار (ROI & SaaS Health)' : 'ROI & SaaS Unit Economics'}
+                  {isAr ? 'الربحية ونقطة التعادل (Real Metrics)' : 'Profitability & Break-Even'}
                 </h2>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -758,118 +949,272 @@ const ExpensesPage = () => {
                   </div>
                   <div className="rounded-xl glass-obsidian-recessed p-3">
                     <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'عائد الـ AI (MRR / AI)' : 'AI Leverage'}
+                      {isAr ? 'هامش الربح الصافي' : 'Net Profit Margin'}
                     </span>
                     <span className="text-lg font-black text-[#38BDF8] mt-1 block font-mono">
-                      {aiRoiMultiple}x
+                      {netMarginPct}%
                     </span>
                   </div>
                   <div className="rounded-xl glass-obsidian-recessed p-3">
                     <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'نسبة LTV : CAC' : 'LTV : CAC Ratio'}
+                      {isAr ? 'تغطية المصاريف' : 'Cost Coverage'}
                     </span>
-                    <span className="text-lg font-black text-[#5EEAD4] mt-1 block font-mono">
-                      {ltvToCac}x
-                    </span>
-                  </div>
-                  <div className="rounded-xl glass-obsidian-recessed p-3">
-                    <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'القيمة الدائمة (LTV)' : 'Customer LTV'}
-                    </span>
-                    <span className="text-base font-black text-[#F8FAFC] mt-1 block font-mono">
-                      {ltvEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+                    <span className="text-lg font-black text-[#F8FAFC] mt-1 block font-mono">
+                      {coverageMultiple}x
                     </span>
                   </div>
                   <div className="rounded-xl glass-obsidian-recessed p-3">
                     <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'تكلفة الاستحواذ (CAC)' : 'Est. CAC'}
+                      {isAr ? 'متوسط العائد/مدفوع' : 'Paid ARPU'}
                     </span>
-                    <span className="text-base font-black text-[#F8FAFC] mt-1 block font-mono">
-                      {cacEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
-                    </span>
-                  </div>
-                  <div className="rounded-xl glass-obsidian-recessed p-3">
-                    <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'فترة الاسترداد' : 'CAC Payback'}
-                    </span>
-                    <span className="text-base font-black text-[#7DD3FC] mt-1 block font-mono">
-                      {paybackMonths} {isAr ? 'شهر' : 'mo'}
-                    </span>
-                  </div>
-                  <div className="rounded-xl glass-obsidian-recessed p-3">
-                    <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'متوسط العائد (ARPU)' : 'Paid ARPU'}
-                    </span>
-                    <span className="text-base font-black text-[#F8FAFC] mt-1 block font-mono">
+                    <span className="text-base font-bold text-[#F8FAFC] mt-1 block font-mono">
                       {arpuEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
                     </span>
                   </div>
                   <div className="rounded-xl glass-obsidian-recessed p-3">
                     <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'التكلفة / مطعم نشط' : 'Cost / Tenant'}
+                      {isAr ? 'التكلفة لكل مطعم نشط' : 'Cost / Active Tenant'}
                     </span>
-                    <span className="text-base font-black text-[#F8FAFC] mt-1 block font-mono">
+                    <span className="text-base font-bold text-[#FBBF24] mt-1 block font-mono">
                       {costPerTenantEgp} {isAr ? 'ج.م' : 'EGP'}
                     </span>
                   </div>
                   <div className="rounded-xl glass-obsidian-recessed p-3">
                     <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'صافي الربح السنوي' : 'Annualized Net'}
+                      {isAr ? 'نقطة التعادل' : 'Break-Even'}
                     </span>
-                    <span className="text-base font-black text-[#5EEAD4] mt-1 block font-mono">
-                      {annualizedNetProfitEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+                    <span className="text-base font-bold text-[#F8FAFC] mt-1 block font-mono">
+                      {breakEvenProTenants} Pro / {breakEvenStarterTenants} Starter
                     </span>
                   </div>
+                </div>
+
+                <div className="rounded-xl border border-[#38BDF8]/25 bg-[#38BDF8]/8 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-[#CBD5E1]">
+                    {isAr ? 'صافي الربح السنوي المتوقع:' : 'Projected Annualized Net Profit:'}
+                  </span>
+                  <span className="font-mono font-black text-base text-[#5EEAD4]">
+                    {annualizedNetProfitEgp.toLocaleString()} {isAr ? 'ج.م / سنة' : 'EGP / yr'}
+                  </span>
                 </div>
               </div>
             </SpotlightCard>
           </div>
 
-          {/* Actionable Executive Insights */}
           <SpotlightCard variant="default">
             <div className="p-5 space-y-3">
-              <h2 className="text-sm font-bold text-[#F8FAFC]">
-                {isAr ? 'توصيات وتحليلات مالية تلقائية' : 'Actionable Financial Insights'}
-              </h2>
+              <h3 className="text-sm font-bold text-[#F8FAFC]">
+                {isAr ? 'ملخص الأداء الفعلي' : 'Real Financial Summary'}
+              </h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1">
-                  <p className="font-bold text-emerald-400 flex items-center gap-1.5">
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>{isAr ? 'هامش ربح ممتاز' : 'Healthy SaaS Margin'}</span>
-                  </p>
-                  <p className="text-[#CBD5E1]">
-                    {isAr
-                      ? `نسبة المصاريف ${costRatioPct}% فقط من MRR، وتغطي باقات ${breakEvenProTenants} مطعم Pro كامل التكاليف الشهرية.`
-                      : `Operating costs are only ${costRatioPct}% of MRR. Just ${breakEvenProTenants} Pro Brand tenants cover 100% of monthly spend.`}
-                  </p>
+                <div className="rounded-xl glass-obsidian-recessed p-3.5 flex items-start gap-2.5">
+                  <CheckCircle2 className="h-4 w-4 text-[#5EEAD4] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-[#F8FAFC]">
+                      {isAr ? 'المصاريف الثابتة مقابل المتغيرة' : 'Fixed vs. Variable Burn'}
+                    </p>
+                    <p className="text-[#94A3B8] mt-1">
+                      {isAr
+                        ? `التكاليف الثابتة ${fixedCostsEgp.toLocaleString()} ج.م/شهر والمتغيرة ${variableCostsEgp.toLocaleString()} ج.م/شهر.`
+                        : `Fixed baseline is ${fixedCostsEgp.toLocaleString()} EGP/mo; usage-based spend is ${variableCostsEgp.toLocaleString()} EGP/mo.`}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="rounded-xl border border-[#38BDF8]/30 bg-[#38BDF8]/10 p-3.5 space-y-1">
-                  <p className="font-bold text-[#7DD3FC] flex items-center gap-1.5">
-                    <Sparkles className="h-4 w-4" />
-                    <span>{isAr ? 'كفاءة الذكاء الاصطناعي' : 'AI Unit Economics'}</span>
-                  </p>
-                  <p className="text-[#CBD5E1]">
-                    {isAr
-                      ? `الـ AI يمثل ${aiSharePct}% من التكاليف (${monthlyCosts.aiCostEgp} ج.م) بمضاعف عائد ${aiRoiMultiple}x مقابل MRR.`
-                      : `AI is ${aiSharePct}% of spend (${monthlyCosts.aiCostEgp} EGP), yielding ${aiRoiMultiple}x MRR leverage.`}
-                  </p>
+                <div className="rounded-xl glass-obsidian-recessed p-3.5 flex items-start gap-2.5">
+                  <Sparkles className="h-4 w-4 text-[#38BDF8] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-[#F8FAFC]">
+                      {isAr ? 'كفاءة تكلفة الـ AI' : 'AI Cost Efficiency'}
+                    </p>
+                    <p className="text-[#94A3B8] mt-1">
+                      {isAr
+                        ? `استهلاك الـ AI (${monthlyCosts.aiCostEgp} ج.م) يمثل ${aiSharePct}% من المصاريف، بعائد ${aiRoiMultiple}x مقابل MRR.`
+                        : `AI spend (${monthlyCosts.aiCostEgp} EGP) is ${aiSharePct}% of total costs (${aiRoiMultiple}x MRR multiple).`}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 space-y-1">
-                  <p className="font-bold text-amber-400 flex items-center gap-1.5">
-                    <AlertTriangle className="h-4 w-4" />
-                    <span>{isAr ? 'فرصة زيادة الإيرادات' : 'Immediate Revenue Upside'}</span>
-                  </p>
-                  <p className="text-[#CBD5E1]">
-                    {isAr
-                      ? `تفعيل طلبات InstaPay المعلّقة (${(overview?.pendingPaymentsAmountEgp ?? 0).toLocaleString()} ج.م) وتحويل ${overview?.trialsExpiringIn48h ?? 0} تجارب سيزيد MRR فوراً.`
-                      : `Approving pending InstaPay (${(overview?.pendingPaymentsAmountEgp ?? 0).toLocaleString()} EGP) and converting ${overview?.trialsExpiringIn48h ?? 0} expiring trials lifts MRR immediately.`}
-                  </p>
+                <div className="rounded-xl glass-obsidian-recessed p-3.5 flex items-start gap-2.5">
+                  <AlertTriangle className="h-4 w-4 text-[#FBBF24] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-[#F8FAFC]">
+                      {isAr ? 'هامش الأمان فوق التعادل' : 'Break-Even Safety Margin'}
+                    </p>
+                    <p className="text-[#94A3B8] mt-1">
+                      {isAr
+                        ? `لديك ${paidTenants} مطعم مدفوع مقابل نقطة تعادل ${breakEvenProTenants} مطاعم Pro فقط.`
+                        : `You have ${paidTenants} paid tenants vs. a break-even requirement of ${breakEvenProTenants} Pro tenants.`}
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
           </SpotlightCard>
+        </div>
+      )}
+
+      {/* Add / Edit Expense Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040813]/80 backdrop-blur-md p-4">
+          <div className="w-full max-w-lg rounded-[22px] glass-bezel-sky">
+            <div className="glass-obsidian rounded-[20.5px] p-5 space-y-4 text-xs">
+              <h3 className="text-base font-bold text-[#F8FAFC]">
+                {draft.id
+                  ? isAr
+                    ? 'تعديل المصروف'
+                    : 'Edit Expense'
+                  : isAr
+                    ? 'إضافة مصروف شهري جديد'
+                    : 'Add Monthly Expense'}
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[#94A3B8]">
+                    {isAr ? 'الاسم (عربي)' : 'Name (AR)'}
+                  </span>
+                  <input
+                    type="text"
+                    value={draft.nameAr}
+                    onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })}
+                    placeholder="مثال: إعلانات فيسبوك"
+                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[#94A3B8]">
+                    {isAr ? 'الاسم (إنجليزي)' : 'Name (EN)'}
+                  </span>
+                  <input
+                    type="text"
+                    value={draft.nameEn}
+                    onChange={(e) => setDraft({ ...draft, nameEn: e.target.value })}
+                    placeholder="e.g. Meta Ads"
+                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <span className="text-[11px] text-[#94A3B8] block">
+                    {isAr ? 'التصنيف' : 'Category'}
+                  </span>
+                  <Select
+                    value={draft.category}
+                    onChange={(v) => setDraft({ ...draft, category: v as ExpenseCategory })}
+                    options={Object.entries(CATEGORY_LABELS).map(([k, label]) => ({
+                      value: k,
+                      label: isAr ? label.ar : label.en,
+                    }))}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <span className="text-[11px] text-[#94A3B8] block">
+                    {isAr ? 'دورة الدفع' : 'Billing Cycle'}
+                  </span>
+                  <Select
+                    value={draft.billingCycle}
+                    onChange={(v) =>
+                      setDraft({
+                        ...draft,
+                        billingCycle: v as MonthlyExpenseItem['billingCycle'],
+                      })
+                    }
+                    options={Object.entries(CYCLE_LABELS).map(([k, label]) => ({
+                      value: k,
+                      label: isAr ? label.ar : label.en,
+                    }))}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[#94A3B8]">
+                    {isAr ? 'المزوّد' : 'Provider'}
+                  </span>
+                  <input
+                    type="text"
+                    value={draft.provider}
+                    onChange={(e) => setDraft({ ...draft, provider: e.target.value })}
+                    placeholder="Vercel / AWS / ..."
+                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[#94A3B8]">
+                    {isAr ? 'التكلفة (ج.م)' : 'Cost (EGP)'}
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.5"
+                    value={draft.monthlyCostEgp}
+                    onChange={(e) => {
+                      const egp = Number(e.target.value) || 0;
+                      setDraft({
+                        ...draft,
+                        monthlyCostEgp: egp,
+                        monthlyCostUsd: Number((egp / 50).toFixed(2)),
+                      });
+                    }}
+                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[#94A3B8]">USD</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.1"
+                    value={draft.monthlyCostUsd}
+                    onChange={(e) =>
+                      setDraft({ ...draft, monthlyCostUsd: Number(e.target.value) || 0 })
+                    }
+                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                  />
+                </label>
+              </div>
+
+              <label className="space-y-1 block">
+                <span className="text-[11px] text-[#94A3B8]">
+                  {isAr ? 'وصف الاستهلاك' : 'Usage Summary'}
+                </span>
+                <input
+                  type="text"
+                  value={isAr ? draft.usageSummaryAr : draft.usageSummaryEn}
+                  onChange={(e) =>
+                    setDraft(
+                      isAr
+                        ? { ...draft, usageSummaryAr: e.target.value }
+                        : { ...draft, usageSummaryEn: e.target.value }
+                    )
+                  }
+                  placeholder={isAr ? 'تفاصيل الباقة أو الاستهلاك...' : 'Plan tier or usage notes...'}
+                  className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                />
+              </label>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="btn-secondary min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+                >
+                  {isAr ? 'إلغاء' : 'Cancel'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleSaveExpense()}
+                  className="btn-primary min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                >
+                  {isAr ? 'حفظ المصروف' : 'Save Expense'}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -60,6 +60,7 @@ import type {
   ManualPaymentRequest,
   MediaAssetItem,
   MonthlyCostsSummary,
+  MonthlyExpenseItem,
   OverviewKpis,
   PartnerReferralCode,
   PaymentGatewayConfig,
@@ -699,6 +700,63 @@ export const superAdminApi = {
   async getMonthlyCosts(): Promise<MonthlyCostsSummary> {
     const res = await requestBackend<MonthlyCostsSummary>('/api/SuperAdmin/monthly-costs');
     return res.ok ? res.data : structuredClone(demoState.monthlyCosts);
+  },
+
+  async upsertExpenseItem(item: MonthlyExpenseItem): Promise<MonthlyCostsSummary> {
+    const res = await requestBackend<MonthlyCostsSummary>('/api/SuperAdmin/monthly-costs/items', {
+      method: 'PUT',
+      body: JSON.stringify(item),
+    });
+    if (res.ok) return res.data;
+
+    const existingIdx = demoState.monthlyCosts.items.findIndex((i) => i.id === item.id);
+    const updatedItem: MonthlyExpenseItem = {
+      ...item,
+      id: item.id || `exp-${Date.now()}`,
+      lastUpdatedAt: new Date().toISOString(),
+    };
+    if (existingIdx >= 0) {
+      demoState.monthlyCosts.items[existingIdx] = updatedItem;
+    } else {
+      demoState.monthlyCosts.items.unshift(updatedItem);
+    }
+    demoState.monthlyCosts.totalEgp = Number(
+      demoState.monthlyCosts.items.reduce((s, i) => s + i.monthlyCostEgp, 0).toFixed(2)
+    );
+    demoState.monthlyCosts.totalUsd = Number(
+      demoState.monthlyCosts.items.reduce((s, i) => s + i.monthlyCostUsd, 0).toFixed(2)
+    );
+    demoState.monthlyCosts.aiCostEgp = Number(
+      demoState.monthlyCosts.items
+        .filter((i) => i.category === 'ai')
+        .reduce((s, i) => s + i.monthlyCostEgp, 0)
+        .toFixed(2)
+    );
+    appendDemoAudit('EXPENSE_UPSERTED', 'MonthlyExpense', updatedItem.id, null, `${updatedItem.nameEn} (${updatedItem.monthlyCostEgp} EGP)`);
+    return structuredClone(demoState.monthlyCosts);
+  },
+
+  async deleteExpenseItem(id: string): Promise<MonthlyCostsSummary> {
+    const res = await requestBackend<MonthlyCostsSummary>(`/api/SuperAdmin/monthly-costs/items/${id}`, {
+      method: 'DELETE',
+    });
+    if (res.ok) return res.data;
+
+    demoState.monthlyCosts.items = demoState.monthlyCosts.items.filter((i) => i.id !== id);
+    demoState.monthlyCosts.totalEgp = Number(
+      demoState.monthlyCosts.items.reduce((s, i) => s + i.monthlyCostEgp, 0).toFixed(2)
+    );
+    demoState.monthlyCosts.totalUsd = Number(
+      demoState.monthlyCosts.items.reduce((s, i) => s + i.monthlyCostUsd, 0).toFixed(2)
+    );
+    demoState.monthlyCosts.aiCostEgp = Number(
+      demoState.monthlyCosts.items
+        .filter((i) => i.category === 'ai')
+        .reduce((s, i) => s + i.monthlyCostEgp, 0)
+        .toFixed(2)
+    );
+    appendDemoAudit('EXPENSE_DELETED', 'MonthlyExpense', id, null, 'Expense removed');
+    return structuredClone(demoState.monthlyCosts);
   },
 
   // ============================================================================
