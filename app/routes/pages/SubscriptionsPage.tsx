@@ -1,40 +1,60 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
+  Check,
   CheckCircle2,
+  Copy,
+  Edit3,
+  ExternalLink,
   Flame,
+  Gift,
+  Percent,
   Plus,
   RefreshCw,
   RotateCcw,
   Save,
+  Search,
+  Store,
+  Tag,
   Tags,
   Trash2,
+  Users,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../../app/context/useAuth';
 import { useTranslation } from '../../../app/context/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
 import {
+  deleteCustomOfferThunk,
   deletePricingMatrixRowThunk,
+  fetchCustomOffersThunk,
   fetchPlansAndConfigThunk,
   fetchPricingCmsThunk,
+  fetchTenantsThunk,
   saveCohortCampaignThunk,
   savePlanThunk,
   savePricingMatrixRowThunk,
   triggerWebsiteRevalidateThunk,
+  upsertCustomOfferThunk,
   upsertPromoCodeThunk,
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
+import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
 import { useToast } from '../../../src/components/common/useToast';
 import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
 import Select from '../../../src/components/ui/Select';
+import SegmentedControl from '../../../src/components/ui/SegmentedControl';
 import { SpotlightCard } from '../../../src/components/ui/SpotlightCard';
 import { LtrNumber } from '../../../src/components/ui/LtrNumber';
 import { lintSubscriptionPlan } from '../../../src/utils/brandComplianceLinter';
 import type {
   CohortCampaign,
+  CustomOfferItem,
+  CustomOfferType,
   PricingMatrixCell,
   PricingMatrixGroupKey,
   PricingMatrixRow,
+  PromoCodeItem,
   SubscriptionPlanConfig,
 } from '../../../src/types/superAdmin';
 
@@ -55,6 +75,8 @@ const SubscriptionsPage = () => {
 
   const storePlans = useAppSelector((state) => state.superAdmin.plans);
   const promos = useAppSelector((state) => state.superAdmin.promoCodes);
+  const customOffers = useAppSelector((state) => state.superAdmin.customOffers);
+  const tenants = useAppSelector((state) => state.superAdmin.tenants);
   const storeCohort = useAppSelector((state) => state.superAdmin.cohortCampaign);
   const matrixRows = useAppSelector((state) => state.superAdmin.pricingMatrix);
   const lastRevalidation = useAppSelector((state) => state.superAdmin.lastRevalidation);
@@ -66,8 +88,36 @@ const SubscriptionsPage = () => {
   const [draftPlans, setDraftPlans] = useState<Record<string, SubscriptionPlanConfig>>({});
   const [selectedPlanId, setSelectedPlanId] = useState<string>('starter');
   const [draftCohort, setDraftCohort] = useState<CohortCampaign | null>(null);
-  const [newPromoCode, setNewPromoCode] = useState('');
-  const [newPromoDiscount, setNewPromoDiscount] = useState(30);
+  const [promoSearch, setPromoSearch] = useState('');
+  const [promoFilter, setPromoFilter] = useState<'all' | 'active' | 'paused' | 'expired'>('all');
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [promoModalOpen, setPromoModalOpen] = useState(false);
+  const [nowMs] = useState(() => Date.now());
+  const [promoDraft, setPromoDraft] = useState<PromoCodeItem>(() => ({
+    id: '',
+    code: '',
+    discountPercent: 25,
+    maxUses: 100,
+    usedCount: 0,
+    expiresAt: new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10),
+    isActive: true,
+  }));
+  const [offerModalOpen, setOfferModalOpen] = useState(false);
+  const [tenantPickerSearch, setTenantPickerSearch] = useState('');
+  const [offerDraft, setOfferDraft] = useState<CustomOfferItem>(() => ({
+    id: '',
+    titleEn: '',
+    titleAr: '',
+    offerType: 'percentage_discount',
+    value: 25,
+    targetPlanId: 'pro_brand',
+    targetScope: 'selected_tenants',
+    targetTenantIds: [],
+    expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
+    isActive: true,
+    notes: '',
+    createdAt: new Date().toISOString(),
+  }));
 
   const [newRowGroup, setNewRowGroup] = useState<PricingMatrixGroupKey>('menu_ai');
   const [newRowAr, setNewRowAr] = useState('');
@@ -81,11 +131,130 @@ const SubscriptionsPage = () => {
   useEffect(() => {
     void dispatch(fetchPlansAndConfigThunk());
     void dispatch(fetchPricingCmsThunk());
-  }, [dispatch]);
+    void dispatch(fetchCustomOffersThunk());
+    if (tenants.length === 0) {
+      void dispatch(fetchTenantsThunk({}));
+    }
+  }, [dispatch, tenants.length]);
 
   const plans = storePlans.map((p) => draftPlans[p.planId] ?? p);
   const selectedPlan = plans.find((p) => p.planId === selectedPlanId) ?? plans[0] ?? null;
   const cohort = draftCohort ?? storeCohort;
+
+  const activePromosCount = useMemo(
+    () =>
+      promos.filter(
+        (p) => p.isActive && new Date(p.expiresAt).getTime() >= nowMs
+      ).length,
+    [promos, nowMs]
+  );
+  const totalPromoRedemptions = useMemo(
+    () => promos.reduce((s, p) => s + p.usedCount, 0),
+    [promos]
+  );
+  const topPromo = useMemo(
+    () =>
+      promos.length > 0
+        ? [...promos].sort((a, b) => b.usedCount - a.usedCount)[0]
+        : null,
+    [promos]
+  );
+  const filteredPromos = useMemo(() => {
+    const q = promoSearch.trim().toLowerCase();
+    return promos.filter((p) => {
+      const isExpired = new Date(p.expiresAt).getTime() < nowMs;
+      if (promoFilter === 'active' && (!p.isActive || isExpired)) return false;
+      if (promoFilter === 'paused' && (p.isActive || isExpired)) return false;
+      if (promoFilter === 'expired' && !isExpired) return false;
+      if (!q) return true;
+      return p.code.toLowerCase().includes(q);
+    });
+  }, [promos, promoSearch, promoFilter, nowMs]);
+
+  const openNewPromoModal = () => {
+    setPromoDraft({
+      id: '',
+      code: '',
+      discountPercent: 25,
+      maxUses: 100,
+      usedCount: 0,
+      expiresAt: new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10),
+      isActive: true,
+    });
+    setPromoModalOpen(true);
+  };
+
+  const openEditPromoModal = (promo: PromoCodeItem) => {
+    setPromoDraft({
+      ...promo,
+      expiresAt: promo.expiresAt.slice(0, 10),
+    });
+    setPromoModalOpen(true);
+  };
+
+  const handleCopyPromo = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      showToast(isAr ? `تم نسخ الكود ${code}` : `Copied ${code}`, 'info');
+      setTimeout(() => setCopiedCode(null), 1500);
+    } catch {
+      // Ignore clipboard errors
+    }
+  };
+
+  const filteredPickerTenants = useMemo(() => {
+    const q = tenantPickerSearch.trim().toLowerCase();
+    if (!q) return tenants;
+    return tenants.filter(
+      (t) =>
+        t.businessName.toLowerCase().includes(q) ||
+        t.city.toLowerCase().includes(q) ||
+        t.ownerPhone.includes(q) ||
+        t.slug.toLowerCase().includes(q)
+    );
+  }, [tenants, tenantPickerSearch]);
+
+  const openNewOfferModal = () => {
+    setTenantPickerSearch('');
+    setOfferDraft({
+      id: '',
+      titleEn: '',
+      titleAr: '',
+      offerType: 'percentage_discount',
+      value: 25,
+      targetPlanId: 'pro_brand',
+      targetScope: 'selected_tenants',
+      targetTenantIds: [],
+      expiresAt: new Date(nowMs + 30 * 86_400_000).toISOString().slice(0, 10),
+      isActive: true,
+      notes: '',
+      createdAt: new Date(nowMs).toISOString(),
+    });
+    setOfferModalOpen(true);
+  };
+
+  const openEditOfferModal = (offer: CustomOfferItem) => {
+    setTenantPickerSearch('');
+    setOfferDraft({
+      ...offer,
+      expiresAt: offer.expiresAt.slice(0, 10),
+    });
+    setOfferModalOpen(true);
+  };
+
+  const formatOfferBadge = (offer: CustomOfferItem) => {
+    if (offer.offerType === 'percentage_discount') {
+      return isAr ? `خصم ${offer.value}%` : `${offer.value}% Off`;
+    }
+    if (offer.offerType === 'fixed_price_override') {
+      return isAr ? `سعر خاص ${offer.value} ج.م/ش` : `${offer.value} EGP/mo fixed`;
+    }
+    if (offer.offerType === 'bonus_months') {
+      return isAr ? `+${offer.value} شهور مجانية` : `+${offer.value} Bonus Months`;
+    }
+    return isAr ? `+${offer.value} استيراد AI` : `+${offer.value} AI Imports`;
+  };
 
   const handlePlanChange = (plan: SubscriptionPlanConfig, patch: Partial<SubscriptionPlanConfig>) => {
     setDraftPlans((prev) => ({
@@ -685,236 +854,950 @@ const SubscriptionsPage = () => {
         </div>
       )}
 
-      {/* Tab 2: Founding 30 Live Counter & Promo Codes */}
+      {/* Tab 2: Practical Offers & Promo Codes Hub */}
       {activeTab === 'founding' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {cohort && (
-            <SpotlightCard variant="gold">
-              <div className="p-5 space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="h-9 w-9 rounded-xl bg-[#F3D98B]/14 border border-[#D4AF37]/45 flex items-center justify-center">
-                      <Flame className="h-5 w-5 text-[#F3D98B]" />
+        <div className="space-y-5">
+          {/* Offers KPI Summary */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <TelemetryKpiCard
+              title={isAr ? 'العروض النشطة' : 'Active Offers'}
+              value={activePromosCount}
+              subValue={isAr ? `من أصل ${promos.length} أكواد` : `out of ${promos.length} promo codes`}
+              icon={Tag}
+              variant="cyan"
+              isActive={promoFilter === 'active'}
+              onClick={() => setPromoFilter(promoFilter === 'active' ? 'all' : 'active')}
+            />
+            <TelemetryKpiCard
+              title={isAr ? 'إجمالي الاستخدامات' : 'Total Redemptions'}
+              value={totalPromoRedemptions}
+              subValue={isAr ? 'تفعيلات باستخدام أكواد الخصم' : 'Subscriptions using promo codes'}
+              icon={Users}
+              variant="success"
+            />
+            <TelemetryKpiCard
+              title={isAr ? 'أماكن Founding 30 المتبقية' : 'Founding 30 Spots Left'}
+              value={cohort ? `${remainingSpots}/${cohort.maxSpots}` : '—'}
+              subValue={
+                cohort
+                  ? `${cohort.discountPct}% ${isAr ? 'خصم' : 'off'} · ${cohort.isActive ? (isAr ? 'نشط' : 'Live') : (isAr ? 'متوقف' : 'Paused')}`
+                  : ''
+              }
+              icon={Flame}
+              variant="warning"
+            />
+            <TelemetryKpiCard
+              title={isAr ? 'أكثر كود استخداماً' : 'Top Promo Code'}
+              value={topPromo ? topPromo.code : '—'}
+              subValue={
+                topPromo
+                  ? `${topPromo.usedCount}/${topPromo.maxUses} (${topPromo.discountPercent}%)`
+                  : isAr
+                    ? 'لا توجد استخدامات'
+                    : 'No redemptions yet'
+              }
+              icon={Percent}
+              variant="primary"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Left: Founding 30 Cohort Campaign (5 cols) */}
+            {cohort && (
+              <SpotlightCard variant="gold" className="lg:col-span-5">
+                <div className="p-5 space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-9 w-9 rounded-xl bg-[#F3D98B]/14 border border-[#D4AF37]/45 flex items-center justify-center">
+                        <Flame className="h-5 w-5 text-[#F3D98B]" />
+                      </div>
+                      <div>
+                        <h2 className="text-sm font-extrabold text-gradient-gold">
+                          {isAr ? 'حملة Founding 30 المؤقتة' : 'Founding 30 Cohort Campaign'}
+                        </h2>
+                        <p className="text-[11px] text-[#94A3B8]">
+                          {isAr
+                            ? 'يتوقف العرض تلقائياً عند اكتمال الحد الأقصى'
+                            : 'Auto-stops when the spot cap is reached'}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h2 className="text-sm font-extrabold text-gradient-gold">
-                        {isAr ? 'عدّاد حملة Founding 30 الحي' : 'Live Founding 30 Cohort Counter'}
-                      </h2>
-                      <p className="text-[11px] text-[#94A3B8]">
-                        {isAr
-                          ? 'يزيد تلقائياً عند اعتماد طلبات InstaPay ويتوقف عند اكتمال الحد الأقصى'
-                          : 'Auto-increments on InstaPay Founding approval & stops when cap is reached'}
-                      </p>
+                    <span className="px-2.5 py-1 rounded-lg bg-[#F3D98B]/14 border border-[#D4AF37]/45 text-[#F3D98B] text-xs font-bold">
+                      <LtrNumber variant="mono">{remainingSpots}</LtrNumber>{' '}
+                      {isAr ? 'متبقي' : 'left'}
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-xs font-semibold text-[#F8FAFC]">
+                      <span>
+                        <LtrNumber variant="mono">
+                          {cohort.claimedSpots} / {cohort.maxSpots}
+                        </LtrNumber>{' '}
+                        {isAr ? 'مطعم مؤسس' : 'spots claimed'}
+                      </span>
+                      <LtrNumber variant="mono" className="text-[#F3D98B]">
+                        {cohortProgress}%
+                      </LtrNumber>
+                    </div>
+                    <div className="h-2.5 w-full rounded-full bg-[#050914] border border-[rgba(255,255,255,0.08)] overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-[#D4AF37] via-[#F3D98B] to-[#F8E7B2] transition-all"
+                        style={{ width: `${cohortProgress}%` }}
+                      />
                     </div>
                   </div>
-                  <span className="px-2.5 py-1 rounded-lg bg-[#F3D98B]/14 border border-[#D4AF37]/45 text-[#F3D98B] text-xs font-bold">
-                    <LtrNumber variant="mono">{remainingSpots}</LtrNumber>{' '}
-                    {isAr ? 'متبقي' : 'left'}
-                  </span>
-                </div>
 
-                <div className="space-y-1.5">
-                  <div className="flex justify-between text-xs font-semibold text-[#F8FAFC]">
+                  <div className="grid grid-cols-3 gap-2.5 text-xs">
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[#94A3B8]">
+                        {isAr ? 'الحد الأقصى' : 'Max Spots'}
+                      </span>
+                      <input
+                        type="number"
+                        min={1}
+                        disabled={!canEdit}
+                        value={cohort.maxSpots}
+                        onChange={(e) =>
+                          setDraftCohort({ ...cohort, maxSpots: Number(e.target.value) || 1 })
+                        }
+                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC]"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[#94A3B8]">
+                        {isAr ? 'المحجوز' : 'Claimed'}
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={cohort.maxSpots}
+                        disabled={!canEdit}
+                        value={cohort.claimedSpots}
+                        onChange={(e) =>
+                          setDraftCohort({ ...cohort, claimedSpots: Number(e.target.value) || 0 })
+                        }
+                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F3D98B]"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[#94A3B8]">
+                        {isAr ? 'نسبة الخصم %' : 'Discount %'}
+                      </span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={90}
+                        disabled={!canEdit}
+                        value={cohort.discountPct}
+                        onChange={(e) =>
+                          setDraftCohort({ ...cohort, discountPct: Number(e.target.value) || 1 })
+                        }
+                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC]"
+                      />
+                    </label>
+                  </div>
+
+                  {/* Live Discount Price Impact Preview */}
+                  <div className="rounded-xl border border-[#D4AF37]/25 bg-[#060B18] p-3 space-y-1.5 text-xs">
+                    <span className="text-[10px] font-bold eyebrow-latin text-[#F3D98B] block">
+                      {isAr ? 'معاينة الأسعار بعد الخصم' : 'Price Impact Preview'}
+                    </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      {plans
+                        .filter((p) => p.monthlyPriceEgp > 0)
+                        .map((p) => {
+                          const discounted = Math.round(
+                            p.monthlyPriceEgp * (1 - cohort.discountPct / 100)
+                          );
+                          return (
+                            <div key={p.planId} className="flex items-center gap-1.5">
+                              <span className="text-[#94A3B8]">{isAr ? p.nameAr : p.nameEn}:</span>
+                              <span className="line-through text-[#64748B] font-mono">
+                                {p.monthlyPriceEgp}
+                              </span>
+                              <span className="font-bold text-[#F3D98B] font-mono">
+                                {discounted} {isAr ? 'ج.م' : 'EGP'}
+                              </span>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+
+                  <label className="flex items-center gap-2 text-xs font-semibold text-[#CBD5E1] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      disabled={!canEdit}
+                      checked={cohort.isActive}
+                      onChange={(e) => setDraftCohort({ ...cohort, isActive: e.target.checked })}
+                      className="rounded border-border accent-[#D4AF37]"
+                    />
                     <span>
-                      <LtrNumber variant="mono">
-                        {cohort.claimedSpots} / {cohort.maxSpots}
-                      </LtrNumber>{' '}
-                      {isAr ? 'مطعم مؤسس' : 'spots claimed'}
+                      {isAr
+                        ? 'عرض الحملة وشريط الهيرو نشط على mot7km.store'
+                        : 'Campaign & hero pill active on mot7km.store'}
                     </span>
-                    <LtrNumber variant="mono" className="text-[#F3D98B]">
-                      {cohortProgress}%
-                    </LtrNumber>
-                  </div>
-                  <div className="h-2.5 w-full rounded-full bg-[#050914] border border-[rgba(255,255,255,0.08)] overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-[#D4AF37] via-[#F3D98B] to-[#F8E7B2] transition-all"
-                      style={{ width: `${cohortProgress}%` }}
-                    />
-                  </div>
-                </div>
+                  </label>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-[#94A3B8]">
-                      {isAr ? 'الحد الأقصى' : 'Max Spots'}
-                    </span>
-                    <input
-                      type="number"
-                      min={1}
-                      disabled={!canEdit}
-                      value={cohort.maxSpots}
-                      onChange={(e) =>
-                        setDraftCohort({ ...cohort, maxSpots: Number(e.target.value) })
-                      }
-                      className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC]"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-[#94A3B8]">
-                      {isAr ? 'المحجوز حالياً (يدوي)' : 'Claimed Spots'}
-                    </span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={cohort.maxSpots}
-                      disabled={!canEdit}
-                      value={cohort.claimedSpots}
-                      onChange={(e) =>
-                        setDraftCohort({ ...cohort, claimedSpots: Number(e.target.value) })
-                      }
-                      className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F3D98B]"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-[#94A3B8]">
-                      {isAr ? 'نسبة الخصم %' : 'Discount %'}
-                    </span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={90}
-                      disabled={!canEdit}
-                      value={cohort.discountPct}
-                      onChange={(e) =>
-                        setDraftCohort({ ...cohort, discountPct: Number(e.target.value) })
-                      }
-                      className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC]"
-                    />
-                  </label>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await dispatch(saveCohortCampaignThunk(cohort));
+                        setDraftCohort(null);
+                        showToast(
+                          isAr
+                            ? 'تم حفظ حالة الحملة وتسجيلها في سجل التدقيق'
+                            : 'Saved campaign state & logged audit entry',
+                          'success'
+                        );
+                      }}
+                      className="btn-vip-gold min-h-[42px] w-full inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
+                    >
+                      <Save className="h-3.5 w-3.5" />
+                      <span>{isAr ? 'حفظ حالة الحملة' : 'Save Campaign State'}</span>
+                    </button>
+                  )}
                 </div>
+              </SpotlightCard>
+            )}
 
-                <label className="flex items-center gap-2 text-xs font-semibold text-[#CBD5E1] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    disabled={!canEdit}
-                    checked={cohort.isActive}
-                    onChange={(e) => setDraftCohort({ ...cohort, isActive: e.target.checked })}
-                    className="rounded border-border"
-                  />
-                  <span>
+            {/* Right: Full Offers & Promo Codes Manager (7 cols) */}
+            <div className="lg:col-span-7 surface-card rounded-[20px] p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-bold text-[#F8FAFC]">
+                    {isAr ? 'إدارة أكواد الخصم والعروض' : 'Offers & Promo Codes Manager'}
+                  </h2>
+                  <p className="text-[11px] text-[#94A3B8]">
                     {isAr
-                      ? 'عرض الحملة وشريط الهيرو نشط حالياً على mot7km.store'
-                      : 'Founding 30 campaign & pill active on mot7km.store'}
-                  </span>
-                </label>
-
+                      ? 'أنشئ وعدّل أي عرض مع تحديد نسبة الخصم، الحد الأقصى للاستخدام، وتاريخ الانتهاء.'
+                      : 'Create and edit any promo offer with custom discount %, usage cap, and expiry date.'}
+                  </p>
+                </div>
                 {canEdit && (
                   <button
                     type="button"
-                    onClick={async () => {
-                      await dispatch(saveCohortCampaignThunk(cohort));
-                      setDraftCohort(null);
-                      showToast(
-                        isAr
-                          ? 'تم حفظ عدّاد Founding 30 وتسجيله في سجل التدقيق'
-                          : 'Saved Founding 30 counter & logged audit entry',
-                        'success'
-                      );
-                    }}
-                    className="btn-vip-gold min-h-[42px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
+                    onClick={openNewPromoModal}
+                    className="btn-primary min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer"
                   >
-                    <Save className="h-3.5 w-3.5" />
-                    <span>{isAr ? 'حفظ حالة الحملة' : 'Save Campaign State'}</span>
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'عرض / كود جديد' : 'New Promo Code'}</span>
                   </button>
                 )}
               </div>
-            </SpotlightCard>
-          )}
 
-          <div className="surface-card rounded-[20px] p-5 space-y-3">
-            <h2 className="text-sm font-bold text-[#F8FAFC]">
-              {isAr ? 'أكواد الخصم والعروض' : 'Promo Codes'}
-            </h2>
-            {canEdit && (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newPromoCode}
-                  onChange={(e) => setNewPromoCode(e.target.value.toUpperCase())}
-                  placeholder="FOUNDING30"
-                  className="flex-1 rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-xs num-mono text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="relative flex-1 min-w-[180px]">
+                  <Search className="h-3.5 w-3.5 text-[#64748B] absolute top-1/2 -translate-y-1/2 inset-s-3 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={promoSearch}
+                    onChange={(e) => setPromoSearch(e.target.value)}
+                    placeholder={isAr ? 'بحث بالكود...' : 'Search promo code...'}
+                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] ps-9 pe-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                  />
+                </div>
+                <SegmentedControl<'all' | 'active' | 'paused' | 'expired'>
+                  selectedValue={promoFilter}
+                  onChange={setPromoFilter}
+                  options={[
+                    { value: 'all', label: isAr ? 'الكل' : 'All' },
+                    { value: 'active', label: isAr ? 'نشط' : 'Active' },
+                    { value: 'paused', label: isAr ? 'موقوف' : 'Paused' },
+                    { value: 'expired', label: isAr ? 'منتهي' : 'Expired' },
+                  ]}
                 />
-                <input
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={newPromoDiscount}
-                  onChange={(e) => setNewPromoDiscount(Number(e.target.value))}
-                  className="w-20 rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-2 text-xs num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                />
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!newPromoCode.trim()) return;
-                    await dispatch(
-                      upsertPromoCodeThunk({
-                        id: `promo-${Date.now()}`,
-                        code: newPromoCode.trim(),
-                        discountPercent: newPromoDiscount,
-                        maxUses: 100,
-                        usedCount: 0,
-                        expiresAt: new Date(Date.now() + 60 * 86_400_000).toISOString(),
-                        isActive: true,
-                      })
-                    );
-                    setNewPromoCode('');
-                    showToast(isAr ? 'تمت إضافة الكود' : 'Promo code added', 'success');
-                  }}
-                  className="btn-primary px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer"
-                >
-                  {isAr ? 'إضافة' : 'Add'}
-                </button>
               </div>
-            )}
 
-            <div className="space-y-2">
-              {promos.map((promo) => (
-                <div
-                  key={promo.id}
-                  className="glass-obsidian-recessed flex items-center justify-between p-2.5 text-xs"
-                >
-                  <div>
-                    <LtrNumber
-                      variant="mono"
-                      className={`font-bold ${
-                        promo.code === 'FOUNDING30' ? 'text-[#F3D98B]' : 'text-[#7DD3FC]'
-                      }`}
-                    >
-                      {promo.code}
-                    </LtrNumber>{' '}
-                    ·{' '}
-                    <LtrNumber variant="mono" className="font-bold text-[#F8FAFC]">
-                      {promo.discountPercent}%
-                    </LtrNumber>
-                  </div>
-                  <div className="flex items-center gap-3 text-[#94A3B8]">
-                    <LtrNumber variant="mono">
-                      {promo.usedCount}/{promo.maxUses}
-                    </LtrNumber>
+              {canEdit && promoModalOpen && (
+                <div className="rounded-2xl border border-[#38BDF8]/35 bg-[#060B18] p-4 space-y-3 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-bold text-[#F8FAFC]">
+                      {promoDraft.id
+                        ? isAr
+                          ? `تعديل كود الخصم (${promoDraft.code})`
+                          : `Edit Promo (${promoDraft.code})`
+                        : isAr
+                          ? 'إضافة كود خصم جديد'
+                          : 'New Promo Code'}
+                    </h3>
                     <button
                       type="button"
-                      disabled={!canEdit}
-                      onClick={async () => {
-                        await dispatch(
-                          upsertPromoCodeThunk({
-                            ...promo,
-                            isActive: !promo.isActive,
-                          })
-                        );
-                      }}
-                      className={`px-2 py-0.5 rounded-md text-[11px] font-bold border cursor-pointer ${
-                        promo.isActive
-                          ? 'bg-[#14B8A6]/15 border-[#14B8A6]/35 text-[#5EEAD4]'
-                          : 'bg-[rgba(255,255,255,0.04)] border-[rgba(255,255,255,0.10)] text-[#94A3B8]'
-                      }`}
+                      onClick={() => setPromoModalOpen(false)}
+                      className="btn-secondary h-7 w-7 rounded-lg flex items-center justify-center cursor-pointer"
+                      aria-label={isAr ? 'إغلاق' : 'Close'}
                     >
-                      {promo.isActive ? (isAr ? 'نشط' : 'Active') : isAr ? 'معطّل' : 'Paused'}
+                      <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[#94A3B8]">
+                        {isAr ? 'كود الخصم' : 'Promo Code'}
+                      </span>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={promoDraft.code}
+                        onChange={(e) =>
+                          setPromoDraft({ ...promoDraft, code: e.target.value.toUpperCase() })
+                        }
+                        placeholder="RAMADAN27"
+                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 font-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[#94A3B8]">
+                        {isAr ? 'نسبة الخصم %' : 'Discount %'}
+                      </span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={promoDraft.discountPercent}
+                        onChange={(e) =>
+                          setPromoDraft({
+                            ...promoDraft,
+                            discountPercent: Number(e.target.value) || 1,
+                          })
+                        }
+                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[#94A3B8]">
+                        {isAr ? 'الحد الأقصى' : 'Max Uses'}
+                      </span>
+                      <input
+                        type="number"
+                        min={1}
+                        value={promoDraft.maxUses}
+                        onChange={(e) =>
+                          setPromoDraft({ ...promoDraft, maxUses: Number(e.target.value) || 1 })
+                        }
+                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[#94A3B8]">
+                        {isAr ? 'تاريخ الانتهاء' : 'Expiry Date'}
+                      </span>
+                      <input
+                        type="date"
+                        value={promoDraft.expiresAt}
+                        onChange={(e) => setPromoDraft({ ...promoDraft, expiresAt: e.target.value })}
+                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <label className="flex items-center gap-2 text-xs font-semibold text-[#CBD5E1] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={promoDraft.isActive}
+                        onChange={(e) => setPromoDraft({ ...promoDraft, isActive: e.target.checked })}
+                        className="rounded border-border accent-[#38BDF8]"
+                      />
+                      <span>{isAr ? 'الكود نشط ومتاح للتفعيل' : 'Promo code is active'}</span>
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPromoModalOpen(false)}
+                        className="btn-secondary min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
+                      >
+                        {isAr ? 'إلغاء' : 'Cancel'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!promoDraft.code.trim()}
+                        onClick={async () => {
+                          await dispatch(
+                            upsertPromoCodeThunk({
+                              ...promoDraft,
+                              id: promoDraft.id || `promo-${Date.now()}`,
+                              code: promoDraft.code.trim(),
+                              expiresAt: new Date(promoDraft.expiresAt).toISOString(),
+                            })
+                          );
+                          setPromoModalOpen(false);
+                          showToast(
+                            promoDraft.id
+                              ? isAr
+                                ? 'تم تحديث العرض'
+                                : 'Promo updated'
+                              : isAr
+                                ? 'تمت إضافة العرض'
+                                : 'Promo added',
+                            'success'
+                          );
+                        }}
+                        className="btn-primary min-h-[36px] px-4 py-1.5 rounded-xl text-xs font-bold disabled:opacity-45 cursor-pointer"
+                      >
+                        {isAr ? 'حفظ الكود' : 'Save Promo'}
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              ))}
+              )}
+
+              {filteredPromos.length === 0 ? (
+                <div className="glass-obsidian-recessed rounded-2xl p-8 text-center text-xs text-[#94A3B8]">
+                  {isAr ? 'لا توجد عروض مطابقة للفلتر الحالي' : 'No promo codes match this filter'}
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {filteredPromos.map((promo) => {
+                    const isExpired = new Date(promo.expiresAt).getTime() < nowMs;
+                    const usagePct = Math.min(
+                      100,
+                      Math.round((promo.usedCount / Math.max(1, promo.maxUses)) * 100)
+                    );
+                    const daysLeft = Math.ceil(
+                      (new Date(promo.expiresAt).getTime() - nowMs) / 86_400_000
+                    );
+
+                    return (
+                      <div
+                        key={promo.id}
+                        className="glass-obsidian-recessed rounded-2xl p-3.5 space-y-2.5 border border-[rgba(255,255,255,0.08)]"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyPromo(promo.code)}
+                              className="inline-flex items-center gap-1.5 font-mono text-xs font-extrabold text-[#7DD3FC] hover:underline cursor-pointer"
+                              title={isAr ? 'نسخ الكود' : 'Copy code'}
+                            >
+                              <span>{promo.code}</span>
+                              {copiedCode === promo.code ? (
+                                <Check className="h-3 w-3 text-[#34D399]" />
+                              ) : (
+                                <Copy className="h-3 w-3 opacity-65" />
+                              )}
+                            </button>
+                            <span className="px-2 py-0.5 rounded-md bg-[#38BDF8]/14 border border-[#38BDF8]/30 text-[#7DD3FC] text-[11px] font-bold font-mono">
+                              -{promo.discountPercent}%
+                            </span>
+                            {isExpired ? (
+                              <span className="px-2 py-0.5 rounded-md bg-[#F43F5E]/14 border border-[#F43F5E]/30 text-[#FDA4AF] text-[10px] font-bold">
+                                {isAr ? 'منتهي' : 'Expired'}
+                              </span>
+                            ) : (
+                              <span className="text-[11px] text-[#94A3B8]">
+                                {isAr ? `ينتهي خلال ${daysLeft} ي` : `Expires in ${daysLeft}d`}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            {canEdit && (
+                              <button
+                                type="button"
+                                onClick={() => openEditPromoModal(promo)}
+                                className="btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
+                              >
+                                <Edit3 className="h-3 w-3" />
+                                <span>{isAr ? 'تعديل' : 'Edit'}</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={!canEdit}
+                              onClick={async () => {
+                                await dispatch(
+                                  upsertPromoCodeThunk({
+                                    ...promo,
+                                    isActive: !promo.isActive,
+                                  })
+                                );
+                              }}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                                promo.isActive
+                                  ? 'bg-[#14B8A6]/15 border-[#14B8A6]/35 text-[#5EEAD4]'
+                                  : 'bg-[rgba(255,255,255,0.04)] border-[rgba(255,255,255,0.10)] text-[#94A3B8]'
+                              }`}
+                            >
+                              {promo.isActive
+                                ? isAr
+                                  ? 'نشط'
+                                  : 'Active'
+                                : isAr
+                                  ? 'موقوف'
+                                  : 'Paused'}
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Usage Bar */}
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
+                            <span>
+                              {isAr ? 'الاستخدام:' : 'Usage:'}{' '}
+                              <LtrNumber variant="mono" className="font-bold text-[#F8FAFC]">
+                                {promo.usedCount} / {promo.maxUses}
+                              </LtrNumber>
+                            </span>
+                            <span className="font-mono">
+                              {isAr ? 'حتى' : 'Until'} {promo.expiresAt.slice(0, 10)}
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-[#050914] overflow-hidden">
+                            <div
+                              className="h-full bg-[#38BDF8] transition-all"
+                              style={{ width: `${usagePct}%` }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Custom Offers & Targeted Tenant Deals Section (Inline Split Workspace) */}
+      {activeTab === 'founding' && (
+        <div className="surface-card rounded-[20px] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
+                <Gift className="h-4 w-4 text-[#5EEAD4]" />
+                <span>
+                  {isAr
+                    ? 'العروض المخصصة واستهداف المطاعم'
+                    : 'Custom Offers & Tenant-Targeted Deals'}
+                </span>
+              </h2>
+              <p className="text-[11px] text-[#94A3B8]">
+                {isAr
+                  ? 'أنشئ عروضاً مخصصة (سعر ثابت، خصم %، شهور مجانية، أو رصيد AI) وحدد المطاعم المستفيدة يدوياً.'
+                  : 'Create tailored deals (fixed price, % discount, bonus months, or AI quota) and pick target restaurants manually.'}
+              </p>
+            </div>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={openNewOfferModal}
+                className="btn-primary min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>{isAr ? 'عرض مخصص جديد' : 'New Custom Offer'}</span>
+              </button>
+            )}
+          </div>
+
+          {/* Inline Custom Offer Editor Panel */}
+          {canEdit && offerModalOpen && (
+            <div className="rounded-2xl border border-[#38BDF8]/35 bg-[#060B18] p-4 sm:p-5 space-y-4 text-xs">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[rgba(255,255,255,0.08)]">
+                <h3 className="text-sm font-bold text-[#F8FAFC]">
+                  {offerDraft.id
+                    ? isAr
+                      ? 'تعديل العرض المخصص'
+                      : 'Edit Custom Offer'
+                    : isAr
+                      ? 'إنشاء عرض مخصص جديد'
+                      : 'Create Custom Offer'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setOfferModalOpen(false)}
+                  className="btn-secondary h-8 w-8 rounded-lg flex items-center justify-center cursor-pointer"
+                  aria-label={isAr ? 'إغلاق' : 'Close'}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                {/* Left: Offer Details (6 cols) */}
+                <div className="lg:col-span-6 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[#94A3B8]">
+                        {isAr ? 'عنوان العرض (عربي)' : 'Offer Title (AR)'}
+                      </span>
+                      <input
+                        type="text"
+                        dir="rtl"
+                        value={offerDraft.titleAr}
+                        onChange={(e) => setOfferDraft({ ...offerDraft, titleAr: e.target.value })}
+                        placeholder="عرض خاص للفروع المتعددة"
+                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[#94A3B8]">
+                        {isAr ? 'عنوان العرض (إنجليزي)' : 'Offer Title (EN)'}
+                      </span>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={offerDraft.titleEn}
+                        onChange={(e) => setOfferDraft({ ...offerDraft, titleEn: e.target.value })}
+                        placeholder="VIP Multi-Branch Deal"
+                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                      />
+                    </label>
+
+                    <div className="space-y-1">
+                      <span className="text-[11px] text-[#94A3B8] block">
+                        {isAr ? 'نوع العرض' : 'Offer Type'}
+                      </span>
+                      <Select
+                        value={offerDraft.offerType}
+                        onChange={(v) =>
+                          setOfferDraft({ ...offerDraft, offerType: v as CustomOfferType })
+                        }
+                        options={[
+                          {
+                            value: 'percentage_discount',
+                            label: isAr ? 'خصم بنسبة مئوية (%)' : 'Percentage Discount (%)',
+                          },
+                          {
+                            value: 'fixed_price_override',
+                            label: isAr ? 'سعر شهري ثابت (ج.م)' : 'Fixed Monthly Price (EGP)',
+                          },
+                          {
+                            value: 'bonus_months',
+                            label: isAr ? 'شهور إضافية مجانية' : 'Bonus Free Months',
+                          },
+                          {
+                            value: 'extra_ai_quota',
+                            label: isAr ? 'رصيد استيراد AI إضافي' : 'Extra AI Imports Quota',
+                          },
+                        ]}
+                      />
+                    </div>
+
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[#94A3B8]">
+                        {isAr ? 'القيمة' : 'Offer Value'}
+                      </span>
+                      <input
+                        type="number"
+                        min={1}
+                        value={offerDraft.value}
+                        onChange={(e) =>
+                          setOfferDraft({ ...offerDraft, value: Number(e.target.value) || 1 })
+                        }
+                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                      />
+                    </label>
+
+                    <div className="space-y-1">
+                      <span className="text-[11px] text-[#94A3B8] block">
+                        {isAr ? 'الباقة المشمولة' : 'Target Plan'}
+                      </span>
+                      <Select
+                        value={offerDraft.targetPlanId}
+                        onChange={(v) =>
+                          setOfferDraft({
+                            ...offerDraft,
+                            targetPlanId: v as CustomOfferItem['targetPlanId'],
+                          })
+                        }
+                        options={[
+                          { value: 'all', label: isAr ? 'كل الباقات' : 'All Plans' },
+                          { value: 'starter', label: 'Starter' },
+                          { value: 'pro_brand', label: 'Pro Brand' },
+                        ]}
+                      />
+                    </div>
+
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[#94A3B8]">
+                        {isAr ? 'تاريخ الانتهاء' : 'Expiry Date'}
+                      </span>
+                      <input
+                        type="date"
+                        value={offerDraft.expiresAt}
+                        onChange={(e) => setOfferDraft({ ...offerDraft, expiresAt: e.target.value })}
+                        className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                      />
+                    </label>
+                  </div>
+
+                  <label className="space-y-1 block">
+                    <span className="text-[11px] text-[#94A3B8]">
+                      {isAr ? 'ملاحظات داخلية (اختياري)' : 'Internal Notes (optional)'}
+                    </span>
+                    <input
+                      type="text"
+                      value={offerDraft.notes ?? ''}
+                      onChange={(e) => setOfferDraft({ ...offerDraft, notes: e.target.value })}
+                      placeholder={isAr ? 'سبب العرض أو تفاصيل الاتفاق...' : 'Deal reason or notes...'}
+                      className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                    />
+                  </label>
+                </div>
+
+                {/* Right: Manual Tenant Selector (6 cols) */}
+                <div className="lg:col-span-6 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#F8FAFC]">
+                      {isAr ? 'تحديد المطاعم المستفيدة' : 'Target Restaurants'}
+                    </span>
+                    <SegmentedControl<'selected_tenants' | 'all_tenants'>
+                      selectedValue={offerDraft.targetScope}
+                      onChange={(v) => setOfferDraft({ ...offerDraft, targetScope: v })}
+                      options={[
+                        {
+                          value: 'selected_tenants',
+                          label: isAr ? 'اختيار يدوي' : 'Specific Tenants',
+                        },
+                        {
+                          value: 'all_tenants',
+                          label: isAr ? 'جميع المطاعم' : 'All Tenants',
+                        },
+                      ]}
+                    />
+                  </div>
+
+                  {offerDraft.targetScope === 'selected_tenants' ? (
+                    <div className="space-y-2 rounded-2xl border border-[rgba(255,255,255,0.10)] bg-[#0B1226]/70 p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="relative flex-1 min-w-[180px]">
+                          <Search className="h-3.5 w-3.5 text-[#64748B] absolute top-1/2 -translate-y-1/2 inset-s-3 pointer-events-none" />
+                          <input
+                            type="text"
+                            value={tenantPickerSearch}
+                            onChange={(e) => setTenantPickerSearch(e.target.value)}
+                            placeholder={
+                              isAr
+                                ? 'ابحث عن مطعم بالاسم، المدينة، أو الموبايل...'
+                                : 'Search restaurant by name, city, or phone...'
+                            }
+                            className="w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[#060B18] ps-9 pe-3 py-1.5 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                          />
+                        </div>
+                        <span className="text-[11px] font-bold text-[#7DD3FC]">
+                          {offerDraft.targetTenantIds.length} {isAr ? 'محدد' : 'selected'}
+                        </span>
+                      </div>
+
+                      <div className="max-h-52 overflow-y-auto space-y-1.5 pe-1">
+                        {filteredPickerTenants.map((t) => {
+                          const checked = offerDraft.targetTenantIds.includes(t.tenantId);
+                          return (
+                            <label
+                              key={t.tenantId}
+                              className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 border cursor-pointer transition-colors ${
+                                checked
+                                  ? 'border-[#38BDF8]/50 bg-[#38BDF8]/10'
+                                  : 'border-[rgba(255,255,255,0.06)] bg-[rgba(255,255,255,0.02)] hover:border-[rgba(255,255,255,0.16)]'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => {
+                                    const nextIds = checked
+                                      ? offerDraft.targetTenantIds.filter((id) => id !== t.tenantId)
+                                      : [...offerDraft.targetTenantIds, t.tenantId];
+                                    setOfferDraft({ ...offerDraft, targetTenantIds: nextIds });
+                                  }}
+                                  className="rounded border-border accent-[#38BDF8]"
+                                />
+                                <div className="min-w-0">
+                                  <p className="font-bold text-[#F8FAFC] truncate">
+                                    {t.businessName}
+                                  </p>
+                                  <p className="text-[10px] text-[#94A3B8] truncate">
+                                    {t.city} · {t.ownerPhone}
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="px-2 py-0.5 rounded bg-[rgba(255,255,255,0.06)] text-[10px] font-mono text-[#CBD5E1] shrink-0">
+                                {t.planId} · {t.status}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[#0B1226]/50 p-4 text-xs text-[#94A3B8]">
+                      {isAr
+                        ? 'سيتم تطبيق هذا العرض تلقائياً على جميع المطاعم المطابقة للباقة المحددة.'
+                        : 'This offer will apply to all restaurants matching the selected plan.'}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-[rgba(255,255,255,0.08)]">
+                <button
+                  type="button"
+                  onClick={() => setOfferModalOpen(false)}
+                  className="btn-secondary min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
+                >
+                  {isAr ? 'إلغاء' : 'Cancel'}
+                </button>
+                <button
+                  type="button"
+                  disabled={!offerDraft.titleEn.trim() && !offerDraft.titleAr.trim()}
+                  onClick={async () => {
+                    const finalTitleEn = offerDraft.titleEn.trim() || offerDraft.titleAr.trim();
+                    const finalTitleAr = offerDraft.titleAr.trim() || offerDraft.titleEn.trim();
+                    await dispatch(
+                      upsertCustomOfferThunk({
+                        ...offerDraft,
+                        id: offerDraft.id || `offer-${Date.now()}`,
+                        titleEn: finalTitleEn,
+                        titleAr: finalTitleAr,
+                        expiresAt: new Date(offerDraft.expiresAt).toISOString(),
+                      })
+                    );
+                    setOfferModalOpen(false);
+                    showToast(
+                      offerDraft.id
+                        ? isAr
+                          ? 'تم تحديث العرض المخصص'
+                          : 'Custom offer updated'
+                        : isAr
+                          ? 'تم إنشاء العرض المخصص'
+                          : 'Custom offer created',
+                      'success'
+                    );
+                  }}
+                  className="btn-primary min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-bold disabled:opacity-45 cursor-pointer"
+                >
+                  {isAr ? 'حفظ العرض المخصص' : 'Save Custom Offer'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {customOffers.length === 0 ? (
+            <div className="glass-obsidian-recessed rounded-2xl p-8 text-center text-xs text-[#94A3B8]">
+              {isAr ? 'لا توجد عروض مخصصة حالياً.' : 'No custom offers yet.'}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {customOffers.map((offer) => {
+                const targetedTenants = tenants.filter((t) =>
+                  offer.targetTenantIds.includes(t.tenantId)
+                );
+                const isExpired = new Date(offer.expiresAt).getTime() < nowMs;
+                return (
+                  <div
+                    key={offer.id}
+                    className="glass-obsidian-recessed rounded-2xl p-4 space-y-3 border border-[rgba(255,255,255,0.08)]"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="px-2 py-0.5 rounded-md bg-[#14B8A6]/15 border border-[#14B8A6]/35 text-[#5EEAD4] text-[10px] font-bold">
+                            {formatOfferBadge(offer)}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.10)] text-[#CBD5E1] text-[10px] font-semibold">
+                            {offer.targetPlanId === 'all'
+                              ? isAr
+                                ? 'كل الباقات'
+                                : 'All Plans'
+                              : offer.targetPlanId}
+                          </span>
+                          {isExpired && (
+                            <span className="px-2 py-0.5 rounded-md bg-[#F43F5E]/14 border border-[#F43F5E]/30 text-[#FDA4AF] text-[10px] font-bold">
+                              {isAr ? 'منتهي' : 'Expired'}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="text-sm font-bold text-[#F8FAFC] mt-1.5">
+                          {isAr ? offer.titleAr : offer.titleEn}
+                        </h3>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        {canEdit && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEditOfferModal(offer)}
+                              className="btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
+                            >
+                              <Edit3 className="h-3 w-3" />
+                              <span>{isAr ? 'تعديل' : 'Edit'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await dispatch(deleteCustomOfferThunk(offer.id));
+                                showToast(
+                                  isAr ? 'تم حذف العرض المخصص' : 'Custom offer deleted',
+                                  'info'
+                                );
+                              }}
+                              className="btn-danger rounded-lg p-1.5 cursor-pointer"
+                              aria-label={isAr ? 'حذف' : 'Delete'}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {offer.notes && (
+                      <p className="text-[11px] text-[#94A3B8]">{offer.notes}</p>
+                    )}
+
+                    {/* Targeted Tenants Display */}
+                    <div className="space-y-1.5 pt-2 border-t border-[rgba(255,255,255,0.06)]">
+                      <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
+                        <span className="inline-flex items-center gap-1 font-semibold">
+                          <Store className="h-3 w-3 text-[#38BDF8]" />
+                          {offer.targetScope === 'all_tenants'
+                            ? isAr
+                              ? 'يشمل جميع المطاعم'
+                              : 'Applies to all tenants'
+                            : isAr
+                              ? `المطاعم المستهدفة (${targetedTenants.length}):`
+                              : `Targeted Tenants (${targetedTenants.length}):`}
+                        </span>
+                        <span className="font-mono">
+                          {isAr ? 'حتى' : 'Until'} {offer.expiresAt.slice(0, 10)}
+                        </span>
+                      </div>
+
+                      {offer.targetScope === 'selected_tenants' && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {targetedTenants.length === 0 ? (
+                            <span className="text-[11px] text-[#64748B]">
+                              {isAr ? 'لم يتم تحديد مطاعم بعد' : 'No tenants selected yet'}
+                            </span>
+                          ) : (
+                            targetedTenants.map((t) => (
+                              <Link
+                                key={t.tenantId}
+                                to={`/tenants/${t.tenantId}`}
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2 py-1 text-[11px] font-semibold text-[#7DD3FC] hover:bg-[#38BDF8]/20 transition-colors"
+                              >
+                                <span>{t.businessName}</span>
+                                <span className="text-[10px] text-[#94A3B8]">({t.planId})</span>
+                                <ExternalLink className="h-2.5 w-2.5 opacity-75" />
+                              </Link>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

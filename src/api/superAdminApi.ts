@@ -7,6 +7,7 @@ import {
   INITIAL_BLOG_ARTICLES,
   INITIAL_BROADCASTS,
   INITIAL_COHORT_CAMPAIGN,
+  INITIAL_CUSTOM_OFFERS,
   INITIAL_DELETION_REQUESTS,
   INITIAL_DEMO_TEMPLATES,
   INITIAL_FAQS,
@@ -49,6 +50,7 @@ import type {
   BlogArticle,
   BroadcastHistoryItem,
   CohortCampaign,
+  CustomOfferItem,
   DeletionChecklist,
   DeletionRequestItem,
   DeletionStatus,
@@ -102,6 +104,7 @@ const demoState = {
   tenants: structuredClone(INITIAL_TENANTS),
   plans: structuredClone(INITIAL_PLANS),
   promoCodes: structuredClone(INITIAL_PROMO_CODES),
+  customOffers: structuredClone(INITIAL_CUSTOM_OFFERS),
   paymentConfig: structuredClone(INITIAL_PAYMENT_CONFIG),
   aiJobs: structuredClone(INITIAL_AI_JOBS),
   funnel: structuredClone(INITIAL_GROWTH_FUNNEL),
@@ -557,6 +560,42 @@ export const superAdminApi = {
     else demoState.promoCodes.unshift(structuredClone(promo));
     appendDemoAudit('PROMO_SAVED', 'PromoCode', promo.code, null, `${promo.discountPercent}%`);
     return structuredClone(promo);
+  },
+
+  async getCustomOffers(): Promise<CustomOfferItem[]> {
+    const res = await requestBackend<CustomOfferItem[]>('/api/SuperAdmin/custom-offers');
+    return res.ok ? res.data : structuredClone(demoState.customOffers);
+  },
+
+  async upsertCustomOffer(offer: CustomOfferItem): Promise<CustomOfferItem> {
+    const isNew = !demoState.customOffers.some((o) => o.id === offer.id);
+    const res = await requestBackend<CustomOfferItem>('/api/SuperAdmin/custom-offers', {
+      method: isNew ? 'POST' : 'PUT',
+      body: JSON.stringify(offer),
+    });
+    if (res.ok) return res.data;
+    const idx = demoState.customOffers.findIndex((o) => o.id === offer.id);
+    if (idx >= 0) demoState.customOffers[idx] = structuredClone(offer);
+    else demoState.customOffers.unshift(structuredClone(offer));
+    appendDemoAudit(
+      'CUSTOM_OFFER_SAVED',
+      'CustomOffer',
+      offer.id,
+      null,
+      `${offer.titleEn} (${offer.targetScope === 'all_tenants' ? 'All' : `${offer.targetTenantIds.length} tenants`})`
+    );
+    return structuredClone(offer);
+  },
+
+  async deleteCustomOffer(id: string): Promise<string> {
+    const res = await requestBackend<boolean>(`/api/SuperAdmin/custom-offers/${id}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      demoState.customOffers = demoState.customOffers.filter((o) => o.id !== id);
+      appendDemoAudit('CUSTOM_OFFER_DELETED', 'CustomOffer', id, null, 'Deleted');
+    }
+    return id;
   },
 
   async getAiImports(status?: AiImportStatus | 'all'): Promise<AiImportJob[]> {

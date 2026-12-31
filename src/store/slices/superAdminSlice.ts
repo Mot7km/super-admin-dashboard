@@ -12,6 +12,7 @@ import type {
   BlogArticle,
   BroadcastHistoryItem,
   CohortCampaign,
+  CustomOfferItem,
   DeletionChecklist,
   DeletionRequestItem,
   DeletionStatus,
@@ -64,6 +65,7 @@ interface SuperAdminState {
   tenantDetailLoading: boolean;
   plans: SubscriptionPlanConfig[];
   promoCodes: PromoCodeItem[];
+  customOffers: CustomOfferItem[];
   paymentConfig: PaymentGatewayConfig | null;
   plansLoading: boolean;
   aiJobs: AiImportJob[];
@@ -116,6 +118,7 @@ const initialState: SuperAdminState = {
   tenantDetailLoading: false,
   plans: [],
   promoCodes: [],
+  customOffers: [],
   paymentConfig: null,
   plansLoading: false,
   aiJobs: [],
@@ -398,6 +401,39 @@ export const upsertPromoCodeThunk = createAsyncThunk(
     dispatch(startLoading({ mode: 'spinner' }));
     try {
       return await superAdminApi.upsertPromoCode(promo);
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const fetchCustomOffersThunk = createAsyncThunk(
+  'superAdmin/fetchCustomOffers',
+  async (_, { dispatch }) => {
+    const list = await superAdminApi.getCustomOffers();
+    dispatch(setDemoMode(superAdminApi.isDemoMode()));
+    return list;
+  }
+);
+
+export const upsertCustomOfferThunk = createAsyncThunk(
+  'superAdmin/upsertCustomOffer',
+  async (offer: CustomOfferItem, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      return await superAdminApi.upsertCustomOffer(offer);
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const deleteCustomOfferThunk = createAsyncThunk(
+  'superAdmin/deleteCustomOffer',
+  async (id: string, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      return await superAdminApi.deleteCustomOffer(id);
     } finally {
       dispatch(stopLoading());
     }
@@ -1115,6 +1151,17 @@ const superAdminSlice = createSlice({
         const idx = state.promoCodes.findIndex((p) => p.id === action.payload.id);
         if (idx >= 0) state.promoCodes[idx] = action.payload;
         else state.promoCodes.unshift(action.payload);
+      })
+      .addCase(fetchCustomOffersThunk.fulfilled, (state, action) => {
+        state.customOffers = action.payload;
+      })
+      .addCase(upsertCustomOfferThunk.fulfilled, (state, action) => {
+        const idx = state.customOffers.findIndex((o) => o.id === action.payload.id);
+        if (idx >= 0) state.customOffers[idx] = action.payload;
+        else state.customOffers.unshift(action.payload);
+      })
+      .addCase(deleteCustomOfferThunk.fulfilled, (state, action) => {
+        state.customOffers = state.customOffers.filter((o) => o.id !== action.payload);
       })
       .addCase(fetchAiImportsThunk.pending, (state) => {
         state.aiLoading = true;

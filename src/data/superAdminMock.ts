@@ -7,6 +7,7 @@ import type {
   BlogArticle,
   BroadcastHistoryItem,
   CohortCampaign,
+  CustomOfferItem,
   DeletionRequestItem,
   DemoSimulatorPresets,
   DemoTemplate,
@@ -170,6 +171,37 @@ export const INITIAL_PROMO_CODES: PromoCodeItem[] = [
     usedCount: 41,
     expiresAt: daysFromNow(45),
     isActive: true,
+  },
+];
+
+export const INITIAL_CUSTOM_OFFERS: CustomOfferItem[] = [
+  {
+    id: 'offer-1',
+    titleEn: 'VIP Multi-Branch Pro Deal',
+    titleAr: 'عرض خاص للمطاعم متعددة الفروع',
+    offerType: 'fixed_price_override',
+    value: 750,
+    targetPlanId: 'pro_brand',
+    targetScope: 'selected_tenants',
+    targetTenantIds: ['ten-101', 'ten-104'],
+    expiresAt: daysFromNow(30),
+    isActive: true,
+    notes: 'Special rate for multi-branch chains renewing annually.',
+    createdAt: daysAgo(5),
+  },
+  {
+    id: 'offer-2',
+    titleEn: 'Onboarding AI Boost (+10 Imports)',
+    titleAr: 'رصيد استيراد AI إضافي (+10 محاولات)',
+    offerType: 'extra_ai_quota',
+    value: 10,
+    targetPlanId: 'starter',
+    targetScope: 'selected_tenants',
+    targetTenantIds: ['ten-102', 'ten-105'],
+    expiresAt: daysFromNow(14),
+    isActive: true,
+    notes: 'Help trial restaurants finish large paper menus.',
+    createdAt: daysAgo(2),
   },
 ];
 

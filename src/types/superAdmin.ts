@@ -696,3 +696,24 @@ export interface MediaAssetItem {
   usageTag: 'template' | 'blog_cover' | 'og_image' | 'feature' | 'general';
   createdAt: string;
 }
+
+export type CustomOfferType =
+  | 'percentage_discount'
+  | 'fixed_price_override'
+  | 'bonus_months'
+  | 'extra_ai_quota';
+
+export interface CustomOfferItem {
+  id: string;
+  titleEn: string;
+  titleAr: string;
+  offerType: CustomOfferType;
+  value: number;
+  targetPlanId: 'all' | 'starter' | 'pro_brand';
+  targetScope: 'all_tenants' | 'selected_tenants';
+  targetTenantIds: string[];
+  expiresAt: string;
+  isActive: boolean;
+  notes?: string;
+  createdAt: string;
+}
