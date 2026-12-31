@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowRight,
   ArrowLeft,
+  ArrowRight,
+  BarChart3,
   Clock,
   CreditCard,
   LayoutDashboard,
@@ -10,13 +11,38 @@ import {
   Store,
   TrendingUp,
 } from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { useTranslation } from '../../../app/context/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
-import { fetchOverviewData } from '../../../src/store/slices/superAdminSlice';
+import {
+  fetchGrowthDataThunk,
+  fetchOverviewData,
+} from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
 import { SpotlightCard } from '../../../src/components/ui/SpotlightCard';
 import { LtrNumber } from '../../../src/components/ui/LtrNumber';
+
+const TOOLTIP_STYLE = {
+  backgroundColor: '#0F172A',
+  border: '1px solid rgba(56, 189, 248, 0.28)',
+  borderRadius: '12px',
+  color: '#F8FAFC',
+  fontSize: '12px',
+};
+
+const TENANT_CHART_COLORS = ['#F3D98B', '#38BDF8', '#5EEAD4', '#818CF8', '#FDA4AF'];
 
 const HomePage = () => {
   const { locale } = useTranslation();
@@ -27,13 +53,51 @@ const HomePage = () => {
   const dispatch = useAppDispatch();
   const overview = useAppSelector((state) => state.superAdmin.overview);
   const monthlyCosts = useAppSelector((state) => state.superAdmin.monthlyCosts);
+  const funnel = useAppSelector((state) => state.superAdmin.funnel);
   const refreshing = useAppSelector((state) => state.superAdmin.overviewLoading);
   const pendingPayments = useAppSelector((state) => state.superAdmin.paymentRequests).slice(0, 5);
   const expiringTenants = useAppSelector((state) => state.superAdmin.tenants).slice(0, 5);
 
   useEffect(() => {
     void dispatch(fetchOverviewData());
-  }, [dispatch]);
+    if (!funnel) {
+      void dispatch(fetchGrowthDataThunk());
+    }
+  }, [dispatch, funnel]);
+
+  const pnlData = useMemo(() => {
+    if (!overview) return [];
+    const costs = monthlyCosts?.totalEgp ?? 0;
+    const net = Math.max(0, overview.mrrEgp - costs);
+    return [
+      { name: isAr ? 'MRR' : 'MRR', amount: overview.mrrEgp, fill: '#5EEAD4' },
+      { name: isAr ? 'المصاريف' : 'Costs', amount: costs, fill: '#FDA4AF' },
+      { name: isAr ? 'الصافي' : 'Net', amount: net, fill: '#38BDF8' },
+    ];
+  }, [overview, monthlyCosts, isAr]);
+
+  const tenantMixData = useMemo(() => {
+    if (!overview) return [];
+    const b = overview.tenantsBreakdown;
+    return [
+      { name: 'Pro Brand', value: b.proBrand },
+      { name: 'Starter', value: b.starter },
+      { name: isAr ? 'تجربة' : 'Trialing', value: b.trialing },
+      { name: 'Free', value: b.free },
+      { name: isAr ? 'منتهي' : 'Expired', value: b.expired },
+    ].filter((d) => d.value > 0);
+  }, [overview, isAr]);
+
+  const funnelData = useMemo(() => {
+    if (!funnel) return [];
+    return [
+      { step: isAr ? 'سجّل' : 'Signed Up', count: funnel.signedUp },
+      { step: isAr ? 'البروفايل' : 'Profile', count: funnel.profileCompleted },
+      { step: isAr ? '10+ أصناف' : '10+ Items', count: funnel.addedTenPlusItems },
+      { step: isAr ? 'QR منشور' : 'QR Live', count: funnel.qrPublished },
+      { step: isAr ? 'مدفوع' : 'Paid', count: funnel.convertedToPaid },
+    ];
+  }, [funnel, isAr]);
 
   if (!overview) {
     return (
@@ -61,6 +125,10 @@ const HomePage = () => {
     overview.tenantsBreakdown.suspended;
   const paidTenants = overview.tenantsBreakdown.starter + overview.tenantsBreakdown.proBrand;
   const paidRatio = totalTenants > 0 ? Math.round((paidTenants / totalTenants) * 100) : 0;
+  const funnelConvPct =
+    funnel && funnel.signedUp > 0
+      ? Math.round((funnel.convertedToPaid / funnel.signedUp) * 100)
+      : 0;
 
   return (
     <div className="space-y-6">
@@ -92,6 +160,7 @@ const HomePage = () => {
         ]}
         onRefresh={() => {
           void dispatch(fetchOverviewData());
+          void dispatch(fetchGrowthDataThunk());
         }}
         isRefreshing={refreshing}
         primaryAction={{
@@ -181,6 +250,146 @@ const HomePage = () => {
           }}
           onClick={() => navigate('/expenses')}
         />
+      </div>
+
+      {/* 3 Executive Visual Charts (P&L Snapshot, Tenant Mix, Activation Funnel) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* 1. P&L Snapshot */}
+        <SpotlightCard variant="sky" className="lg:col-span-4 h-full">
+          <div className="p-5 h-full flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-[#38BDF8]" />
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'الإيرادات مقابل المصاريف' : 'Monthly P&L Snapshot'}
+                </h2>
+              </div>
+              <Link
+                to="/expenses?tab=analysis"
+                className="text-[11px] font-bold text-[#7DD3FC] hover:underline"
+              >
+                {isAr ? 'التحليل' : 'Analysis'}
+              </Link>
+            </div>
+            <div className="h-48 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={pnlData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                  <XAxis dataKey="name" stroke="#94A3B8" fontSize={11} />
+                  <YAxis stroke="#94A3B8" fontSize={10} />
+                  <Tooltip
+                    contentStyle={TOOLTIP_STYLE}
+                    formatter={(val) => [`${Number(val).toLocaleString()} EGP`]}
+                  />
+                  <Bar dataKey="amount" radius={[8, 8, 0, 0]}>
+                    {pnlData.map((entry, idx) => (
+                      <Cell key={idx} fill={entry.fill} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </SpotlightCard>
+
+        {/* 2. Tenants Mix by Plan */}
+        <SpotlightCard variant="default" className="lg:col-span-4 h-full">
+          <div className="p-5 h-full flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Store className="h-4 w-4 text-[#5EEAD4]" />
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'توزيع المطاعم والباقات' : 'Tenants by Plan'}
+                </h2>
+              </div>
+              <Link
+                to="/tenants"
+                className="text-[11px] font-bold text-[#7DD3FC] hover:underline"
+              >
+                {isAr ? 'المطاعم' : 'Tenants'}
+              </Link>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="h-44 w-40 shrink-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={tenantMixData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={38}
+                      outerRadius={64}
+                      paddingAngle={3}
+                    >
+                      {tenantMixData.map((_, idx) => (
+                        <Cell
+                          key={idx}
+                          fill={TENANT_CHART_COLORS[idx % TENANT_CHART_COLORS.length]}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="flex-1 space-y-1.5 text-xs">
+                {tenantMixData.map((item, idx) => (
+                  <div key={item.name} className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="h-2 w-2 rounded-full shrink-0"
+                        style={{
+                          backgroundColor: TENANT_CHART_COLORS[idx % TENANT_CHART_COLORS.length],
+                        }}
+                      />
+                      <span className="text-[#CBD5E1] truncate">{item.name}</span>
+                    </div>
+                    <span className="font-mono font-bold text-[#F8FAFC]">{item.value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </SpotlightCard>
+
+        {/* 3. Activation Funnel */}
+        <SpotlightCard variant="default" className="lg:col-span-4 h-full">
+          <div className="p-5 h-full flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-[#F3D98B]" />
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'قمع التحويل للمدفوع' : 'Activation Funnel'}
+                </h2>
+              </div>
+              <Link
+                to="/growth"
+                className="text-[11px] font-bold text-[#7DD3FC] hover:underline"
+              >
+                {funnelConvPct}% {isAr ? 'تحويل' : 'paid'}
+              </Link>
+            </div>
+            <div className="h-48 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={funnelData} layout="vertical" margin={{ left: 8, right: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                  <XAxis type="number" stroke="#94A3B8" fontSize={10} />
+                  <YAxis
+                    type="category"
+                    dataKey="step"
+                    stroke="#94A3B8"
+                    fontSize={10}
+                    width={64}
+                  />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  <Bar dataKey="count" fill="#38BDF8" radius={[0, 6, 6, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </SpotlightCard>
       </div>
 
       {/* Actionable Queues Preview */}
