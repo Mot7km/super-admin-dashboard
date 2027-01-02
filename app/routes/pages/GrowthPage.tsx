@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Gift, Link2, MessageCircle, Plus, TrendingUp } from 'lucide-react';
+import { Gift, Link2, MessageCircle, Plus, Search, TrendingUp } from 'lucide-react';
 import { useAuth } from '../../../app/context/useAuth';
 import { useTranslation } from '../../../app/context/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
@@ -12,7 +12,6 @@ import {
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/useToast';
-import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
 
 const GrowthPage = () => {
@@ -32,11 +31,35 @@ const GrowthPage = () => {
   const [newCode, setNewCode] = useState('');
   const [newPartnerName, setNewPartnerName] = useState('');
   const [newCommission, setNewCommission] = useState(20);
+  const [viralSearch, setViralSearch] = useState('');
+  const [partnerSearch, setPartnerSearch] = useState('');
 
   useEffect(() => {
     void dispatch(fetchGrowthDataThunk());
     void dispatch(fetchPartnerReferralsThunk());
   }, [dispatch]);
+
+  const filteredLeaders = useMemo(() => {
+    const q = viralSearch.trim().toLowerCase();
+    if (!q) return leaders;
+    return leaders.filter(
+      (row) =>
+        row.businessName.toLowerCase().includes(q) ||
+        row.slug.toLowerCase().includes(q) ||
+        row.planId.toLowerCase().includes(q) ||
+        row.tenantId.toLowerCase().includes(q)
+    );
+  }, [leaders, viralSearch]);
+
+  const filteredPartners = useMemo(() => {
+    const q = partnerSearch.trim().toLowerCase();
+    if (!q) return partners;
+    return partners.filter(
+      (p) =>
+        p.code.toLowerCase().includes(q) ||
+        p.partnerName.toLowerCase().includes(q)
+    );
+  }, [partners, partnerSearch]);
 
   if (!funnel) return null;
 
@@ -50,150 +73,6 @@ const GrowthPage = () => {
 
   const totalPartnerVisits = partners.reduce((sum, p) => sum + p.visitsCount, 0);
   const totalPartnerPaid = partners.reduce((sum, p) => sum + p.paidCount, 0);
-
-  const leaderColumns: DataTableColumn<(typeof leaders)[number]>[] = [
-    {
-      id: 'tenant',
-      header: 'Tenant',
-      accessorKey: 'businessName',
-      sortable: true,
-      minWidth: '180px',
-      cell: ({ row }) => (
-        <div>
-          <Link
-            to={`/tenants/${row.tenantId}`}
-            className="font-semibold text-[#F8FAFC] hover:text-[#7DD3FC]"
-          >
-            {row.businessName}
-          </Link>
-          <p className="text-[11px] text-[#94A3B8]">{row.planId}</p>
-        </div>
-      ),
-    },
-    {
-      id: 'funnel',
-      header: 'Clicks → Signups → Paid',
-      accessorKey: 'paidConversions',
-      sortable: true,
-      cell: ({ row }) => (
-        <span className="text-[#CBD5E1] tabular-nums">
-          <LtrNumber variant="mono">
-            {row.clicks} → {row.signups} →{' '}
-          </LtrNumber>
-          <LtrNumber variant="mono" className="font-bold text-[#5EEAD4]">
-            {row.paidConversions}
-          </LtrNumber>
-        </span>
-      ),
-    },
-    {
-      id: 'kFactor',
-      header: 'K-Factor',
-      accessorKey: 'kFactor',
-      sortable: true,
-      cell: ({ row }) => (
-        <LtrNumber variant="mono" className="font-bold text-[#7DD3FC] tabular-nums">
-          {row.kFactor.toFixed(2)}
-        </LtrNumber>
-      ),
-    },
-    {
-      id: 'reward',
-      header: 'Reward',
-      align: 'end',
-      cell: ({ row }) =>
-        can('override_plan') ? (
-          <button
-            type="button"
-            onClick={async () => {
-              await dispatch(grantReferralRewardThunk(row.tenantId));
-              showToast(
-                isAr ? 'تم منح شهر Pro مجاني كمكافأة إحالة' : 'Granted 1 free Pro Brand month',
-                'success'
-              );
-            }}
-            className="btn-vip-gold inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold cursor-pointer"
-          >
-            <Gift className="h-3.5 w-3.5" />
-            <span>{isAr ? 'منح شهر Pro مجاني' : 'Grant 1 Pro Month'}</span>
-          </button>
-        ) : (
-          <span className="text-[#64748B]">—</span>
-        ),
-    },
-  ];
-
-  const partnerColumns: DataTableColumn<(typeof partners)[number]>[] = [
-    {
-      id: 'code',
-      header: '?ref Code',
-      accessorKey: 'code',
-      sortable: true,
-      minWidth: '150px',
-      cell: ({ row: p }) => (
-        <LtrNumber variant="mono" className="font-bold text-[#7DD3FC]">
-          ?ref={p.code}
-        </LtrNumber>
-      ),
-    },
-    {
-      id: 'partnerName',
-      header: 'Partner',
-      accessorKey: 'partnerName',
-      sortable: true,
-      cell: ({ row: p }) => <span className="font-semibold text-[#F8FAFC]">{p.partnerName}</span>,
-    },
-    {
-      id: 'funnel',
-      header: 'Visits → Demo → Leads → Paid',
-      accessorKey: 'paidCount',
-      sortable: true,
-      cell: ({ row: p }) => (
-        <span className="text-[#CBD5E1] tabular-nums">
-          <LtrNumber variant="mono">
-            {p.visitsCount} → {p.demoOpensCount} → {p.leadsCount} →{' '}
-          </LtrNumber>
-          <LtrNumber variant="mono" className="font-bold text-[#5EEAD4]">
-            {p.paidCount}
-          </LtrNumber>
-        </span>
-      ),
-    },
-    {
-      id: 'commission',
-      header: 'Commission',
-      accessorKey: 'commissionPercent',
-      sortable: true,
-      cell: ({ row: p }) => (
-        <LtrNumber variant="mono" className="text-[#CBD5E1] tabular-nums">
-          {p.commissionPercent}% ({p.rewardPerConversionEgp} EGP)
-        </LtrNumber>
-      ),
-    },
-    {
-      id: 'status',
-      header: 'Status',
-      align: 'end',
-      accessorKey: 'isActive',
-      sortable: true,
-      cell: ({ row: p }) => (
-        <button
-          type="button"
-          disabled={!can('manage_growth')}
-          onClick={async () => {
-            await dispatch(upsertPartnerReferralThunk({ ...p, isActive: !p.isActive }));
-          }}
-          className={`px-2.5 py-1 rounded-full border text-[11px] font-semibold cursor-pointer transition-colors ${
-            p.isActive
-              ? 'bg-[#14B8A6]/15 border-[#14B8A6]/35 text-[#5EEAD4]'
-              : 'bg-[rgba(255,255,255,0.04)] border-[rgba(255,255,255,0.10)] text-[#94A3B8]'
-          }`}
-        >
-          {p.isActive ? (isAr ? 'نشط' : 'Active') : isAr ? 'متوقف' : 'Paused'}
-        </button>
-      ),
-    },
-  ];
 
   return (
     <div className="space-y-5">
@@ -295,24 +174,140 @@ const GrowthPage = () => {
             </div>
           </div>
 
-          <DataTable
-            title={
-              isAr
-                ? 'تقرير K-factor لشريط Powered by Mot7km'
-                : 'Powered by Mot7km Referral Leaderboard'
-            }
-            data={leaders}
-            columns={leaderColumns}
-            keyExtractor={(row) => row.tenantId}
-            enableSelection
-            stickyFirstColumn
-            maxHeight="52dvh"
-            mobileCards
-            search={{
-              placeholder: isAr ? 'بحث بالمطعم...' : 'Search tenant...',
-            }}
-            pagination={{ pageSize: 10, pageSizeOptions: [10, 25, 50] }}
-          />
+          <div className="space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr
+                    ? 'تقرير K-factor لشريط Powered by Mot7km'
+                    : 'Powered by Mot7km Referral Leaderboard'}
+                </h2>
+                <span className="text-[11px] font-semibold text-[#94A3B8] tabular-nums">
+                  {filteredLeaders.length} / {leaders.length}
+                </span>
+              </div>
+              <div className="relative w-full sm:w-64">
+                <Search className="h-3.5 w-3.5 text-[#64748B] absolute top-1/2 -translate-y-1/2 inset-s-3 pointer-events-none" />
+                <input
+                  type="text"
+                  value={viralSearch}
+                  onChange={(e) => setViralSearch(e.target.value)}
+                  placeholder={isAr ? 'بحث بالمطعم...' : 'Search tenant...'}
+                  className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] ps-8 pe-3 py-1.5 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                />
+              </div>
+            </div>
+
+            {filteredLeaders.length === 0 ? (
+              <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-8 text-center text-xs text-[#94A3B8]">
+                {isAr ? 'لا توجد مطاعم مطابقة' : 'No matching referral tenants'}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {filteredLeaders.map((row) => (
+                  <div
+                    key={row.tenantId}
+                    className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 hover:border-[#38BDF8]/45 transition-colors flex flex-col justify-between gap-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <Link
+                          to={`/tenants/${row.tenantId}`}
+                          className="font-semibold text-sm text-[#F8FAFC] hover:text-[#7DD3FC] block truncate"
+                        >
+                          {row.businessName}
+                        </Link>
+                        <div className="mt-1 flex items-center gap-2 text-[11px] text-[#94A3B8]">
+                          <span className="px-2 py-0.5 rounded-full bg-[rgba(255,255,255,0.06)] text-[#CBD5E1] font-medium">
+                            {row.planId}
+                          </span>
+                          <LtrNumber variant="mono" className="truncate text-[#64748B]">
+                            /{row.slug}
+                          </LtrNumber>
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-end">
+                        <span className="text-[10px] uppercase tracking-wider text-[#64748B] block">
+                          K-Factor
+                        </span>
+                        <LtrNumber
+                          variant="mono"
+                          className="text-sm font-extrabold text-[#7DD3FC] tabular-nums"
+                        >
+                          {row.kFactor.toFixed(2)}
+                        </LtrNumber>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#050914]/70 p-2.5 text-center">
+                      <div>
+                        <span className="text-[10px] text-[#94A3B8] block">
+                          {isAr ? 'النقرات' : 'Clicks'}
+                        </span>
+                        <LtrNumber
+                          variant="mono"
+                          className="text-sm font-bold text-[#F8FAFC] tabular-nums"
+                        >
+                          {row.clicks}
+                        </LtrNumber>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#94A3B8] block">
+                          {isAr ? 'التسجيلات' : 'Signups'}
+                        </span>
+                        <LtrNumber
+                          variant="mono"
+                          className="text-sm font-bold text-[#F8FAFC] tabular-nums"
+                        >
+                          {row.signups}
+                        </LtrNumber>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#94A3B8] block">
+                          {isAr ? 'مدفوع' : 'Paid'}
+                        </span>
+                        <LtrNumber
+                          variant="mono"
+                          className="text-sm font-bold text-[#5EEAD4] tabular-nums"
+                        >
+                          {row.paidConversions}
+                        </LtrNumber>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-[rgba(255,255,255,0.07)]">
+                      <span className="text-[11px] text-[#94A3B8] tabular-nums">
+                        {isAr ? 'مكافآت:' : 'Granted:'}{' '}
+                        <LtrNumber variant="mono" className="font-semibold text-[#CBD5E1]">
+                          {row.rewardGrantedMonths}m
+                        </LtrNumber>
+                      </span>
+                      {can('override_plan') ? (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await dispatch(grantReferralRewardThunk(row.tenantId));
+                            showToast(
+                              isAr
+                                ? 'تم منح شهر Pro مجاني كمكافأة إحالة'
+                                : 'Granted 1 free Pro Brand month',
+                              'success'
+                            );
+                          }}
+                          className="btn-vip-gold inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold cursor-pointer"
+                        >
+                          <Gift className="h-3.5 w-3.5" />
+                          <span>{isAr ? 'منح شهر Pro مجاني' : 'Grant 1 Pro Month'}</span>
+                        </button>
+                      ) : (
+                        <span className="text-[#64748B]">—</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -414,19 +409,127 @@ const GrowthPage = () => {
             </div>
           )}
 
-          <DataTable
-            data={partners}
-            columns={partnerColumns}
-            keyExtractor={(p) => p.id}
-            enableSelection
-            stickyFirstColumn
-            maxHeight="52dvh"
-            mobileCards
-            search={{
-              placeholder: isAr ? 'بحث بالكود أو اسم الشريك...' : 'Search code or partner...',
-            }}
-            pagination={{ pageSize: 10, pageSizeOptions: [10, 25, 50] }}
-          />
+          <div className="space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'أكواد الشركاء (?ref=)' : 'Partner ?ref= Attribution'}
+                </h2>
+                <span className="text-[11px] font-semibold text-[#94A3B8] tabular-nums">
+                  {filteredPartners.length} / {partners.length}
+                </span>
+              </div>
+              <div className="relative w-full sm:w-64">
+                <Search className="h-3.5 w-3.5 text-[#64748B] absolute top-1/2 -translate-y-1/2 inset-s-3 pointer-events-none" />
+                <input
+                  type="text"
+                  value={partnerSearch}
+                  onChange={(e) => setPartnerSearch(e.target.value)}
+                  placeholder={isAr ? 'بحث بالكود أو اسم الشريك...' : 'Search code or partner...'}
+                  className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] ps-8 pe-3 py-1.5 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                />
+              </div>
+            </div>
+
+            {filteredPartners.length === 0 ? (
+              <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-8 text-center text-xs text-[#94A3B8]">
+                {isAr ? 'لا توجد أكواد شركاء مطابقة' : 'No matching partner codes'}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {filteredPartners.map((p) => (
+                  <div
+                    key={p.id}
+                    className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 hover:border-[#38BDF8]/45 transition-colors flex flex-col justify-between gap-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm text-[#F8FAFC] truncate">
+                          {p.partnerName}
+                        </p>
+                        <LtrNumber
+                          variant="mono"
+                          className="mt-1 inline-block text-xs font-bold text-[#7DD3FC]"
+                        >
+                          ?ref={p.code}
+                        </LtrNumber>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!can('manage_growth')}
+                        onClick={async () => {
+                          await dispatch(
+                            upsertPartnerReferralThunk({ ...p, isActive: !p.isActive })
+                          );
+                        }}
+                        className={`shrink-0 px-2.5 py-1 rounded-full border text-[11px] font-semibold cursor-pointer transition-colors ${
+                          p.isActive
+                            ? 'bg-[#14B8A6]/15 border-[#14B8A6]/35 text-[#5EEAD4]'
+                            : 'bg-[rgba(255,255,255,0.04)] border-[rgba(255,255,255,0.10)] text-[#94A3B8]'
+                        }`}
+                      >
+                        {p.isActive ? (isAr ? 'نشط' : 'Active') : isAr ? 'متوقف' : 'Paused'}
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-2 rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#050914]/70 p-2.5 text-center">
+                      <div>
+                        <span className="text-[10px] text-[#94A3B8] block">
+                          {isAr ? 'زيارات' : 'Visits'}
+                        </span>
+                        <LtrNumber
+                          variant="mono"
+                          className="text-xs font-bold text-[#F8FAFC] tabular-nums"
+                        >
+                          {p.visitsCount}
+                        </LtrNumber>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#94A3B8] block">
+                          {isAr ? 'ديمو' : 'Demo'}
+                        </span>
+                        <LtrNumber
+                          variant="mono"
+                          className="text-xs font-bold text-[#F8FAFC] tabular-nums"
+                        >
+                          {p.demoOpensCount}
+                        </LtrNumber>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#94A3B8] block">
+                          {isAr ? 'عملاء' : 'Leads'}
+                        </span>
+                        <LtrNumber
+                          variant="mono"
+                          className="text-xs font-bold text-[#F8FAFC] tabular-nums"
+                        >
+                          {p.leadsCount}
+                        </LtrNumber>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[#94A3B8] block">
+                          {isAr ? 'مدفوع' : 'Paid'}
+                        </span>
+                        <LtrNumber
+                          variant="mono"
+                          className="text-xs font-bold text-[#5EEAD4] tabular-nums"
+                        >
+                          {p.paidCount}
+                        </LtrNumber>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-[rgba(255,255,255,0.07)] text-[11px] text-[#94A3B8]">
+                      <span>{isAr ? 'العمولة' : 'Commission'}</span>
+                      <LtrNumber variant="mono" className="font-semibold text-[#CBD5E1] tabular-nums">
+                        {p.commissionPercent}% ({p.rewardPerConversionEgp} EGP)
+                      </LtrNumber>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   Copy,
   Image as ImageIcon,
   Plus,
   RefreshCw,
   Save,
+  Search,
   SearchCode,
   Trash2,
 } from 'lucide-react';
@@ -23,7 +25,6 @@ import {
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/useToast';
-import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
 import Select from '../../../src/components/ui/Select';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
 import { lintMediaAsset } from '../../../src/utils/brandComplianceLinter';
@@ -54,6 +55,7 @@ const SeoMediaPage = () => {
   const [srcPath, setSrcPath] = useState('');
   const [dstPath, setDstPath] = useState('');
   const [redirectCode, setRedirectCode] = useState<'301' | '302'>('301');
+  const [redirectSearch, setRedirectSearch] = useState('');
 
   // New Media Asset State
   const [assetName, setAssetName] = useState('');
@@ -87,65 +89,14 @@ const SeoMediaPage = () => {
 
   const assetIssues = useMemo(() => lintMediaAsset(candidateAsset), [candidateAsset]);
 
-  const redirectColumns: DataTableColumn<(typeof redirects)[number]>[] = [
-    {
-      id: 'source',
-      header: 'Source Path',
-      accessorKey: 'sourcePath',
-      sortable: true,
-      minWidth: '180px',
-      cell: ({ row: r }) => (
-        <LtrNumber variant="mono" className="text-[#CBD5E1]">
-          {r.sourcePath}
-        </LtrNumber>
-      ),
-    },
-    {
-      id: 'destination',
-      header: 'Destination Path',
-      accessorKey: 'destinationPath',
-      sortable: true,
-      cell: ({ row: r }) => (
-        <LtrNumber variant="mono" className="text-[#7DD3FC]">
-          {r.destinationPath}
-        </LtrNumber>
-      ),
-    },
-    {
-      id: 'code',
-      header: 'Code',
-      align: 'center',
-      accessorKey: 'statusCode',
-      sortable: true,
-      cell: ({ row: r }) => (
-        <span className="px-2 py-0.5 rounded-full bg-[#FBBF24]/14 text-[#FBBF24] text-[11px] font-semibold tabular-nums">
-          <LtrNumber variant="mono">{r.statusCode}</LtrNumber>
-        </span>
-      ),
-    },
-    ...(canEdit
-      ? [
-          {
-            id: 'action',
-            header: 'Action',
-            align: 'end' as const,
-            cell: ({ row: r }: { row: (typeof redirects)[number] }) => (
-              <button
-                type="button"
-                onClick={async () => {
-                  await dispatch(deleteUrlRedirectThunk(r.id));
-                  showToast(isAr ? 'تم حذف التحويل' : 'Redirect deleted', 'info');
-                }}
-                className="btn-danger rounded-lg p-1.5 cursor-pointer"
-                aria-label="Delete redirect"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            ),
-          },
-        ]
-      : []),
-  ];
+  const filteredRedirects = useMemo(() => {
+    const q = redirectSearch.trim().toLowerCase();
+    if (!q) return redirects;
+    return redirects.filter(
+      (r) =>
+        r.sourcePath.toLowerCase().includes(q) || r.destinationPath.toLowerCase().includes(q)
+    );
+  }, [redirects, redirectSearch]);
 
   return (
     <div className="space-y-5">
@@ -347,19 +298,87 @@ const SeoMediaPage = () => {
             </div>
           )}
 
-          <DataTable
-            data={redirects}
-            columns={redirectColumns}
-            keyExtractor={(r) => r.id}
-            enableSelection
-            stickyFirstColumn
-            maxHeight="52dvh"
-            mobileCards
-            search={{
-              placeholder: isAr ? 'بحث بالمسار...' : 'Search source or destination...',
-            }}
-            pagination={{ pageSize: 10, pageSizeOptions: [10, 25, 50] }}
-          />
+          <div className="relative max-w-md">
+            <Search className="h-3.5 w-3.5 text-[#64748B] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={redirectSearch}
+              onChange={(e) => setRedirectSearch(e.target.value)}
+              placeholder={isAr ? 'بحث بالمسار...' : 'Search source or destination...'}
+              className={`${INPUT_CLASS} ps-8`}
+            />
+          </div>
+
+          {filteredRedirects.length === 0 ? (
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-8 text-center text-xs text-[#94A3B8]">
+              {isAr ? 'لا توجد تحويلات مطابقة' : 'No matching redirects'}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {filteredRedirects.map((r) => (
+                <div
+                  key={r.id}
+                  className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 hover:border-[#38BDF8]/45 transition-colors flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                    <span className="px-2 py-0.5 rounded-full bg-[#FBBF24]/14 text-[#FBBF24] text-[11px] font-semibold tabular-nums shrink-0">
+                      <LtrNumber variant="mono">{r.statusCode}</LtrNumber>
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <LtrNumber variant="mono" className="text-[#CBD5E1] truncate">
+                        {r.sourcePath}
+                      </LtrNumber>
+                      <ArrowRight className="h-3.5 w-3.5 text-[#64748B] shrink-0" />
+                      <LtrNumber variant="mono" className="text-[#7DD3FC] truncate">
+                        {r.destinationPath}
+                      </LtrNumber>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={!canEdit}
+                      onClick={async () => {
+                        await dispatch(saveUrlRedirectThunk({ ...r, isActive: !r.isActive }));
+                        showToast(
+                          isAr
+                            ? !r.isActive
+                              ? 'تم تفعيل التحويل'
+                              : 'تم تعطيل التحويل'
+                            : !r.isActive
+                              ? 'Redirect enabled'
+                              : 'Redirect paused',
+                          'success'
+                        );
+                      }}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                        r.isActive
+                          ? 'bg-[#14B8A6]/15 text-[#5EEAD4]'
+                          : 'bg-[#64748B]/20 text-[#94A3B8]'
+                      } ${canEdit ? 'cursor-pointer hover:opacity-85' : 'opacity-60 cursor-not-allowed'}`}
+                    >
+                      {r.isActive ? (isAr ? 'مفعّل' : 'Active') : isAr ? 'معطّل' : 'Inactive'}
+                    </button>
+
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await dispatch(deleteUrlRedirectThunk(r.id));
+                          showToast(isAr ? 'تم حذف التحويل' : 'Redirect deleted', 'info');
+                        }}
+                        className="btn-danger rounded-lg p-1.5 cursor-pointer"
+                        aria-label="Delete redirect"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

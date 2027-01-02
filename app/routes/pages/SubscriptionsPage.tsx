@@ -40,7 +40,6 @@ import {
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/useToast';
-import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
 import Select from '../../../src/components/ui/Select';
 import SegmentedControl from '../../../src/components/ui/SegmentedControl';
 import { LtrNumber } from '../../../src/components/ui/LtrNumber';
@@ -128,6 +127,7 @@ const SubscriptionsPage = () => {
   const [newRowProMode, setNewRowProMode] = useState<'yes' | 'no' | 'text'>('yes');
   const [newRowCustomAr, setNewRowCustomAr] = useState('');
   const [newRowCustomEn, setNewRowCustomEn] = useState('');
+  const [matrixSearch, setMatrixSearch] = useState('');
 
   useEffect(() => {
     void dispatch(fetchPlansAndConfigThunk());
@@ -286,85 +286,19 @@ const SubscriptionsPage = () => {
     ? Math.min(100, Math.round((cohort.claimedSpots / Math.max(1, cohort.maxSpots)) * 100))
     : 0;
 
-  const matrixColumns: DataTableColumn<PricingMatrixRow>[] = [
-    {
-      id: 'group',
-      header: isAr ? 'المجموعة' : 'Group',
-      accessorKey: 'groupKey',
-      sortable: true,
-      minWidth: '130px',
-      cell: ({ row }) => (
-        <LtrNumber variant="mono" className="text-[11px] text-[#7DD3FC]">
-          {row.groupKey}
-        </LtrNumber>
-      ),
-    },
-    {
-      id: 'label',
-      header: isAr ? 'البند (AR / EN)' : 'Feature (AR / EN)',
-      accessorKey: 'labelAr',
-      sortable: true,
-      minWidth: '220px',
-      cell: ({ row }) => (
-        <div>
-          <p className="font-semibold text-[#F8FAFC]">{row.labelAr}</p>
-          <p className="text-[11px] text-[#94A3B8]">{row.labelEn}</p>
-        </div>
-      ),
-    },
-    {
-      id: 'free',
-      header: 'Free',
-      align: 'center',
-      cell: ({ row }) => (
-        <span className="font-semibold text-[#CBD5E1] tabular-nums">
-          {formatCellLabel(row.free, isAr)}
-        </span>
-      ),
-    },
-    {
-      id: 'starter',
-      header: 'Starter',
-      align: 'center',
-      cell: ({ row }) => (
-        <span className="font-semibold text-[#7DD3FC] tabular-nums">
-          {formatCellLabel(row.starter, isAr)}
-        </span>
-      ),
-    },
-    {
-      id: 'proBrand',
-      header: 'Pro Brand',
-      align: 'center',
-      cell: ({ row }) => (
-        <span className="font-semibold text-[#F3D98B] tabular-nums">
-          {formatCellLabel(row.proBrand, isAr)}
-        </span>
-      ),
-    },
-    ...(canEdit
-      ? [
-          {
-            id: 'action',
-            header: isAr ? 'إجراء' : 'Action',
-            align: 'end' as const,
-            cell: ({ row }: { row: PricingMatrixRow }) => (
-              <button
-                type="button"
-                onClick={async () => {
-                  await dispatch(deletePricingMatrixRowThunk(row.id));
-                  showToast(isAr ? 'تم حذف الصف' : 'Matrix row deleted', 'info');
-                }}
-                className="btn-danger inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold cursor-pointer"
-                aria-label={isAr ? 'حذف' : 'Delete'}
-              >
-                <Trash2 className="h-3 w-3" />
-              </button>
-            ),
-          },
-        ]
-      : []),
-  ];
+  const filteredMatrixRows = useMemo(() => {
+    const q = matrixSearch.trim().toLowerCase();
+    if (!q) return matrixRows;
+    return matrixRows.filter(
+      (row) =>
+        row.groupKey.toLowerCase().includes(q) ||
+        row.labelAr.toLowerCase().includes(q) ||
+        row.labelEn.toLowerCase().includes(q) ||
+        formatCellLabel(row.free, isAr).toLowerCase().includes(q) ||
+        formatCellLabel(row.starter, isAr).toLowerCase().includes(q) ||
+        formatCellLabel(row.proBrand, isAr).toLowerCase().includes(q)
+    );
+  }, [matrixRows, matrixSearch, isAr]);
 
   return (
     <div className="space-y-5">
@@ -1833,19 +1767,86 @@ const SubscriptionsPage = () => {
       {/* Tab 3: Pricing Matrix Rows */}
       {activeTab === 'matrix' && (
         <div className="space-y-4">
-          <DataTable
-            data={matrixRows}
-            columns={matrixColumns}
-            keyExtractor={(row) => row.id}
-            enableSelection
-            stickyFirstColumn
-            maxHeight="54dvh"
-            mobileCards
-            search={{
-              placeholder: isAr ? 'بحث في بنود المقارنة...' : 'Search matrix features...',
-            }}
-            pagination={{ pageSize: 10, pageSizeOptions: [10, 25, 50] }}
-          />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-3.5">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+              <input
+                type="text"
+                value={matrixSearch}
+                onChange={(e) => setMatrixSearch(e.target.value)}
+                placeholder={isAr ? 'بحث في بنود المقارنة...' : 'Search matrix features...'}
+                className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] ps-8 pe-3 py-1.5 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+              />
+            </div>
+            <span className="text-[11px] font-mono text-[#94A3B8] tabular-nums shrink-0">
+              {filteredMatrixRows.length} / {matrixRows.length}{' '}
+              {isAr ? 'بند' : 'features'}
+            </span>
+          </div>
+
+          {filteredMatrixRows.length === 0 ? (
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-8 text-center text-xs text-[#94A3B8]">
+              {isAr ? 'لا توجد بنود مطابقة للبحث.' : 'No matrix features match your search.'}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {filteredMatrixRows.map((row) => (
+                <div
+                  key={row.id}
+                  className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 space-y-3 transition-colors hover:border-[#38BDF8]/45 flex flex-col justify-between"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <LtrNumber
+                        variant="mono"
+                        className="rounded-md border border-[#38BDF8]/25 bg-[#38BDF8]/10 px-2 py-0.5 text-[11px] text-[#7DD3FC]"
+                      >
+                        {row.groupKey}
+                      </LtrNumber>
+                      {canEdit && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await dispatch(deletePricingMatrixRowThunk(row.id));
+                            showToast(isAr ? 'تم حذف الصف' : 'Matrix row deleted', 'info');
+                          }}
+                          className="btn-danger inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold cursor-pointer"
+                          aria-label={isAr ? 'حذف' : 'Delete'}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-[#F8FAFC]">{row.labelAr}</p>
+                      <p className="text-xs text-[#94A3B8]">{row.labelEn}</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-[rgba(255,255,255,0.07)] text-center">
+                    <div className="rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#050914]/70 px-2 py-1.5">
+                      <span className="block text-[10px] text-[#94A3B8]">Free</span>
+                      <span className="mt-0.5 block text-xs font-semibold text-[#CBD5E1] tabular-nums">
+                        {formatCellLabel(row.free, isAr)}
+                      </span>
+                    </div>
+                    <div className="rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#050914]/70 px-2 py-1.5">
+                      <span className="block text-[10px] text-[#94A3B8]">Starter</span>
+                      <span className="mt-0.5 block text-xs font-semibold text-[#7DD3FC] tabular-nums">
+                        {formatCellLabel(row.starter, isAr)}
+                      </span>
+                    </div>
+                    <div className="rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#050914]/70 px-2 py-1.5">
+                      <span className="block text-[10px] text-[#94A3B8]">Pro Brand</span>
+                      <span className="mt-0.5 block text-xs font-semibold text-[#F3D98B] tabular-nums">
+                        {formatCellLabel(row.proBrand, isAr)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           {canEdit && (
             <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-3">

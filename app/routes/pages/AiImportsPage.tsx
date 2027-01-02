@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Coins, Plus, Sparkles, Upload } from 'lucide-react';
+import { AlertTriangle, Coins, Plus, RefreshCw, Search, Sparkles, Upload } from 'lucide-react';
 import { useAuth } from '../../../app/context/useAuth';
 import { useTranslation } from '../../../app/context/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
@@ -11,7 +11,6 @@ import {
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/useToast';
-import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
 import type { AiImportJob, AiImportStatus } from '../../../src/types/superAdmin';
 
@@ -23,6 +22,7 @@ const AiImportsPage = () => {
   const dispatch = useAppDispatch();
 
   const [status, setStatus] = useState<AiImportStatus | 'all'>('all');
+  const [search, setSearch] = useState('');
   const jobs = useAppSelector((state) => state.superAdmin.aiJobs);
   const [inspected, setInspected] = useState<AiImportJob | null>(null);
   const [whiteGloveTenantId, setWhiteGloveTenantId] = useState('ten-105');
@@ -31,112 +31,19 @@ const AiImportsPage = () => {
     void dispatch(fetchAiImportsThunk(status));
   }, [dispatch, status]);
 
+  const filteredJobs = jobs.filter((job) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      job.businessName.toLowerCase().includes(q) ||
+      job.id.toLowerCase().includes(q) ||
+      job.tenantId.toLowerCase().includes(q)
+    );
+  });
+
   const totalTokens = jobs.reduce((sum, j) => sum + j.tokensUsed, 0);
   const totalCostEgp = jobs.reduce((sum, j) => sum + j.estimatedCostEgp, 0);
   const failedCount = jobs.filter((j) => j.status === 'failed').length;
-
-  const jobColumns: DataTableColumn<AiImportJob>[] = [
-    {
-      id: 'tenant',
-      header: 'Job / Tenant',
-      accessorKey: 'businessName',
-      sortable: true,
-      minWidth: '200px',
-      cell: ({ row: job }) => (
-        <div>
-          <Link
-            to={`/tenants/${job.tenantId}`}
-            className="font-semibold text-[#F8FAFC] hover:text-[#7DD3FC]"
-          >
-            {job.businessName}
-          </Link>
-          <p className="text-[11px] text-[#94A3B8] mt-0.5">
-            <LtrNumber variant="mono">{job.id}</LtrNumber>
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: 'status',
-      header: 'Status',
-      accessorKey: 'status',
-      sortable: true,
-      cell: ({ row: job }) => (
-        <span
-          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-            job.status === 'failed'
-              ? 'bg-[#F43F5E]/15 text-[#FDA4AF]'
-              : job.status === 'committed'
-                ? 'bg-[#14B8A6]/15 text-[#5EEAD4]'
-                : 'bg-[rgba(255,255,255,0.06)] text-[#CBD5E1]'
-          }`}
-        >
-          {job.status}
-        </span>
-      ),
-    },
-    {
-      id: 'items',
-      header: 'Images / Items',
-      accessorKey: 'extractedItemsCount',
-      sortable: true,
-      cell: ({ row: job }) => (
-        <LtrNumber variant="mono" className="text-[#CBD5E1] tabular-nums">
-          {job.sourceImagesCount} img → {job.extractedItemsCount} items
-        </LtrNumber>
-      ),
-    },
-    {
-      id: 'cost',
-      header: 'Tokens / Cost',
-      accessorKey: 'estimatedCostEgp',
-      sortable: true,
-      cell: ({ row: job }) => (
-        <span className="text-[#CBD5E1] tabular-nums">
-          <LtrNumber variant="mono">{job.tokensUsed.toLocaleString()} tok</LtrNumber> ·{' '}
-          <LtrNumber variant="mono" className="text-[#5EEAD4]">
-            {job.estimatedCostEgp} EGP
-          </LtrNumber>
-        </span>
-      ),
-    },
-    {
-      id: 'actions',
-      header: 'Actions',
-      align: 'end',
-      cell: ({ row: job }) => (
-        <div className="inline-flex items-center justify-end gap-1.5">
-          <button
-            type="button"
-            onClick={() => setInspected(job)}
-            className="btn-secondary inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer"
-          >
-            <Sparkles className="h-3 w-3 text-[#38BDF8]" />
-            <span>{isAr ? 'فحص' : 'Inspect'}</span>
-          </button>
-          {can('manage_ai') && (
-            <button
-              type="button"
-              onClick={async () => {
-                await dispatch(
-                  grantAiQuotaThunk({
-                    tenantId: job.tenantId,
-                    extraImports: 3,
-                    reason: 'Failed job compensation',
-                  })
-                );
-                showToast(isAr ? 'تم منح +3 محاولات' : 'Granted +3 AI imports', 'success');
-              }}
-              className="btn-secondary inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer tabular-nums"
-            >
-              <Plus className="h-3 w-3 text-[#5EEAD4]" />
-              <LtrNumber variant="mono">+3</LtrNumber>
-            </button>
-          )}
-        </div>
-      ),
-    },
-  ];
 
   return (
     <div className="space-y-4">
@@ -257,38 +164,166 @@ const AiImportsPage = () => {
         </button>
       </div>
 
-      {/* Status Filter */}
-      <div className="flex flex-wrap gap-1.5">
-        {(['all', 'pending', 'processing', 'ready', 'committed', 'failed'] as const).map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => setStatus(s)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
-              status === s
-                ? 'bg-[#38BDF8]/15 text-[#7DD3FC] border-[#38BDF8]/50'
-                : 'bg-[#070D1D]/90 border-[rgba(255,255,255,0.09)] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-[rgba(255,255,255,0.18)]'
-            }`}
-          >
-            {s}
-          </button>
-        ))}
+      {/* Status Filter & Search */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap gap-1.5">
+          {(['all', 'pending', 'processing', 'ready', 'committed', 'failed'] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setStatus(s)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                status === s
+                  ? 'bg-[#38BDF8]/15 text-[#7DD3FC] border-[#38BDF8]/50'
+                  : 'bg-[#070D1D]/90 border-[rgba(255,255,255,0.09)] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-[rgba(255,255,255,0.18)]'
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full sm:w-72">
+          <Search className="h-4 w-4 text-[#94A3B8] absolute top-2.5 inset-s-3" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={isAr ? 'بحث بالمطعم أو رقم المهمة...' : 'Search tenant or job ID...'}
+            className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] ps-9 pe-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+          />
+        </div>
       </div>
 
-      {/* Jobs Table */}
-      <DataTable
-        data={jobs}
-        columns={jobColumns}
-        keyExtractor={(job) => job.id}
-        enableSelection
-        stickyFirstColumn
-        maxHeight="58dvh"
-        mobileCards
-        search={{
-          placeholder: isAr ? 'بحث بالمطعم أو رقم المهمة...' : 'Search tenant or job ID...',
-        }}
-        pagination={{ pageSize: 10, pageSizeOptions: [10, 25, 50] }}
-      />
+      {/* AI Job Cards Grid */}
+      {filteredJobs.length === 0 ? (
+        <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-8 text-center text-sm text-[#94A3B8]">
+          {isAr ? 'لا توجد مهام مطابقة.' : 'No AI import jobs match the current filters.'}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filteredJobs.map((job) => (
+            <div
+              key={job.id}
+              className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 transition-colors hover:border-[#38BDF8]/45 flex flex-col justify-between gap-3"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <Link
+                    to={`/tenants/${job.tenantId}`}
+                    className="text-sm font-bold text-[#F8FAFC] hover:text-[#7DD3FC] truncate block"
+                  >
+                    {job.businessName}
+                  </Link>
+                  <p className="text-[11px] text-[#94A3B8] mt-0.5">
+                    <LtrNumber variant="mono">{job.id}</LtrNumber>
+                  </p>
+                </div>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
+                    job.status === 'failed'
+                      ? 'bg-[#F43F5E]/15 text-[#FDA4AF]'
+                      : job.status === 'committed'
+                        ? 'bg-[#14B8A6]/15 text-[#5EEAD4]'
+                        : job.status === 'ready'
+                          ? 'bg-[#38BDF8]/15 text-[#7DD3FC]'
+                          : 'bg-[rgba(255,255,255,0.06)] text-[#CBD5E1]'
+                  }`}
+                >
+                  {job.status}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#050914] p-2.5 text-xs tabular-nums">
+                <div>
+                  <p className="text-[10px] text-[#64748B]">{isAr ? 'الصور' : 'Pages'}</p>
+                  <LtrNumber variant="mono" className="font-semibold text-[#F8FAFC]">
+                    {job.sourceImagesCount}
+                  </LtrNumber>
+                </div>
+                <div>
+                  <p className="text-[10px] text-[#64748B]">{isAr ? 'الأصناف' : 'Extracted'}</p>
+                  <LtrNumber variant="mono" className="font-semibold text-[#F8FAFC]">
+                    {job.extractedItemsCount}
+                  </LtrNumber>
+                </div>
+                <div>
+                  <p className="text-[10px] text-[#64748B]">{isAr ? 'التكلفة' : 'Cost'}</p>
+                  <LtrNumber variant="mono" className="font-semibold text-[#5EEAD4]">
+                    {job.estimatedCostEgp} EGP
+                  </LtrNumber>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[#94A3B8] tabular-nums">
+                <span>
+                  <LtrNumber variant="mono">{job.tokensUsed.toLocaleString()}</LtrNumber>{' '}
+                  {isAr ? 'توكن' : 'tokens'}
+                </span>
+                <LtrNumber variant="mono">{new Date(job.createdAt).toLocaleDateString()}</LtrNumber>
+              </div>
+
+              {job.errorMessage && (
+                <div className="rounded-lg bg-[#F43F5E]/12 border border-[#F43F5E]/30 px-2.5 py-1.5 text-[11px] text-[#FDA4AF] line-clamp-2">
+                  {job.errorMessage}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-[rgba(255,255,255,0.06)]">
+                <button
+                  type="button"
+                  onClick={() => setInspected(job)}
+                  className="btn-secondary inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer"
+                >
+                  <Sparkles className="h-3 w-3 text-[#38BDF8]" />
+                  <span>{isAr ? 'فحص' : 'Inspect'}</span>
+                </button>
+                {can('manage_ai') && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await dispatch(
+                          submitWhiteGloveImportThunk({
+                            tenantId: job.tenantId,
+                            filesCount: job.sourceImagesCount || 1,
+                            refreshStatus: status,
+                          })
+                        );
+                        showToast(
+                          isAr ? 'تمت إعادة المحاولة' : 'Retry job queued',
+                          'success'
+                        );
+                      }}
+                      className="btn-secondary inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer"
+                    >
+                      <RefreshCw className="h-3 w-3 text-[#7DD3FC]" />
+                      <span>{isAr ? 'إعادة' : 'Retry'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await dispatch(
+                          grantAiQuotaThunk({
+                            tenantId: job.tenantId,
+                            extraImports: 3,
+                            reason: 'Failed job compensation',
+                          })
+                        );
+                        showToast(isAr ? 'تم منح +3 محاولات' : 'Granted +3 AI imports', 'success');
+                      }}
+                      className="btn-secondary inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer tabular-nums"
+                    >
+                      <Plus className="h-3 w-3 text-[#5EEAD4]" />
+                      <LtrNumber variant="mono">+3</LtrNumber>
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Inspector Modal */}
       {inspected && (

@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Activity, Database, FolderClock, HardDrive, ShieldCheck, Users } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  Activity,
+  Database,
+  ExternalLink,
+  FolderClock,
+  HardDrive,
+  Search,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 import { useAuth } from '../../../app/context/useAuth';
 import { useTranslation } from '../../../app/context/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
@@ -10,11 +19,10 @@ import {
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/useToast';
-import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
 import Select from '../../../src/components/ui/Select';
 import SegmentedControl from '../../../src/components/ui/SegmentedControl';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
-import type { AdminRole, SystemLogEntry, SystemLogLevel } from '../../../src/types/superAdmin';
+import type { AdminRole, SystemLogLevel } from '../../../src/types/superAdmin';
 
 type SecurityTab = 'general_logs' | 'audit_logs' | 'team_health';
 
@@ -36,134 +44,42 @@ const SecurityPage = () => {
   const activeTab: SecurityTab =
     rawTab === 'audit_logs' || rawTab === 'team_health' ? rawTab : 'general_logs';
   const [levelFilter, setLevelFilter] = useState<SystemLogLevel | 'all'>('all');
+  const [systemSearch, setSystemSearch] = useState('');
+  const [auditSearch, setAuditSearch] = useState('');
 
   useEffect(() => {
     void dispatch(fetchSecurityDataThunk());
   }, [dispatch]);
 
   const filteredSystemLogs = useMemo(() => {
-    if (levelFilter === 'all') return systemLogs;
-    return systemLogs.filter((l) => l.level === levelFilter);
-  }, [systemLogs, levelFilter]);
+    const q = systemSearch.trim().toLowerCase();
+    return systemLogs.filter((l) => {
+      if (levelFilter !== 'all' && l.level !== levelFilter) return false;
+      if (!q) return true;
+      return (
+        l.event.toLowerCase().includes(q) ||
+        l.message.toLowerCase().includes(q) ||
+        l.source.toLowerCase().includes(q) ||
+        (l.path?.toLowerCase().includes(q) ?? false) ||
+        (l.ipAddress?.toLowerCase().includes(q) ?? false)
+      );
+    });
+  }, [systemLogs, levelFilter, systemSearch]);
 
-  const systemLogColumns: DataTableColumn<SystemLogEntry>[] = [
-    {
-      id: 'level',
-      header: isAr ? 'المستوى' : 'Level',
-      accessorKey: 'level',
-      sortable: true,
-      cell: ({ row }) => (
-        <span
-          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase whitespace-nowrap ${
-            row.level === 'error'
-              ? 'bg-rose-500/15 text-rose-400'
-              : row.level === 'warn'
-                ? 'bg-amber-500/15 text-amber-400'
-                : 'bg-sky-500/15 text-sky-400'
-          }`}
-        >
-          {row.level}
-        </span>
-      ),
-    },
-    {
-      id: 'source',
-      header: isAr ? 'المصدر' : 'Source',
-      accessorKey: 'source',
-      sortable: true,
-      cell: ({ row }) => (
-        <span className="font-mono text-xs text-[#7DD3FC] uppercase">{row.source}</span>
-      ),
-    },
-    {
-      id: 'event',
-      header: isAr ? 'الحدث والرسالة' : 'Event & Message',
-      accessorKey: 'event',
-      minWidth: '240px',
-      cell: ({ row }) => (
-        <div>
-          <p className="font-mono text-xs font-bold text-[#F8FAFC]">{row.event}</p>
-          <p className="text-xs text-[#94A3B8] mt-0.5">{row.message}</p>
-        </div>
-      ),
-    },
-    {
-      id: 'path',
-      header: isAr ? 'المسار / الحالة' : 'Path / Status',
-      cell: ({ row }) => (
-        <LtrNumber variant="mono" className="text-xs text-[#CBD5E1] whitespace-nowrap tabular-nums">
-          {row.path || '—'} {row.statusCode ? `(${row.statusCode})` : ''}
-        </LtrNumber>
-      ),
-    },
-    {
-      id: 'time',
-      header: isAr ? 'الوقت' : 'Time',
-      align: 'end',
-      accessorKey: 'createdAt',
-      sortable: true,
-      cell: ({ row }) => (
-        <LtrNumber variant="mono" className="text-[11px] text-[#94A3B8] whitespace-nowrap tabular-nums">
-          {row.durationMs ? `${row.durationMs}ms · ` : ''}
-          {new Date(row.createdAt).toLocaleString()}
-        </LtrNumber>
-      ),
-    },
-  ];
-
-  const auditLogColumns: DataTableColumn<(typeof auditLogs)[number]>[] = [
-    {
-      id: 'admin',
-      header: 'Admin',
-      accessorKey: 'adminName',
-      sortable: true,
-      minWidth: '170px',
-      cell: ({ row: log }) => (
-        <span className="font-semibold text-[#F8FAFC]">
-          {log.adminName} <span className="text-[#94A3B8]">({log.adminRole})</span>
-        </span>
-      ),
-    },
-    {
-      id: 'action',
-      header: 'Action',
-      accessorKey: 'action',
-      sortable: true,
-      cell: ({ row: log }) => (
-        <LtrNumber variant="mono" className="font-bold text-[#7DD3FC]">
-          {log.action}
-        </LtrNumber>
-      ),
-    },
-    {
-      id: 'target',
-      header: 'Target',
-      accessorKey: 'targetId',
-      cell: ({ row: log }) => (
-        <LtrNumber variant="mono" className="text-[#CBD5E1]">
-          {log.targetType}:{log.targetId}
-        </LtrNumber>
-      ),
-    },
-    {
-      id: 'note',
-      header: 'Note',
-      accessorKey: 'note',
-      cell: ({ row: log }) => <span className="text-[#94A3B8]">{log.note || '—'}</span>,
-    },
-    {
-      id: 'time',
-      header: 'IP / Time',
-      align: 'end',
-      accessorKey: 'createdAt',
-      sortable: true,
-      cell: ({ row: log }) => (
-        <LtrNumber variant="mono" className="text-[#94A3B8] tabular-nums">
-          {log.ipAddress} · {new Date(log.createdAt).toLocaleString()}
-        </LtrNumber>
-      ),
-    },
-  ];
+  const filteredAuditLogs = useMemo(() => {
+    const q = auditSearch.trim().toLowerCase();
+    if (!q) return auditLogs;
+    return auditLogs.filter(
+      (log) =>
+        log.adminName.toLowerCase().includes(q) ||
+        log.adminRole.toLowerCase().includes(q) ||
+        log.action.toLowerCase().includes(q) ||
+        log.targetType.toLowerCase().includes(q) ||
+        log.targetId.toLowerCase().includes(q) ||
+        (log.note?.toLowerCase().includes(q) ?? false) ||
+        log.ipAddress.toLowerCase().includes(q)
+    );
+  }, [auditLogs, auditSearch]);
 
   const storagePct = health
     ? Math.round((health.supabaseStorageUsedMb / health.supabaseStorageQuotaMb) * 100)
@@ -185,7 +101,17 @@ const SecurityPage = () => {
       {/* ─── TAB 1: GENERAL SYSTEM LOGS ─────────────────────────────────────── */}
       {activeTab === 'general_logs' && (
         <div className="space-y-4">
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative flex-1 min-w-[220px] max-w-md">
+              <Search className="h-3.5 w-3.5 text-[#64748B] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={systemSearch}
+                onChange={(e) => setSystemSearch(e.target.value)}
+                placeholder={isAr ? 'بحث بالحدث أو المسار أو الرسالة...' : 'Search event, path, message...'}
+                className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#0B1226] ps-8 pe-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8] transition-colors"
+              />
+            </div>
             <SegmentedControl
               selectedValue={levelFilter}
               onChange={(val) => setLevelFilter(val as SystemLogLevel | 'all')}
@@ -198,36 +124,145 @@ const SecurityPage = () => {
             />
           </div>
 
-          <DataTable
-            title={isAr ? 'سجلات النظام والـ API والـ Webhooks' : 'General System, API & Webhook Logs'}
-            data={filteredSystemLogs}
-            columns={systemLogColumns}
-            keyExtractor={(log) => log.id}
-            maxHeight="58dvh"
-            mobileCards
-            search={{
-              placeholder: isAr ? 'بحث بالحدث أو المسار أو الرسالة...' : 'Search event, path, message...',
-            }}
-            pagination={{ pageSize: 10, pageSizeOptions: [10, 25, 50] }}
-          />
+          {filteredSystemLogs.length === 0 ? (
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-8 text-center text-xs text-[#94A3B8]">
+              {isAr ? 'لا توجد سجلات مطابقة' : 'No matching system logs'}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {filteredSystemLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 hover:border-[#38BDF8]/45 transition-colors"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase whitespace-nowrap ${
+                          log.level === 'error'
+                            ? 'bg-rose-500/15 text-rose-400'
+                            : log.level === 'warn'
+                              ? 'bg-amber-500/15 text-amber-400'
+                              : 'bg-sky-500/15 text-sky-400'
+                        }`}
+                      >
+                        {log.level}
+                      </span>
+                      <span className="font-mono text-xs font-semibold text-[#7DD3FC] uppercase">
+                        {log.source}
+                      </span>
+                      <span className="font-mono text-xs font-bold text-[#F8FAFC]">{log.event}</span>
+                    </div>
+                    <LtrNumber
+                      variant="mono"
+                      className="text-[11px] text-[#94A3B8] whitespace-nowrap tabular-nums"
+                    >
+                      {log.durationMs !== undefined ? `${log.durationMs}ms · ` : ''}
+                      {new Date(log.createdAt).toLocaleString()}
+                    </LtrNumber>
+                  </div>
+
+                  <p className="mt-2 text-xs text-[#CBD5E1]">{log.message}</p>
+
+                  {(log.path || log.statusCode !== undefined || log.ipAddress) && (
+                    <div className="mt-2.5 pt-2 border-t border-[rgba(255,255,255,0.06)] flex flex-wrap items-center gap-3 text-[11px] text-[#94A3B8] tabular-nums">
+                      {log.path && (
+                        <LtrNumber variant="mono" className="text-[#CBD5E1]">
+                          {log.path}
+                        </LtrNumber>
+                      )}
+                      {log.statusCode !== undefined && (
+                        <LtrNumber
+                          variant="mono"
+                          className={
+                            log.statusCode >= 500
+                              ? 'text-rose-400'
+                              : log.statusCode >= 400
+                                ? 'text-amber-400'
+                                : 'text-[#5EEAD4]'
+                          }
+                        >
+                          HTTP {log.statusCode}
+                        </LtrNumber>
+                      )}
+                      {log.ipAddress && <LtrNumber variant="mono">{log.ipAddress}</LtrNumber>}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {activeTab === 'audit_logs' && (
-        <DataTable
-          title={isAr ? 'سجل التدقيق الإلزامي (AdminAuditLogs)' : 'Immutable AdminAuditLogs'}
-          data={auditLogs}
-          columns={auditLogColumns}
-          keyExtractor={(log) => log.id}
-          enableSelection
-          stickyFirstColumn
-          maxHeight="58dvh"
-          mobileCards
-          search={{
-            placeholder: isAr ? 'بحث بالمشرف أو الإجراء أو الملاحظة...' : 'Search admin, action, note...',
-          }}
-          pagination={{ pageSize: 10, pageSizeOptions: [10, 25, 50, 100] }}
-        />
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative flex-1 min-w-[220px] max-w-md">
+              <Search className="h-3.5 w-3.5 text-[#64748B] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={auditSearch}
+                onChange={(e) => setAuditSearch(e.target.value)}
+                placeholder={isAr ? 'بحث بالمشرف أو الإجراء أو الملاحظة...' : 'Search admin, action, note...'}
+                className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#0B1226] ps-8 pe-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8] transition-colors"
+              />
+            </div>
+            <span className="text-[11px] text-[#94A3B8] tabular-nums">
+              {filteredAuditLogs.length} {isAr ? 'سجل' : 'entries'}
+            </span>
+          </div>
+
+          {filteredAuditLogs.length === 0 ? (
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-8 text-center text-xs text-[#94A3B8]">
+              {isAr ? 'لا توجد سجلات تدقيق مطابقة' : 'No matching audit logs'}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {filteredAuditLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 hover:border-[#38BDF8]/45 transition-colors"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-full bg-[#38BDF8]/15 text-[#7DD3FC] font-mono text-[11px] font-semibold">
+                        {log.action}
+                      </span>
+                      <span className="text-xs font-semibold text-[#F8FAFC]">
+                        {log.adminName}{' '}
+                        <span className="text-[#94A3B8] font-normal">({log.adminRole})</span>
+                      </span>
+                    </div>
+                    <LtrNumber
+                      variant="mono"
+                      className="text-[11px] text-[#94A3B8] whitespace-nowrap tabular-nums"
+                    >
+                      {log.ipAddress} · {new Date(log.createdAt).toLocaleString()}
+                    </LtrNumber>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
+                    <LtrNumber variant="mono" className="text-[#CBD5E1] tabular-nums">
+                      {log.targetType}:{log.targetId}
+                    </LtrNumber>
+                    {log.tenantId && (
+                      <Link
+                        to={`/tenants/${log.tenantId}`}
+                        className="inline-flex items-center gap-1 text-[#7DD3FC] hover:text-[#38BDF8] font-mono text-[11px] underline underline-offset-2"
+                      >
+                        <span>{log.tenantId}</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </Link>
+                    )}
+                  </div>
+
+                  {log.note && <p className="mt-1.5 text-xs text-[#94A3B8]">{log.note}</p>}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       )}
 
       {activeTab === 'team_health' && (

@@ -42,7 +42,6 @@ import {
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/useToast';
-import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
 import Select from '../../../src/components/ui/Select';
 import type { ExpenseCategory, MonthlyExpenseItem } from '../../../src/types/superAdmin';
 
@@ -905,68 +904,76 @@ const ExpensesPage = () => {
             </div>
           </div>
 
-          <DataTable<RevenueStreamRow>
-            title={isAr ? 'توزيع الإيرادات والمطاعم حسب الباقة' : 'Revenue & Tenants by Plan'}
-            data={revenueRows}
-            keyExtractor={(r) => r.id}
-            hideToolbar
-            columns={
-              [
-                {
-                  id: 'plan',
-                  header: isAr ? 'الباقة' : 'Plan',
-                  accessorKey: 'planName',
-                  cell: ({ row }) => (
-                    <span className="font-semibold text-[var(--text-primary)]">{row.planName}</span>
-                  ),
-                },
-                {
-                  id: 'tenants',
-                  header: isAr ? 'المطاعم' : 'Tenants',
-                  accessorKey: 'tenantsCount',
-                  sortable: true,
-                  cell: ({ row }) => (
-                    <span className="font-mono font-semibold tabular-nums">
-                      {row.tenantsCount}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-[#F8FAFC]">
+                {isAr ? 'توزيع الإيرادات والمطاعم حسب الباقة' : 'Revenue & Tenants by Plan'}
+              </h2>
+              <span className="text-[11px] font-mono text-[#94A3B8] tabular-nums">
+                {revenueRows.length} {isAr ? 'باقات' : 'plans'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              {revenueRows.map((row) => (
+                <div
+                  key={row.id}
+                  className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 space-y-3 transition-colors hover:border-[#38BDF8]/45"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm font-bold text-[#F8FAFC] leading-snug">{row.planName}</h3>
+                    <span className="shrink-0 rounded-md border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] px-2 py-0.5 text-[11px] font-mono font-semibold text-[#CBD5E1] tabular-nums">
+                      {row.sharePct}%
                     </span>
-                  ),
-                },
-                {
-                  id: 'unitPrice',
-                  header: isAr ? 'سعر الباقة/شهر' : 'Monthly Price',
-                  accessorKey: 'unitPriceEgp',
-                  cell: ({ row }) => (
-                    <span className="font-mono text-xs text-[var(--text-secondary)] tabular-nums">
-                      {row.unitPriceEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#050914]/70 px-2.5 py-2">
+                      <span className="block text-[10px] text-[#94A3B8]">
+                        {isAr ? 'المطاعم' : 'Tenants'}
+                      </span>
+                      <Link
+                        to={`/tenants?plan=${row.id}`}
+                        className="mt-0.5 inline-flex items-center gap-1 font-mono text-sm font-bold text-[#7DD3FC] hover:text-[#38BDF8] hover:underline tabular-nums"
+                      >
+                        {row.tenantsCount}
+                      </Link>
+                    </div>
+                    <div className="rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#050914]/70 px-2.5 py-2">
+                      <span className="block text-[10px] text-[#94A3B8]">
+                        {isAr ? 'سعر الباقة/شهر' : 'Monthly Price'}
+                      </span>
+                      <span className="mt-0.5 block font-mono text-xs font-semibold text-[#CBD5E1] tabular-nums">
+                        {row.unitPriceEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs pt-1 border-t border-[rgba(255,255,255,0.06)]">
+                    <span className="text-[#94A3B8]">
+                      {isAr ? 'إجمالي الإيراد/شهر' : 'Monthly Revenue'}
                     </span>
-                  ),
-                },
-                {
-                  id: 'revenue',
-                  header: isAr ? 'إجمالي الإيراد/شهر' : 'Monthly Revenue',
-                  accessorKey: 'monthlyRevenueEgp',
-                  align: 'end',
-                  sortable: true,
-                  cell: ({ row }) => (
                     <span className="font-mono font-bold text-[#5EEAD4] tabular-nums">
                       {row.monthlyRevenueEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
                     </span>
-                  ),
-                },
-                {
-                  id: 'share',
-                  header: isAr ? 'الحصة' : 'Share',
-                  accessorKey: 'sharePct',
-                  align: 'end',
-                  cell: ({ row }) => (
-                    <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
-                      {row.sharePct}%
-                    </span>
-                  ),
-                },
-              ] satisfies DataTableColumn<RevenueStreamRow>[]
-            }
-          />
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
+                      <span>{isAr ? 'الحصة من الإيراد' : 'Revenue Share'}</span>
+                      <span className="font-mono tabular-nums">{row.sharePct}%</span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-[rgba(255,255,255,0.08)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#38BDF8] to-[#5EEAD4] transition-all"
+                        style={{ width: `${Math.min(100, Math.max(0, row.sharePct))}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -33,7 +33,6 @@ import { useToast } from '../../../src/components/common/useToast';
 import Select from '../../../src/components/ui/Select';
 import Tabs from '../../../src/components/ui/Tabs';
 import { DropdownMenu } from '../../../src/components/ui/DropdownMenu';
-import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
 import type { PlanId, TenantStatus } from '../../../src/types/superAdmin';
 
@@ -569,136 +568,6 @@ const BusinessesPage = () => {
     );
   }
 
-  const tenantColumns: DataTableColumn<(typeof tenants)[number]>[] = [
-    {
-      id: 'tenant',
-      header: isAr ? 'المطعم' : 'Tenant',
-      accessorKey: 'businessName',
-      sortable: true,
-      minWidth: '200px',
-      cell: ({ row: t }) => (
-        <div>
-          <Link
-            to={`/tenants/${t.tenantId}`}
-            className="font-semibold text-[#F8FAFC] hover:text-[#7DD3FC]"
-          >
-            {t.businessName}
-          </Link>
-          <p className="text-[11px] text-[#94A3B8] mt-0.5">
-            <LtrNumber variant="mono">/{t.slug}</LtrNumber> · {t.city}
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: 'owner',
-      header: isAr ? 'المالك' : 'Owner',
-      accessorKey: 'ownerName',
-      sortable: true,
-      cell: ({ row: t }) => (
-        <div>
-          <p className="font-medium text-[#CBD5E1]">{t.ownerName}</p>
-          <LtrNumber variant="mono" className="text-[11px] text-[#94A3B8]">
-            {t.ownerPhone}
-          </LtrNumber>
-        </div>
-      ),
-    },
-    {
-      id: 'plan',
-      header: isAr ? 'الباقة / الحالة' : 'Plan / Status',
-      accessorKey: 'planId',
-      sortable: true,
-      cell: ({ row: t }) => (
-        <span>
-          <span
-            className={`font-semibold ${t.planId === 'pro_brand' ? 'text-[#F3D98B]' : 'text-[#F8FAFC]'}`}
-          >
-            {t.planId}
-          </span>{' '}
-          · <span className="text-[#94A3B8]">{t.status}</span>
-        </span>
-      ),
-    },
-    {
-      id: 'usage',
-      header: isAr ? 'الاستهلاك' : 'Usage',
-      cell: ({ row: t }) => (
-        <span className="text-[#CBD5E1] tabular-nums">
-          <LtrNumber variant="mono">
-            {t.branchesUsed}/{t.branchesLimit}
-          </LtrNumber>{' '}
-          {isAr ? 'فرع' : 'br'} ·{' '}
-          <LtrNumber variant="mono">
-            {t.productsUsed}/{t.productsLimit ?? '∞'}
-          </LtrNumber>{' '}
-          {isAr ? 'صنف' : 'items'}
-        </span>
-      ),
-    },
-    {
-      id: 'setup',
-      header: isAr ? 'الإعداد' : 'Setup',
-      accessorKey: 'setupCompletionPercent',
-      sortable: true,
-      cell: ({ row: t }) => (
-        <LtrNumber variant="mono" className="font-semibold text-[#5EEAD4] tabular-nums">
-          {t.setupCompletionPercent}%
-        </LtrNumber>
-      ),
-    },
-    {
-      id: 'actions',
-      header: '',
-      align: 'end',
-      width: '56px',
-      cell: ({ row: t }) => (
-        <DropdownMenu
-          trigger={
-            <button
-              type="button"
-              className="btn-secondary inline-flex h-8 w-8 items-center justify-center rounded-lg cursor-pointer"
-              aria-label="Actions"
-            >
-              <MoreVertical className="h-4 w-4 text-[#94A3B8]" />
-            </button>
-          }
-          items={[
-            {
-              id: 'view',
-              label: isAr ? 'فتح ملف المطعم 360°' : 'Open 360° View',
-              icon: <Eye className="h-3.5 w-3.5" />,
-              onClick: () => navigate(`/tenants/${t.tenantId}`),
-            },
-            {
-              id: 'extend',
-              label: isAr ? 'تمديد التجربة +7 أيام' : 'Extend Trial +7d',
-              icon: <Clock className="h-3.5 w-3.5" />,
-              disabled: !can('extend_trial'),
-              onClick: async () => {
-                await dispatch(
-                  extendTrialThunk({
-                    tenantId: t.tenantId,
-                    days: 7,
-                    reason: 'Quick +7d extension',
-                  })
-                );
-                showToast(isAr ? 'تم تمديد التجربة +7 أيام' : 'Extended +7 days', 'success');
-              },
-            },
-            {
-              id: 'menu',
-              label: isAr ? 'فتح المنيو العام' : 'Open Public Menu',
-              icon: <ExternalLink className="h-3.5 w-3.5" />,
-              onClick: () =>
-                window.open(`${MENU_BASE_URL}/${t.slug}`, '_blank', 'noopener,noreferrer'),
-            },
-          ]}
-        />
-      ),
-    },
-  ];
-
   // ─── TENANTS DIRECTORY (/tenants) ─────────────────────────────────────────
   return (
     <div className="space-y-4">
@@ -784,19 +653,170 @@ const BusinessesPage = () => {
         />
       </div>
 
-      {/* Tenants Table */}
-      <DataTable
-        data={tenants}
-        columns={tenantColumns}
-        keyExtractor={(t) => t.tenantId}
-        search={false}
-        enableSelection
-        enableDensitySwitcher
-        stickyFirstColumn
-        maxHeight="62dvh"
-        mobileCards
-        pagination={{ pageSize: 10, pageSizeOptions: [10, 25, 50] }}
-      />
+      {/* Tenants Cards Grid */}
+      {tenants.length === 0 ? (
+        <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-8 text-center text-sm text-[#94A3B8]">
+          {isAr ? 'لا توجد مطاعم مطابقة للبحث.' : 'No tenants match the current filters.'}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {tenants.map((t) => {
+            const endDate = t.trialEndsAt ?? t.subscriptionEndsAt;
+            const statusClass =
+              t.status === 'active'
+                ? 'bg-[#14B8A6]/15 text-[#5EEAD4]'
+                : t.status === 'trialing'
+                  ? 'bg-[#38BDF8]/15 text-[#7DD3FC]'
+                  : 'bg-[#F43F5E]/15 text-[#FDA4AF]';
+
+            return (
+              <div
+                key={t.tenantId}
+                role="button"
+                tabIndex={0}
+                onClick={() => navigate(`/tenants/${t.tenantId}`)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    navigate(`/tenants/${t.tenantId}`);
+                  }
+                }}
+                className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 transition-colors hover:border-[#38BDF8]/45 cursor-pointer flex flex-col justify-between gap-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h3 className="text-sm font-bold text-[#F8FAFC] truncate">
+                        {t.businessName}
+                      </h3>
+                      {t.isFoundingMember && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#F3D98B]/14 text-[#F3D98B]">
+                          {isAr ? 'مؤسس' : 'Founding'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-[#94A3B8] mt-0.5 truncate">
+                      <LtrNumber variant="mono">/{t.slug}</LtrNumber> · {t.city}
+                    </p>
+                  </div>
+
+                  <div
+                    className="flex items-center gap-1.5 shrink-0"
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusClass}`}>
+                      {t.status}
+                    </span>
+                    <DropdownMenu
+                      trigger={
+                        <button
+                          type="button"
+                          className="btn-secondary inline-flex h-7 w-7 items-center justify-center rounded-lg cursor-pointer"
+                          aria-label="Actions"
+                        >
+                          <MoreVertical className="h-3.5 w-3.5 text-[#94A3B8]" />
+                        </button>
+                      }
+                      items={[
+                        {
+                          id: 'view',
+                          label: isAr ? 'فتح ملف المطعم 360°' : 'Open 360° View',
+                          icon: <Eye className="h-3.5 w-3.5" />,
+                          onClick: () => navigate(`/tenants/${t.tenantId}`),
+                        },
+                        {
+                          id: 'extend',
+                          label: isAr ? 'تمديد التجربة +7 أيام' : 'Extend Trial +7d',
+                          icon: <Clock className="h-3.5 w-3.5" />,
+                          disabled: !can('extend_trial'),
+                          onClick: async () => {
+                            await dispatch(
+                              extendTrialThunk({
+                                tenantId: t.tenantId,
+                                days: 7,
+                                reason: 'Quick +7d extension',
+                              })
+                            );
+                            showToast(
+                              isAr ? 'تم تمديد التجربة +7 أيام' : 'Extended +7 days',
+                              'success'
+                            );
+                          },
+                        },
+                        {
+                          id: 'menu',
+                          label: isAr ? 'فتح المنيو العام' : 'Open Public Menu',
+                          icon: <ExternalLink className="h-3.5 w-3.5" />,
+                          onClick: () =>
+                            window.open(`${MENU_BASE_URL}/${t.slug}`, '_blank', 'noopener,noreferrer'),
+                        },
+                      ]}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 text-xs text-[#CBD5E1]">
+                  <span className="truncate font-medium">{t.ownerName}</span>
+                  <LtrNumber variant="mono" className="text-[11px] text-[#94A3B8] shrink-0">
+                    {t.ownerPhone}
+                  </LtrNumber>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#050914] p-2.5 text-xs tabular-nums">
+                  <div>
+                    <p className="text-[10px] text-[#64748B]">{isAr ? 'الفروع' : 'Branches'}</p>
+                    <LtrNumber variant="mono" className="font-semibold text-[#F8FAFC]">
+                      {t.branchesUsed}/{t.branchesLimit}
+                    </LtrNumber>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-[#64748B]">{isAr ? 'الأصناف' : 'Products'}</p>
+                    <LtrNumber variant="mono" className="font-semibold text-[#F8FAFC]">
+                      {t.productsUsed}/{t.productsLimit ?? '∞'}
+                    </LtrNumber>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-[#64748B]">AI</p>
+                    <LtrNumber variant="mono" className="font-semibold text-[#F8FAFC]">
+                      {t.aiImportsUsed}/{t.aiImportsLimit}
+                    </LtrNumber>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1 border-t border-[rgba(255,255,255,0.06)] text-[11px]">
+                  <span
+                    className={`font-semibold ${
+                      t.planId === 'pro_brand' ? 'text-[#F3D98B]' : 'text-[#CBD5E1]'
+                    }`}
+                  >
+                    {t.planId}
+                  </span>
+                  <div className="flex items-center gap-2 text-[#94A3B8] tabular-nums">
+                    {endDate && (
+                      <span>
+                        {t.trialEndsAt
+                          ? isAr
+                            ? 'تنتهي التجربة:'
+                            : 'Trial:'
+                          : isAr
+                            ? 'ينتهي:'
+                            : 'Ends:'}{' '}
+                        <LtrNumber variant="mono">
+                          {new Date(endDate).toLocaleDateString()}
+                        </LtrNumber>
+                      </span>
+                    )}
+                    <LtrNumber variant="mono" className="font-semibold text-[#5EEAD4]">
+                      {t.setupCompletionPercent}%
+                    </LtrNumber>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };

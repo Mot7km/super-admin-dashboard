@@ -21,7 +21,6 @@ import {
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/useToast';
-import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
 import SegmentedControl from '../../../src/components/ui/SegmentedControl';
 import Select from '../../../src/components/ui/Select';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
@@ -65,6 +64,7 @@ const LeadsCrmPage = () => {
   const [stageFilter, setStageFilter] = useState<'all' | WebsiteLeadStage>('all');
   const [moduleFilter, setModuleFilter] = useState<'all' | RoadmapModuleKey>('all');
   const [search, setSearch] = useState('');
+  const [waitlistSearch, setWaitlistSearch] = useState('');
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState<{ id: string; text: string } | null>(null);
 
@@ -90,9 +90,21 @@ const LeadsCrmPage = () => {
   }, [leads, stageFilter, search]);
 
   const filteredWaitlist = useMemo(() => {
-    if (moduleFilter === 'all') return waitlist;
-    return waitlist.filter((w) => w.moduleKey === moduleFilter);
-  }, [waitlist, moduleFilter]);
+    return waitlist.filter((w) => {
+      if (moduleFilter !== 'all' && w.moduleKey !== moduleFilter) return false;
+      if (waitlistSearch.trim()) {
+        const q = waitlistSearch.trim().toLowerCase();
+        return (
+          w.venueName.toLowerCase().includes(q) ||
+          w.phone.toLowerCase().includes(q) ||
+          w.email.toLowerCase().includes(q) ||
+          w.moduleKey.toLowerCase().includes(q) ||
+          (w.refCode ?? '').toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [waitlist, moduleFilter, waitlistSearch]);
 
   const selectedLead = useMemo<WebsiteLead | null>(() => {
     return filteredLeads.find((l) => l.id === selectedLeadId) ?? filteredLeads[0] ?? null;
@@ -113,81 +125,6 @@ const LeadsCrmPage = () => {
       );
     }
   };
-
-  const waitlistColumns: DataTableColumn<RoadmapWaitlistEntry>[] = [
-    {
-      id: 'module',
-      header: 'Module',
-      accessorKey: 'moduleKey',
-      sortable: true,
-      minWidth: '120px',
-      cell: ({ row: w }) => (
-        <LtrNumber variant="mono" className="font-bold text-[#7DD3FC]">
-          {w.moduleKey}
-        </LtrNumber>
-      ),
-    },
-    {
-      id: 'venue',
-      header: 'Venue',
-      accessorKey: 'venueName',
-      sortable: true,
-      cell: ({ row: w }) => <span className="font-semibold text-[#F8FAFC]">{w.venueName}</span>,
-    },
-    {
-      id: 'contact',
-      header: 'Contact',
-      accessorKey: 'phone',
-      cell: ({ row: w }) => (
-        <LtrNumber variant="mono" className="text-[#CBD5E1] tabular-nums">
-          {w.phone} · {w.email}
-        </LtrNumber>
-      ),
-    },
-    {
-      id: 'ref',
-      header: '?ref',
-      accessorKey: 'refCode',
-      sortable: true,
-      cell: ({ row: w }) => (
-        <LtrNumber variant="mono" className="text-[#94A3B8]">
-          {w.refCode ?? '—'}
-        </LtrNumber>
-      ),
-    },
-    {
-      id: 'status',
-      header: 'Beta Status',
-      align: 'end',
-      accessorKey: 'status',
-      sortable: true,
-      cell: ({ row: w }) => (
-        <div className="inline-block w-36">
-          <Select
-            disabled={!canEdit}
-            value={w.status}
-            onChange={async (val) => {
-              await dispatch(
-                updateWaitlistStatusThunk({
-                  id: w.id,
-                  status: val as RoadmapWaitlistEntry['status'],
-                })
-              );
-              showToast(
-                isAr ? `تم تحديث حالة ${w.venueName}` : `Updated ${w.venueName}`,
-                'success'
-              );
-            }}
-            options={[
-              { value: 'waiting', label: 'Waiting' },
-              { value: 'invited_beta', label: 'Invited Beta' },
-              { value: 'activated', label: 'Activated' },
-            ]}
-          />
-        </div>
-      ),
-    },
-  ];
 
   const handleExportWaitlistCsv = () => {
     const header = 'Module,Venue,Phone,Email,RefCode,Status,CreatedAt';
@@ -585,33 +522,133 @@ const LeadsCrmPage = () => {
 
       {tab === 'waitlist' && (
         <div className="space-y-4 text-xs">
-          <div className="w-60">
-            <Select
-              value={moduleFilter}
-              onChange={(val) => setModuleFilter(val as 'all' | RoadmapModuleKey)}
-              options={[
-                { value: 'all', label: isAr ? 'كل الوحدات' : 'All Modules' },
-                { value: 'pos', label: 'Cloud POS' },
-                { value: 'staff_ops', label: 'Staff Ops' },
-                { value: 'kds', label: 'Kitchen Display (KDS)' },
-                { value: 'inventory', label: 'Inventory & Costing' },
-              ]}
-            />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="w-60">
+                <Select
+                  value={moduleFilter}
+                  onChange={(val) => setModuleFilter(val as 'all' | RoadmapModuleKey)}
+                  options={[
+                    { value: 'all', label: isAr ? 'كل الوحدات' : 'All Modules' },
+                    { value: 'pos', label: 'Cloud POS' },
+                    { value: 'staff_ops', label: 'Staff Ops' },
+                    { value: 'kds', label: 'Kitchen Display (KDS)' },
+                    { value: 'inventory', label: 'Inventory & Costing' },
+                  ]}
+                />
+              </div>
+              <span className="text-[11px] font-semibold text-[#94A3B8] tabular-nums">
+                {filteredWaitlist.length} / {waitlist.length}
+              </span>
+            </div>
+
+            <div className="relative w-full sm:w-72">
+              <Search className="h-3.5 w-3.5 text-[#64748B] absolute top-1/2 -translate-y-1/2 inset-s-3 pointer-events-none" />
+              <input
+                type="text"
+                value={waitlistSearch}
+                onChange={(e) => setWaitlistSearch(e.target.value)}
+                placeholder={
+                  isAr ? 'بحث بالمطعم أو الهاتف أو ?ref...' : 'Search venue, phone, ?ref...'
+                }
+                className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] ps-8 pe-3 py-1.5 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+              />
+            </div>
           </div>
 
-          <DataTable
-            data={filteredWaitlist}
-            columns={waitlistColumns}
-            keyExtractor={(w) => w.id}
-            enableSelection
-            stickyFirstColumn
-            maxHeight="54dvh"
-            mobileCards
-            search={{
-              placeholder: isAr ? 'بحث بالمطعم أو الهاتف أو ?ref...' : 'Search venue, phone, ?ref...',
-            }}
-            pagination={{ pageSize: 10, pageSizeOptions: [10, 25, 50] }}
-          />
+          {filteredWaitlist.length === 0 ? (
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-8 text-center text-xs text-[#94A3B8]">
+              {isAr ? 'لا توجد طلبات مطابقة في قائمة الانتظار' : 'No matching waitlist entries'}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {filteredWaitlist.map((w) => (
+                <div
+                  key={w.id}
+                  className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 hover:border-[#38BDF8]/45 transition-colors flex flex-col justify-between gap-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-sm text-[#F8FAFC] truncate">
+                        {w.venueName}
+                      </h3>
+                      <p className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
+                        {new Date(w.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <LtrNumber
+                      variant="mono"
+                      className="shrink-0 px-2 py-0.5 rounded-full bg-[#38BDF8]/15 text-[#7DD3FC] text-[11px] font-bold"
+                    >
+                      {w.moduleKey}
+                    </LtrNumber>
+                  </div>
+
+                  <div className="rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#050914]/70 p-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-[#94A3B8]">
+                        {isAr ? 'الهاتف' : 'Phone'}
+                      </span>
+                      <LtrNumber variant="mono" className="text-[#CBD5E1] tabular-nums">
+                        {w.phone}
+                      </LtrNumber>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-[#94A3B8]">
+                        {isAr ? 'البريد' : 'Email'}
+                      </span>
+                      <span className="text-[#CBD5E1] truncate max-w-[180px]" dir="ltr">
+                        {w.email}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-[#94A3B8]">?ref</span>
+                      <LtrNumber variant="mono" className="text-[#94A3B8]">
+                        {w.refCode ?? '—'}
+                      </LtrNumber>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-[rgba(255,255,255,0.07)]">
+                    <a
+                      href={`https://wa.me/${w.phone.replace(/\D/g, '')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-whatsapp-solid inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      <span>{isAr ? 'واتساب' : 'WhatsApp'}</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+
+                    <div className="w-36">
+                      <Select
+                        disabled={!canEdit}
+                        value={w.status}
+                        onChange={async (val) => {
+                          await dispatch(
+                            updateWaitlistStatusThunk({
+                              id: w.id,
+                              status: val as RoadmapWaitlistEntry['status'],
+                            })
+                          );
+                          showToast(
+                            isAr ? `تم تحديث حالة ${w.venueName}` : `Updated ${w.venueName}`,
+                            'success'
+                          );
+                        }}
+                        options={[
+                          { value: 'waiting', label: 'Waiting' },
+                          { value: 'invited_beta', label: 'Invited Beta' },
+                          { value: 'activated', label: 'Activated' },
+                        ]}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
