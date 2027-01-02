@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Activity, Database, HardDrive, ShieldCheck, Users } from 'lucide-react';
+import { Activity, Database, FolderClock, HardDrive, ShieldCheck, Users } from 'lucide-react';
 import { useAuth } from '../../../app/context/useAuth';
 import { useTranslation } from '../../../app/context/useTranslation';
 import { useAppDispatch, useAppSelector } from '../../../src/store/hooks';
@@ -9,7 +9,6 @@ import {
   updateAdminRoleThunk,
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
-import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
 import { useToast } from '../../../src/components/common/useToast';
 import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
 import Select from '../../../src/components/ui/Select';
@@ -55,7 +54,7 @@ const SecurityPage = () => {
       sortable: true,
       cell: ({ row }) => (
         <span
-          className={`px-2 py-0.5 rounded-lg text-[11px] font-bold uppercase whitespace-nowrap ${
+          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase whitespace-nowrap ${
             row.level === 'error'
               ? 'bg-rose-500/15 text-rose-400'
               : row.level === 'warn'
@@ -92,7 +91,7 @@ const SecurityPage = () => {
       id: 'path',
       header: isAr ? 'المسار / الحالة' : 'Path / Status',
       cell: ({ row }) => (
-        <LtrNumber variant="mono" className="text-xs text-[#CBD5E1] whitespace-nowrap">
+        <LtrNumber variant="mono" className="text-xs text-[#CBD5E1] whitespace-nowrap tabular-nums">
           {row.path || '—'} {row.statusCode ? `(${row.statusCode})` : ''}
         </LtrNumber>
       ),
@@ -104,7 +103,7 @@ const SecurityPage = () => {
       accessorKey: 'createdAt',
       sortable: true,
       cell: ({ row }) => (
-        <LtrNumber variant="mono" className="text-[11px] text-[#94A3B8] whitespace-nowrap">
+        <LtrNumber variant="mono" className="text-[11px] text-[#94A3B8] whitespace-nowrap tabular-nums">
           {row.durationMs ? `${row.durationMs}ms · ` : ''}
           {new Date(row.createdAt).toLocaleString()}
         </LtrNumber>
@@ -159,15 +158,19 @@ const SecurityPage = () => {
       accessorKey: 'createdAt',
       sortable: true,
       cell: ({ row: log }) => (
-        <LtrNumber variant="mono" className="text-[#94A3B8]">
+        <LtrNumber variant="mono" className="text-[#94A3B8] tabular-nums">
           {log.ipAddress} · {new Date(log.createdAt).toLocaleString()}
         </LtrNumber>
       ),
     },
   ];
 
+  const storagePct = health
+    ? Math.round((health.supabaseStorageUsedMb / health.supabaseStorageQuotaMb) * 100)
+    : 0;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title={isAr ? 'السجلات والأمان' : 'Logs & Security'}
         subtitle={
@@ -228,63 +231,120 @@ const SecurityPage = () => {
       )}
 
       {activeTab === 'team_health' && (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {health && (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-              <TelemetryKpiCard
-                title="API Status"
-                value={health.apiStatus.toUpperCase()}
-                subValue={`${health.apiLatencyMs}ms latency`}
-                icon={Activity}
-                variant="success"
-                badge={{ text: 'LIVE', isLive: true }}
-              />
-              <TelemetryKpiCard
-                title="Hangfire Jobs"
-                value={`${health.hangfireQueuePending} pending`}
-                subValue={`${health.hangfireFailedJobs} failed`}
-                icon={Database}
-                variant={health.hangfireFailedJobs > 0 ? 'warning' : 'info'}
-              />
-              <TelemetryKpiCard
-                title="Supabase Storage"
-                value={`${health.supabaseStorageUsedMb} MB`}
-                subValue={`of ${health.supabaseStorageQuotaMb} MB`}
-                icon={HardDrive}
-                variant="primary"
-                progress={{
-                  value: Math.round(
-                    (health.supabaseStorageUsedMb / health.supabaseStorageQuotaMb) * 100
-                  ),
-                }}
-              />
-              <TelemetryKpiCard
-                title="Temp menu-imports"
-                value={`${health.menuImportsTempFilesCount} files`}
-                icon={HardDrive}
-                variant="cyan"
-              />
+              <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+                <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                  <span className="font-medium">API Status</span>
+                  <Activity className="h-4 w-4 text-[#5EEAD4]" />
+                </div>
+                <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+                    {health.apiStatus.toUpperCase()}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#14B8A6]/15 text-[#5EEAD4]">
+                    LIVE
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs text-[#94A3B8] tabular-nums">
+                  {health.apiLatencyMs}ms latency
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+                <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                  <span className="font-medium">Hangfire Jobs</span>
+                  <Database className="h-4 w-4 text-[#38BDF8]" />
+                </div>
+                <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+                    {health.hangfireQueuePending}{' '}
+                    <span className="text-xs font-semibold text-[#94A3B8]">pending</span>
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ${
+                      health.hangfireFailedJobs > 0
+                        ? 'bg-[#FBBF24]/15 text-[#FBBF24]'
+                        : 'bg-[#14B8A6]/15 text-[#5EEAD4]'
+                    }`}
+                  >
+                    {health.hangfireFailedJobs} failed
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs text-[#94A3B8]">Background worker queue</p>
+              </div>
+
+              <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+                <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                  <span className="font-medium">Supabase Storage</span>
+                  <HardDrive className="h-4 w-4 text-[#7DD3FC]" />
+                </div>
+                <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+                    {health.supabaseStorageUsedMb}{' '}
+                    <span className="text-xs font-semibold text-[#94A3B8]">MB</span>
+                  </span>
+                  <span className="text-xs font-semibold text-[#7DD3FC] tabular-nums">
+                    {storagePct}%
+                  </span>
+                </div>
+                <div className="mt-2 h-1.5 w-full rounded-full bg-[#050914] overflow-hidden">
+                  <div className="h-full bg-[#38BDF8]" style={{ width: `${storagePct}%` }} />
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+                <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                  <span className="font-medium">Temp menu-imports</span>
+                  <FolderClock className="h-4 w-4 text-[#FBBF24]" />
+                </div>
+                <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+                    {health.menuImportsTempFilesCount}{' '}
+                    <span className="text-xs font-semibold text-[#94A3B8]">files</span>
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs text-[#94A3B8] tabular-nums">
+                  Quota: {health.supabaseStorageQuotaMb} MB
+                </p>
+              </div>
             </div>
           )}
 
-          <div className="surface-card rounded-[20px] p-5 space-y-3">
-            <h2 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
-              <Users className="h-4 w-4 text-[#38BDF8]" />
-              <span>{isAr ? 'فريق المشرفين (RBAC)' : 'Admin Team (RBAC)'}</span>
-            </h2>
-            <div className="space-y-2">
+          <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5">
+            <div className="flex items-center justify-between pb-2.5 mb-1 border-b border-[rgba(255,255,255,0.08)]">
+              <div className="flex items-center gap-2">
+                <Users className="h-4 w-4 text-[#38BDF8]" />
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'فريق المشرفين (RBAC)' : 'Admin Team (RBAC)'}
+                </h2>
+              </div>
+              <span className="text-[11px] text-[#94A3B8] tabular-nums">
+                {team.length} {isAr ? 'مشرف' : 'admins'}
+              </span>
+            </div>
+
+            <div className="divide-y divide-[rgba(255,255,255,0.06)]">
               {team.map((member) => (
                 <div
                   key={member.id}
-                  className="glass-obsidian-recessed flex flex-wrap items-center justify-between gap-2 p-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-3 py-2.5 px-2 -mx-2 rounded-lg hover:bg-[rgba(255,255,255,0.04)] transition-colors text-xs"
                 >
-                  <div>
-                    <p className="font-bold text-[#F8FAFC]">{member.name}</p>
-                    <LtrNumber variant="mono" className="text-[#94A3B8]">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`h-2 w-2 rounded-full shrink-0 ${
+                          member.isActive ? 'bg-[#14B8A6]' : 'bg-[#64748B]'
+                        }`}
+                      />
+                      <p className="font-semibold text-[#F8FAFC] truncate">{member.name}</p>
+                    </div>
+                    <LtrNumber variant="mono" className="text-[11px] text-[#94A3B8] ps-4 block">
                       {member.email}
                     </LtrNumber>
                   </div>
-                  <div className="w-48">
+                  <div className="w-48 shrink-0">
                     <Select
                       disabled={!isOwner}
                       value={member.role}

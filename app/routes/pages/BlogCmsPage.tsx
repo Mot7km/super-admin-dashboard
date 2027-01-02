@@ -32,6 +32,9 @@ import type {
   BlogSection,
 } from '../../../src/types/superAdmin';
 
+const INPUT_CLASS =
+  'w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-1.5 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8] transition-colors';
+
 function createEmptyArticle(): BlogArticle {
   return {
     id: `art-${Date.now()}`,
@@ -215,7 +218,7 @@ const BlogCmsPage = () => {
           <button
             type="button"
             onClick={() => setSitemapOpen((v) => !v)}
-            className="btn-secondary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer"
+            className="btn-secondary min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
           >
             <FileCode2 className="h-3.5 w-3.5" />
             <span>{isAr ? 'معاينة sitemap & 301' : 'Sitemap & 301s'}</span>
@@ -224,7 +227,7 @@ const BlogCmsPage = () => {
             <button
               type="button"
               onClick={handleCreateNew}
-              className="btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
+              className="btn-primary min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>{isAr ? 'مقال جديد' : 'New Article'}</span>
@@ -234,46 +237,53 @@ const BlogCmsPage = () => {
       </PageHeader>
 
       {lastRevalidation && lastRevalidation.tags.includes('site:blog') && (
-        <div className="rounded-xl border border-[#14B8A6]/35 bg-[#14B8A6]/10 px-4 py-2.5 text-xs text-[#5EEAD4] flex items-center justify-between gap-2">
+        <div className="rounded-xl border border-[#14B8A6]/30 bg-[#14B8A6]/10 px-4 py-2.5 text-xs text-[#5EEAD4] flex items-center justify-between gap-2">
           <span>
             {isAr
               ? `تم تحديث ${lastRevalidation.paths.join(' و ')} على الموقع الحي`
               : `Revalidated ${lastRevalidation.paths.join(', ')}`}
           </span>
-          <LtrNumber variant="mono" className="text-[11px] shrink-0">
+          <LtrNumber variant="mono" className="text-[11px] tabular-nums shrink-0">
             {new Date(lastRevalidation.timestamp).toLocaleTimeString()}
           </LtrNumber>
         </div>
       )}
 
       {sitemapOpen && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 surface-card rounded-[20px] p-4 text-xs">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 text-xs">
           <div className="space-y-2">
-            <h3 className="font-bold text-[#F8FAFC] flex items-center gap-1.5">
-              <FileCode2 className="h-4 w-4 text-[#38BDF8]" />
-              <span>Dynamic /sitemap.xml Output</span>
-            </h3>
+            <div className="flex items-center justify-between pb-2 border-b border-[rgba(255,255,255,0.08)]">
+              <h3 className="font-bold text-[#F8FAFC] flex items-center gap-1.5">
+                <FileCode2 className="h-4 w-4 text-[#38BDF8]" />
+                <span>Dynamic /sitemap.xml Output</span>
+              </h3>
+            </div>
             <pre
               dir="ltr"
-              className="glass-obsidian-recessed p-3 num-mono text-[11px] text-[#CBD5E1] overflow-x-auto max-h-48"
+              className="rounded-lg border border-[rgba(255,255,255,0.07)] bg-[#050914] p-3 num-mono text-[11px] text-[#CBD5E1] overflow-x-auto max-h-48"
             >
               {sitemapXml}
             </pre>
           </div>
           <div className="space-y-2">
-            <h3 className="font-bold text-[#F8FAFC] flex items-center gap-1.5">
-              <ArrowRightLeft className="h-4 w-4 text-[#FBBF24]" />
-              <span>{isAr ? 'التحويلات التلقائية (301 Redirects)' : 'Auto-Generated 301 Redirects'}</span>
-            </h3>
-            <div className="space-y-1.5 max-h-48 overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 border-b border-[rgba(255,255,255,0.08)]">
+              <h3 className="font-bold text-[#F8FAFC] flex items-center gap-1.5">
+                <ArrowRightLeft className="h-4 w-4 text-[#FBBF24]" />
+                <span>{isAr ? 'التحويلات التلقائية (301 Redirects)' : 'Auto-Generated 301 Redirects'}</span>
+              </h3>
+              <span className="text-[11px] font-mono text-[#94A3B8] tabular-nums">
+                {redirects.length}
+              </span>
+            </div>
+            <div className="divide-y divide-[rgba(255,255,255,0.06)] max-h-48 overflow-y-auto">
               {redirects.map((r) => (
                 <div
                   key={r.id}
                   dir="ltr"
-                  className="glass-obsidian-recessed px-3 py-2 num-mono text-[11px] text-[#CBD5E1] flex items-center justify-between gap-2"
+                  className="py-2.5 num-mono text-[11px] text-[#CBD5E1] flex items-center justify-between gap-2"
                 >
                   <span className="truncate">{r.sourcePath} → {r.destinationPath}</span>
-                  <span className="px-1.5 py-0.5 rounded bg-[#FBBF24]/14 border border-[#FBBF24]/30 text-[#FBBF24] font-bold">
+                  <span className="px-1.5 py-0.5 rounded bg-[#FBBF24]/15 text-[#FBBF24] font-bold tabular-nums shrink-0">
                     {r.statusCode}
                   </span>
                 </div>
@@ -285,7 +295,16 @@ const BlogCmsPage = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left Article Queue */}
-        <div className="lg:col-span-4 surface-card rounded-[20px] p-3.5 space-y-3">
+        <div className="lg:col-span-4 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-3.5 space-y-3">
+          <div className="flex items-center justify-between pb-2 border-b border-[rgba(255,255,255,0.08)]">
+            <span className="text-xs font-bold text-[#F8FAFC]">
+              {isAr ? 'قائمة المقالات' : 'Articles Queue'}
+            </span>
+            <span className="text-[11px] font-mono text-[#94A3B8] tabular-nums">
+              {filteredArticles.length}
+            </span>
+          </div>
+
           <Select
             value={statusFilter}
             onChange={(val) => setStatusFilter(val as 'all' | BlogArticleStatus)}
@@ -298,7 +317,7 @@ const BlogCmsPage = () => {
             ]}
           />
 
-          <div className="space-y-2 max-h-[600px] overflow-y-auto pe-1">
+          <div className="divide-y divide-[rgba(255,255,255,0.06)] max-h-[600px] overflow-y-auto pe-1">
             {filteredArticles.map((art) => {
               const selected = activeArticle?.id === art.id;
               return (
@@ -306,32 +325,32 @@ const BlogCmsPage = () => {
                   key={art.id}
                   type="button"
                   onClick={() => handleSelectArticle(art)}
-                  className={`w-full text-start p-3 rounded-xl border transition cursor-pointer ${
+                  className={`w-full text-start py-2.5 px-2.5 rounded-lg transition-colors cursor-pointer ${
                     selected
-                      ? 'border-[#38BDF8]/55 bg-[#106BA3]/14 ring-1 ring-[#38BDF8]/25'
-                      : 'glass-obsidian-recessed hover:border-[rgba(255,255,255,0.18)]'
+                      ? 'bg-[#38BDF8]/10 text-[#F8FAFC]'
+                      : 'hover:bg-[rgba(255,255,255,0.04)]'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 mb-1">
+                  <div className="flex items-center justify-between gap-2 mb-0.5">
                     <LtrNumber variant="mono" className="text-[10px] text-[#7DD3FC]">
                       {art.category}
                     </LtrNumber>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5">
                       {art.isFeatured && (
                         <Star className="h-3 w-3 text-[#F3D98B] fill-[#F3D98B]" />
                       )}
                       <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${
                           art.status === 'published'
-                            ? 'bg-[#14B8A6]/14 border-[#14B8A6]/30 text-[#5EEAD4]'
-                            : 'bg-[rgba(255,255,255,0.04)] border-[rgba(255,255,255,0.10)] text-[#94A3B8]'
+                            ? 'bg-[#14B8A6]/15 text-[#5EEAD4]'
+                            : 'bg-[rgba(255,255,255,0.06)] text-[#94A3B8]'
                         }`}
                       >
                         {art.status}
                       </span>
                     </div>
                   </div>
-                  <p className="text-xs font-bold text-[#F8FAFC] line-clamp-1">
+                  <p className="text-xs font-semibold text-[#F8FAFC] line-clamp-1">
                     {isAr ? art.titleAr || art.slug : art.titleEn || art.slug}
                   </p>
                   <p className="text-[11px] text-[#94A3B8] truncate mt-0.5">
@@ -344,7 +363,7 @@ const BlogCmsPage = () => {
         </div>
 
         {/* Right Side-by-Side Bilingual Editor */}
-        <div className="lg:col-span-8 surface-card rounded-[20px] p-5 space-y-4">
+        <div className="lg:col-span-8 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-4">
           {!activeArticle ? (
             <p className="text-xs text-[#94A3B8] text-center py-12">
               {isAr ? 'اختر مقالاً أو أنشئ مقالاً جديداً' : 'Select or create an article'}
@@ -357,7 +376,7 @@ const BlogCmsPage = () => {
                   <button
                     type="button"
                     onClick={() => setPreviewOpen(true)}
-                    className="btn-secondary min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-semibold cursor-pointer"
+                    className="btn-secondary min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer"
                   >
                     <Eye className="h-3.5 w-3.5 text-[#38BDF8]" />
                     <span>{isAr ? 'معاينة حية' : 'Live Preview'}</span>
@@ -379,7 +398,7 @@ const BlogCmsPage = () => {
                     <button
                       type="button"
                       onClick={() => void handleSave(false)}
-                      className="btn-secondary min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer"
+                      className="btn-secondary min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
                     >
                       <Save className="h-3.5 w-3.5" />
                       <span>{isAr ? 'حفظ كمسودة' : 'Save Draft'}</span>
@@ -387,7 +406,7 @@ const BlogCmsPage = () => {
                     <button
                       type="button"
                       onClick={() => void handleSave(true)}
-                      className="btn-primary min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold cursor-pointer"
+                      className="btn-primary min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                       <span>{isAr ? 'نشر وتحديث المدونة' : 'Publish & Revalidate'}</span>
@@ -397,17 +416,17 @@ const BlogCmsPage = () => {
               </div>
 
               {/* Pre-publish Linter Summary */}
-              <div className="glass-obsidian-recessed p-3.5 space-y-1.5">
+              <div className="rounded-lg border border-[rgba(255,255,255,0.07)] bg-[#050914]/80 p-3 space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-bold text-[#F8FAFC]">
                   <span className="flex items-center gap-1.5">
                     {lintIssues.length === 0 ? (
-                      <CheckCircle2 className="h-4 w-4 text-[#14B8A6]" />
+                      <CheckCircle2 className="h-4 w-4 text-[#5EEAD4]" />
                     ) : (
                       <AlertTriangle className="h-4 w-4 text-[#FBBF24]" />
                     )}
                     <span>{isAr ? 'فاحص الـ SEO والقواعد قبل النشر' : 'Pre-Publish SEO & Guardrail Checker'}</span>
                   </span>
-                  <LtrNumber variant="mono" className="text-[11px] text-[#94A3B8]">
+                  <LtrNumber variant="mono" className="text-[11px] text-[#94A3B8] tabular-nums">
                     {lintIssues.length === 0 ? 'READY' : `${lintIssues.length} checks`}
                   </LtrNumber>
                 </div>
@@ -428,7 +447,7 @@ const BlogCmsPage = () => {
               {/* Meta Controls */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                 <label className="space-y-1 sm:col-span-2">
-                  <span className="text-[11px] text-[#94A3B8]">
+                  <span className="text-[11px] font-medium text-[#94A3B8]">
                     Slug {activeArticle.status === 'published' ? '(change auto-adds 301)' : ''}
                   </span>
                   <input
@@ -437,11 +456,11 @@ const BlogCmsPage = () => {
                     disabled={!canEdit}
                     value={activeArticle.slug}
                     onChange={(e) => updateDraft({ slug: e.target.value })}
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                    className={`${INPUT_CLASS} num-mono`}
                   />
                 </label>
                 <div className="space-y-1">
-                  <span className="text-[11px] text-[#94A3B8] block">Category</span>
+                  <span className="text-[11px] font-medium text-[#94A3B8] block">Category</span>
                   <Select
                     disabled={!canEdit}
                     value={activeArticle.category}
@@ -456,7 +475,7 @@ const BlogCmsPage = () => {
                   />
                 </div>
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[#94A3B8]">Read Min</span>
+                  <span className="text-[11px] font-medium text-[#94A3B8]">Read Min</span>
                   <input
                     type="number"
                     min={1}
@@ -464,7 +483,7 @@ const BlogCmsPage = () => {
                     disabled={!canEdit}
                     value={activeArticle.readMin}
                     onChange={(e) => updateDraft({ readMin: Number(e.target.value) })}
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                    className={`${INPUT_CLASS} num-mono tabular-nums`}
                   />
                 </label>
               </div>
@@ -472,41 +491,41 @@ const BlogCmsPage = () => {
               {/* Media & OG Dimensions */}
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
                 <label className="space-y-1 sm:col-span-2">
-                  <span className="text-[11px] text-[#94A3B8]">Cover URL (16:9 WebP)</span>
+                  <span className="text-[11px] font-medium text-[#94A3B8]">Cover URL (16:9 WebP)</span>
                   <input
                     type="text"
                     dir="ltr"
                     disabled={!canEdit}
                     value={activeArticle.coverWebpUrl}
                     onChange={(e) => updateDraft({ coverWebpUrl: e.target.value })}
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                    className={`${INPUT_CLASS} num-mono`}
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[#94A3B8]">OG Width (1200)</span>
+                  <span className="text-[11px] font-medium text-[#94A3B8]">OG Width (1200)</span>
                   <input
                     type="number"
                     disabled={!canEdit}
                     value={activeArticle.ogWidth}
                     onChange={(e) => updateDraft({ ogWidth: Number(e.target.value) })}
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                    className={`${INPUT_CLASS} num-mono tabular-nums`}
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px] text-[#94A3B8]">OG Height (630)</span>
+                  <span className="text-[11px] font-medium text-[#94A3B8]">OG Height (630)</span>
                   <input
                     type="number"
                     disabled={!canEdit}
                     value={activeArticle.ogHeight}
                     onChange={(e) => updateDraft({ ogHeight: Number(e.target.value) })}
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                    className={`${INPUT_CLASS} num-mono tabular-nums`}
                   />
                 </label>
               </div>
 
               {/* Side-by-Side AR (RTL) | EN (LTR) Title & Excerpt */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                <div className="glass-obsidian-recessed p-3.5 space-y-2">
+                <div className="rounded-lg border border-[rgba(255,255,255,0.07)] bg-[#050914]/60 p-3.5 space-y-2">
                   <span className="text-[10px] num-mono font-bold text-[#7DD3FC]">AR (RTL)</span>
                   <input
                     type="text"
@@ -515,7 +534,7 @@ const BlogCmsPage = () => {
                     value={activeArticle.titleAr}
                     onChange={(e) => updateDraft({ titleAr: e.target.value })}
                     placeholder="عنوان المقال بالعربية"
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 font-bold text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                    className={`${INPUT_CLASS} font-bold`}
                   />
                   <textarea
                     rows={2}
@@ -524,10 +543,10 @@ const BlogCmsPage = () => {
                     value={activeArticle.excerptAr}
                     onChange={(e) => updateDraft({ excerptAr: e.target.value })}
                     placeholder="ملخص المقال بالعربية"
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#CBD5E1] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                    className={`${INPUT_CLASS} text-[#CBD5E1]`}
                   />
                 </div>
-                <div className="glass-obsidian-recessed p-3.5 space-y-2">
+                <div className="rounded-lg border border-[rgba(255,255,255,0.07)] bg-[#050914]/60 p-3.5 space-y-2">
                   <span className="text-[10px] num-mono font-bold text-[#7DD3FC]">EN (LTR)</span>
                   <input
                     type="text"
@@ -536,7 +555,7 @@ const BlogCmsPage = () => {
                     value={activeArticle.titleEn}
                     onChange={(e) => updateDraft({ titleEn: e.target.value })}
                     placeholder="English Article Title"
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 font-bold text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                    className={`${INPUT_CLASS} font-bold`}
                   />
                   <textarea
                     rows={2}
@@ -545,14 +564,14 @@ const BlogCmsPage = () => {
                     value={activeArticle.excerptEn}
                     onChange={(e) => updateDraft({ excerptEn: e.target.value })}
                     placeholder="English article excerpt"
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#CBD5E1] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                    className={`${INPUT_CLASS} text-[#CBD5E1]`}
                   />
                 </div>
               </div>
 
               {/* Sections Builder */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between pt-1">
                   <h3 className="text-xs font-bold text-[#F8FAFC]">
                     {isAr ? 'أقسام المقال (blog_sections)' : 'Article Sections'}
                   </h3>
@@ -575,7 +594,7 @@ const BlogCmsPage = () => {
                           ],
                         })
                       }
-                      className="btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold cursor-pointer"
+                      className="btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
                     >
                       <Plus className="h-3 w-3" />
                       <span>{isAr ? 'قسم جديد' : 'Add Section'}</span>
@@ -586,7 +605,7 @@ const BlogCmsPage = () => {
                 {activeArticle.sections.map((sec) => (
                   <div
                     key={sec.id}
-                    className="glass-obsidian-recessed p-3.5 space-y-2 text-xs"
+                    className="rounded-lg border border-[rgba(255,255,255,0.07)] bg-[#050914]/60 p-3.5 space-y-2.5 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <input
@@ -596,7 +615,7 @@ const BlogCmsPage = () => {
                         value={sec.anchorId}
                         onChange={(e) => updateSection(sec.id, { anchorId: e.target.value })}
                         placeholder="anchor-id"
-                        className="rounded-lg border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-1 num-mono text-[11px] text-[#7DD3FC] outline-none focus:border-[#38BDF8]"
+                        className="rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-2.5 py-1 num-mono text-[11px] text-[#7DD3FC] outline-none focus:border-[#38BDF8]"
                       />
                       {canEdit && activeArticle.sections.length > 1 && (
                         <button
@@ -613,7 +632,7 @@ const BlogCmsPage = () => {
                         </button>
                       )}
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                       <div className="space-y-1.5">
                         <input
                           type="text"
@@ -622,7 +641,7 @@ const BlogCmsPage = () => {
                           value={sec.headingAr}
                           onChange={(e) => updateSection(sec.id, { headingAr: e.target.value })}
                           placeholder="عنوان القسم بالعربية"
-                          className="w-full rounded-lg border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-1.5 font-semibold text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                          className={`${INPUT_CLASS} font-semibold`}
                         />
                         <textarea
                           rows={2}
@@ -635,7 +654,7 @@ const BlogCmsPage = () => {
                             })
                           }
                           placeholder="الفقرات بالعربية"
-                          className="w-full rounded-lg border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-1.5 text-[#CBD5E1] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                          className={`${INPUT_CLASS} text-[#CBD5E1]`}
                         />
                       </div>
                       <div className="space-y-1.5">
@@ -646,7 +665,7 @@ const BlogCmsPage = () => {
                           value={sec.headingEn}
                           onChange={(e) => updateSection(sec.id, { headingEn: e.target.value })}
                           placeholder="Section heading EN"
-                          className="w-full rounded-lg border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-1.5 font-semibold text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                          className={`${INPUT_CLASS} font-semibold`}
                         />
                         <textarea
                           rows={2}
@@ -659,7 +678,7 @@ const BlogCmsPage = () => {
                             })
                           }
                           placeholder="English paragraphs"
-                          className="w-full rounded-lg border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-1.5 text-[#CBD5E1] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                          className={`${INPUT_CLASS} text-[#CBD5E1]`}
                         />
                       </div>
                     </div>
@@ -673,8 +692,8 @@ const BlogCmsPage = () => {
 
       {/* Live Preview Drawer */}
       {previewOpen && activeArticle && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-[#040813]/80 backdrop-blur-md">
-          <div className="w-full max-w-2xl h-full overflow-y-auto glass-obsidian border-s border-[rgba(255,255,255,0.12)] p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex justify-end bg-[#040813]/80 backdrop-blur-sm">
+          <div className="w-full max-w-2xl h-full overflow-y-auto bg-[#070D1D] border-s border-[rgba(255,255,255,0.1)] p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-[rgba(255,255,255,0.08)] pb-3">
               <h3 className="text-sm font-bold text-[#F8FAFC]">
                 {isAr ? 'معاينة المقال الحية' : 'Live Article Preview'}
@@ -697,9 +716,12 @@ const BlogCmsPage = () => {
             <p className="text-sm text-[#CBD5E1] leading-relaxed">
               {isAr ? activeArticle.excerptAr : activeArticle.excerptEn}
             </p>
-            <div className="space-y-4 pt-2">
+            <div className="space-y-3 pt-2">
               {activeArticle.sections.map((sec) => (
-                <section key={sec.id} className="glass-obsidian-recessed p-4 space-y-1.5">
+                <section
+                  key={sec.id}
+                  className="rounded-lg border border-[rgba(255,255,255,0.07)] bg-[#050914]/70 p-4 space-y-1.5"
+                >
                   <h2 className="text-base font-bold text-[#F8FAFC]">
                     {isAr ? sec.headingAr : sec.headingEn}
                   </h2>

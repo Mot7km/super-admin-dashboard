@@ -10,7 +10,6 @@ import {
   submitWhiteGloveImportThunk,
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
-import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
 import { useToast } from '../../../src/components/common/useToast';
 import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
@@ -47,7 +46,7 @@ const AiImportsPage = () => {
         <div>
           <Link
             to={`/tenants/${job.tenantId}`}
-            className="font-bold text-[#F8FAFC] hover:text-[#7DD3FC]"
+            className="font-semibold text-[#F8FAFC] hover:text-[#7DD3FC]"
           >
             {job.businessName}
           </Link>
@@ -64,12 +63,12 @@ const AiImportsPage = () => {
       sortable: true,
       cell: ({ row: job }) => (
         <span
-          className={`px-2 py-0.5 rounded-md text-[11px] font-bold border ${
+          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
             job.status === 'failed'
-              ? 'bg-[#F43F5E]/14 border-[#F43F5E]/30 text-[#FDA4AF]'
+              ? 'bg-[#F43F5E]/15 text-[#FDA4AF]'
               : job.status === 'committed'
-                ? 'bg-[#14B8A6]/14 border-[#14B8A6]/30 text-[#5EEAD4]'
-                : 'bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.10)] text-[#CBD5E1]'
+                ? 'bg-[#14B8A6]/15 text-[#5EEAD4]'
+                : 'bg-[rgba(255,255,255,0.06)] text-[#CBD5E1]'
           }`}
         >
           {job.status}
@@ -82,7 +81,7 @@ const AiImportsPage = () => {
       accessorKey: 'extractedItemsCount',
       sortable: true,
       cell: ({ row: job }) => (
-        <LtrNumber variant="mono" className="text-[#CBD5E1]">
+        <LtrNumber variant="mono" className="text-[#CBD5E1] tabular-nums">
           {job.sourceImagesCount} img → {job.extractedItemsCount} items
         </LtrNumber>
       ),
@@ -93,7 +92,7 @@ const AiImportsPage = () => {
       accessorKey: 'estimatedCostEgp',
       sortable: true,
       cell: ({ row: job }) => (
-        <span className="text-[#CBD5E1]">
+        <span className="text-[#CBD5E1] tabular-nums">
           <LtrNumber variant="mono">{job.tokensUsed.toLocaleString()} tok</LtrNumber> ·{' '}
           <LtrNumber variant="mono" className="text-[#5EEAD4]">
             {job.estimatedCostEgp} EGP
@@ -106,11 +105,11 @@ const AiImportsPage = () => {
       header: 'Actions',
       align: 'end',
       cell: ({ row: job }) => (
-        <div className="inline-flex items-center justify-end gap-2">
+        <div className="inline-flex items-center justify-end gap-1.5">
           <button
             type="button"
             onClick={() => setInspected(job)}
-            className="btn-secondary inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+            className="btn-secondary inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer"
           >
             <Sparkles className="h-3 w-3 text-[#38BDF8]" />
             <span>{isAr ? 'فحص' : 'Inspect'}</span>
@@ -128,7 +127,7 @@ const AiImportsPage = () => {
                 );
                 showToast(isAr ? 'تم منح +3 محاولات' : 'Granted +3 AI imports', 'success');
               }}
-              className="btn-secondary inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+              className="btn-secondary inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer tabular-nums"
             >
               <Plus className="h-3 w-3 text-[#5EEAD4]" />
               <LtrNumber variant="mono">+3</LtrNumber>
@@ -140,7 +139,7 @@ const AiImportsPage = () => {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeader
         title={isAr ? 'مراقب استيراد المنيو بالـ AI' : 'AI Menu Importer'}
         subtitle={
@@ -159,7 +158,7 @@ const AiImportsPage = () => {
               value={whiteGloveTenantId}
               onChange={(e) => setWhiteGloveTenantId(e.target.value)}
               placeholder="TenantId (ten-105)"
-              className="w-32 min-h-[40px] rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-xs num-mono text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+              className="w-32 rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-1.5 text-xs num-mono text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
             />
             <button
               type="button"
@@ -176,7 +175,7 @@ const AiImportsPage = () => {
                   'success'
                 );
               }}
-              className="btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer"
+              className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
             >
               <Upload className="h-3.5 w-3.5" />
               <span>{isAr ? 'رفع منيو بالنيابة' : 'White-Glove Import'}</span>
@@ -185,25 +184,77 @@ const AiImportsPage = () => {
         )}
       </PageHeader>
 
+      {/* 3 Dense Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <TelemetryKpiCard
-          title={isAr ? 'إجمالي التوكنز' : 'Total Tokens'}
-          value={totalTokens.toLocaleString()}
-          icon={Sparkles}
-          variant="primary"
-        />
-        <TelemetryKpiCard
-          title={isAr ? 'التكلفة التقديرية' : 'Estimated Cost'}
-          value={`${totalCostEgp.toFixed(2)} ${isAr ? 'ج.م' : 'EGP'}`}
-          icon={Coins}
-          variant="success"
-        />
-        <TelemetryKpiCard
-          title={isAr ? 'مهام فاشلة' : 'Failed Jobs'}
-          value={failedCount}
-          icon={AlertTriangle}
-          variant={failedCount > 0 ? 'destructive' : 'info'}
-        />
+        <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+            <span className="font-medium">{isAr ? 'إجمالي التوكنز' : 'Total Tokens'}</span>
+            <Sparkles className="h-4 w-4 text-[#38BDF8]" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+              {totalTokens.toLocaleString()}
+            </span>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#38BDF8]/15 text-[#7DD3FC] tabular-nums">
+              {jobs.length} {isAr ? 'مهام' : 'jobs'}
+            </span>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+            <span className="font-medium">{isAr ? 'التكلفة التقديرية' : 'Estimated Cost'}</span>
+            <Coins className="h-4 w-4 text-[#5EEAD4]" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+              {totalCostEgp.toFixed(2)}{' '}
+              <span className="text-xs font-semibold text-[#94A3B8]">
+                {isAr ? 'ج.م' : 'EGP'}
+              </span>
+            </span>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#14B8A6]/15 text-[#5EEAD4]">
+              AI API
+            </span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setStatus(status === 'failed' ? 'all' : 'failed')}
+          className={`text-start rounded-xl border p-4 transition-colors cursor-pointer ${
+            status === 'failed'
+              ? 'border-[#F43F5E]/55 bg-[#070D1D]'
+              : 'border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 hover:border-[#38BDF8]/45'
+          }`}
+        >
+          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+            <span className="font-medium">{isAr ? 'مهام فاشلة' : 'Failed Jobs'}</span>
+            <AlertTriangle
+              className={`h-4 w-4 ${failedCount > 0 ? 'text-[#F43F5E]' : 'text-[#5EEAD4]'}`}
+            />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+              {failedCount}
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                failedCount > 0
+                  ? 'bg-[#F43F5E]/15 text-[#FDA4AF]'
+                  : 'bg-[#14B8A6]/15 text-[#5EEAD4]'
+              }`}
+            >
+              {failedCount > 0
+                ? isAr
+                  ? 'يتطلب فحص'
+                  : 'Needs check'
+                : isAr
+                  ? 'سليم'
+                  : 'Healthy'}
+            </span>
+          </div>
+        </button>
       </div>
 
       {/* Status Filter */}
@@ -213,10 +264,10 @@ const AiImportsPage = () => {
             key={s}
             type="button"
             onClick={() => setStatus(s)}
-            className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
               status === s
-                ? 'bg-gradient-to-r from-[#0D5A8A] to-[#188AC2] text-white border-[#38BDF8]/45 shadow-[0_4px_14px_rgba(16,107,163,0.3)]'
-                : 'bg-[rgba(255,255,255,0.04)] border-[rgba(255,255,255,0.10)] text-[#94A3B8] hover:text-[#F8FAFC]'
+                ? 'bg-[#38BDF8]/15 text-[#7DD3FC] border-[#38BDF8]/50'
+                : 'bg-[#070D1D]/90 border-[rgba(255,255,255,0.09)] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-[rgba(255,255,255,0.18)]'
             }`}
           >
             {s}
@@ -241,36 +292,34 @@ const AiImportsPage = () => {
 
       {/* Inspector Modal */}
       {inspected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040813]/80 backdrop-blur-md p-4">
-          <div className="w-full max-w-lg rounded-[22px] glass-bezel-sky">
-            <div className="glass-obsidian rounded-[20.5px] p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-[#F8FAFC]">
-                  <LtrNumber variant="mono" className="text-[#7DD3FC]">
-                    {inspected.id}
-                  </LtrNumber>{' '}
-                  — {inspected.businessName}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setInspected(null)}
-                  className="btn-secondary px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer"
-                >
-                  {isAr ? 'إغلاق' : 'Close'}
-                </button>
-              </div>
-              {inspected.errorMessage && (
-                <div className="rounded-xl bg-[#F43F5E]/12 border border-[#F43F5E]/30 p-3 text-xs text-[#FDA4AF]">
-                  {inspected.errorMessage}
-                </div>
-              )}
-              <pre
-                dir="ltr"
-                className="max-h-64 overflow-auto glass-obsidian-recessed p-3 text-[11px] num-mono text-[#CBD5E1]"
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040813]/80 backdrop-blur-sm p-4">
+          <div className="w-full max-w-lg rounded-xl border border-[rgba(255,255,255,0.12)] bg-[#070D1D] p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+              <h3 className="text-sm font-bold text-[#F8FAFC]">
+                <LtrNumber variant="mono" className="text-[#7DD3FC]">
+                  {inspected.id}
+                </LtrNumber>{' '}
+                — {inspected.businessName}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setInspected(null)}
+                className="btn-secondary px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer"
               >
-                {inspected.extractedPreviewJson || '// No extracted JSON preview'}
-              </pre>
+                {isAr ? 'إغلاق' : 'Close'}
+              </button>
             </div>
+            {inspected.errorMessage && (
+              <div className="rounded-lg bg-[#F43F5E]/12 border border-[#F43F5E]/30 p-3 text-xs text-[#FDA4AF]">
+                {inspected.errorMessage}
+              </div>
+            )}
+            <pre
+              dir="ltr"
+              className="max-h-64 overflow-auto rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-3 text-[11px] num-mono text-[#CBD5E1]"
+            >
+              {inspected.extractedPreviewJson || '// No extracted JSON preview'}
+            </pre>
           </div>
         </div>
       )}

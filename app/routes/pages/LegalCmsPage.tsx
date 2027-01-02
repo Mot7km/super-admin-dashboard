@@ -22,6 +22,9 @@ import LtrNumber from '../../../src/components/ui/LtrNumber';
 import { lintLegalDocumentVersion } from '../../../src/utils/brandComplianceLinter';
 import type { LegalDocKey, LegalDocumentVersion } from '../../../src/types/superAdmin';
 
+const INPUT_CLASS =
+  'w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#0B1226] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8] transition-colors';
+
 const LegalCmsPage = () => {
   const { locale } = useTranslation();
   const isAr = locale === 'ar';
@@ -111,7 +114,7 @@ const LegalCmsPage = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title={isAr ? 'مركز السياسات القانونية بالإصدارات' : 'Legal Documents & Version Control'}
         subtitle={
@@ -150,7 +153,7 @@ const LegalCmsPage = () => {
       {activeDoc && (
         <div className="space-y-4 text-xs">
           {/* Version Toolbar */}
-          <div className="surface-card rounded-[20px] p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               {versionsForDoc.map((v) => (
                 <button
@@ -160,10 +163,10 @@ const LegalCmsPage = () => {
                     setSelectedVersionId(v.id);
                     setDraft(structuredClone(v));
                   }}
-                  className={`min-h-[36px] px-3 py-1.5 rounded-xl border font-bold transition cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
                     activeDoc.id === v.id
-                      ? 'border-[#38BDF8]/55 bg-[#106BA3]/16 text-[#7DD3FC]'
-                      : 'glass-obsidian-recessed text-[#94A3B8] hover:text-[#F8FAFC]'
+                      ? 'border-[#38BDF8]/55 bg-[#106BA3]/20 text-[#7DD3FC]'
+                      : 'border-[rgba(255,255,255,0.1)] bg-[#0B1226] text-[#94A3B8] hover:text-[#F8FAFC]'
                   }`}
                 >
                   <LtrNumber variant="mono">{v.version}</LtrNumber> ({v.status})
@@ -173,7 +176,7 @@ const LegalCmsPage = () => {
                 <button
                   type="button"
                   onClick={handleCreateDraftVersion}
-                  className="btn-secondary min-h-[36px] inline-flex items-center gap-1 rounded-xl px-3 py-1.5 font-semibold cursor-pointer"
+                  className="btn-secondary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>{isAr ? 'إصدار مسودة جديد' : 'New Draft Version'}</span>
@@ -185,7 +188,7 @@ const LegalCmsPage = () => {
               <button
                 type="button"
                 onClick={() => setShowDiff((v) => !v)}
-                className="btn-secondary min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-bold cursor-pointer"
+                className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
               >
                 <GitCompare className="h-3.5 w-3.5 text-[#38BDF8]" />
                 <span>{isAr ? 'عارض الفروقات (Diff)' : 'Diff Viewer'}</span>
@@ -195,7 +198,7 @@ const LegalCmsPage = () => {
                   <button
                     type="button"
                     onClick={() => void handleSave(false)}
-                    className="btn-secondary min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-bold cursor-pointer"
+                    className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
                   >
                     <Save className="h-3.5 w-3.5" />
                     <span>{isAr ? 'حفظ المسودة' : 'Save Draft'}</span>
@@ -203,7 +206,7 @@ const LegalCmsPage = () => {
                   <button
                     type="button"
                     onClick={() => void handleSave(true)}
-                    className="btn-primary min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 font-bold cursor-pointer"
+                    className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     <span>{isAr ? 'نشر وتحديث site:legal' : 'Publish & Revalidate'}</span>
@@ -214,15 +217,30 @@ const LegalCmsPage = () => {
           </div>
 
           {/* Compliance / Parity Check */}
-          <div className="surface-card rounded-[20px] p-4 space-y-1">
-            <div className="flex items-center gap-1.5 font-bold text-[#F8FAFC]">
-              {issues.length === 0 ? (
-                <CheckCircle2 className="h-4 w-4 text-[#14B8A6]" />
-              ) : (
-                <AlertTriangle className="h-4 w-4 text-[#FBBF24]" />
-              )}
-              <span>
-                {isAr ? 'فحص تطابق AR/EN وصحة البريد القانوني' : 'AR/EN Parity & Compliance Check'}
+          <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-bold text-[#F8FAFC]">
+                {issues.length === 0 ? (
+                  <CheckCircle2 className="h-4 w-4 text-[#14B8A6]" />
+                ) : (
+                  <AlertTriangle className="h-4 w-4 text-[#FBBF24]" />
+                )}
+                <span>
+                  {isAr ? 'فحص تطابق AR/EN وصحة البريد القانوني' : 'AR/EN Parity & Compliance Check'}
+                </span>
+              </div>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ${
+                  issues.length === 0
+                    ? 'bg-[#14B8A6]/15 text-[#5EEAD4]'
+                    : 'bg-[#FBBF24]/15 text-[#FBBF24]'
+                }`}
+              >
+                {issues.length === 0
+                  ? isAr
+                    ? 'متطابق'
+                    : 'Passed'
+                  : `${issues.length} ${isAr ? 'ملاحظات' : 'issues'}`}
               </span>
             </div>
             {issues.map((iss, idx) => (
@@ -241,15 +259,17 @@ const LegalCmsPage = () => {
 
           {/* Diff Viewer */}
           {showDiff && publishedBaseline && (
-            <div className="surface-card rounded-[20px] p-5 space-y-3">
-              <h3 className="font-bold text-[#F8FAFC]">
-                {isAr
-                  ? `مقارنة ${activeDoc.version} مقابل النسخة المنشورة (${publishedBaseline.version})`
-                  : `Diff: ${activeDoc.version} vs Published (${publishedBaseline.version})`}
-              </h3>
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 space-y-3">
+              <div className="pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+                <h3 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr
+                    ? `مقارنة ${activeDoc.version} مقابل النسخة المنشورة (${publishedBaseline.version})`
+                    : `Diff: ${activeDoc.version} vs Published (${publishedBaseline.version})`}
+                </h3>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="comparison-card-negative rounded-xl p-3.5 space-y-1.5">
-                  <span className="text-[10px] font-bold eyebrow-latin text-[#FDA4AF]">
+                <div className="comparison-card-negative rounded-lg p-3.5 space-y-1.5">
+                  <span className="text-[10px] font-bold eyebrow-latin text-[#FDA4AF] tabular-nums">
                     {isAr ? 'النسخة المنشورة السابقة' : 'Published Baseline'} ({publishedBaseline.version})
                   </span>
                   <pre
@@ -259,8 +279,8 @@ const LegalCmsPage = () => {
                     {publishedBaseline.clauses.map((c) => `${c.titleAr}\n${c.bodyAr}`).join('\n---\n')}
                   </pre>
                 </div>
-                <div className="comparison-card-positive rounded-xl p-3.5 space-y-1.5">
-                  <span className="text-[10px] font-bold eyebrow-latin text-[#5EEAD4]">
+                <div className="comparison-card-positive rounded-lg p-3.5 space-y-1.5">
+                  <span className="text-[10px] font-bold eyebrow-latin text-[#5EEAD4] tabular-nums">
                     {isAr ? 'النسخة الحالية قيد المراجعة' : 'Active Working Version'} ({activeDoc.version})
                   </span>
                   <pre
@@ -275,12 +295,17 @@ const LegalCmsPage = () => {
           )}
 
           {/* 3 Summary Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {activeDoc.summaryCards.map((card, idx) => (
-              <div key={idx} className="surface-card rounded-[20px] p-4 space-y-2">
-                <span className="num-mono text-[10px] text-[#7DD3FC] font-bold">
-                  Summary Card #{idx + 1}
-                </span>
+              <div
+                key={idx}
+                className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 space-y-2"
+              >
+                <div className="flex items-center justify-between pb-2 border-b border-[rgba(255,255,255,0.08)]">
+                  <span className="num-mono text-[11px] text-[#7DD3FC] font-bold tabular-nums">
+                    Summary Card #{idx + 1}
+                  </span>
+                </div>
                 <input
                   type="text"
                   dir="rtl"
@@ -294,7 +319,7 @@ const LegalCmsPage = () => {
                       ),
                     })
                   }
-                  className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-1.5 font-bold text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                  className={`${INPUT_CLASS} font-semibold`}
                 />
                 <input
                   type="text"
@@ -309,7 +334,7 @@ const LegalCmsPage = () => {
                       ),
                     })
                   }
-                  className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-1.5 font-bold text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                  className={`${INPUT_CLASS} font-semibold`}
                 />
                 <textarea
                   rows={2}
@@ -324,7 +349,7 @@ const LegalCmsPage = () => {
                       ),
                     })
                   }
-                  className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-1.5 text-[#CBD5E1] outline-none focus:border-[#38BDF8]"
+                  className={`${INPUT_CLASS} text-[#CBD5E1]`}
                 />
               </div>
             ))}
@@ -332,9 +357,9 @@ const LegalCmsPage = () => {
 
           {/* Clauses */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#F8FAFC]">
-                {isAr ? 'بنود الوثيقة (AR / EN)' : 'Document Clauses'}
+            <div className="flex items-center justify-between px-1">
+              <h3 className="text-sm font-bold text-[#F8FAFC] tabular-nums">
+                {isAr ? 'بنود الوثيقة (AR / EN)' : 'Document Clauses'} ({activeDoc.clauses.length})
               </h3>
               {canEdit && (
                 <button
@@ -355,7 +380,7 @@ const LegalCmsPage = () => {
                       ],
                     })
                   }
-                  className="btn-secondary inline-flex items-center gap-1 rounded-xl px-3 py-1.5 font-bold cursor-pointer"
+                  className="btn-secondary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>{isAr ? 'إضافة بند' : 'Add Clause'}</span>
@@ -364,22 +389,27 @@ const LegalCmsPage = () => {
             </div>
 
             {activeDoc.clauses.map((cl) => (
-              <div key={cl.id} className="surface-card rounded-[20px] p-4 space-y-2.5">
-                <input
-                  type="text"
-                  dir="ltr"
-                  disabled={!canEdit}
-                  value={cl.anchorId}
-                  onChange={(e) =>
-                    setDraft({
-                      ...activeDoc,
-                      clauses: activeDoc.clauses.map((c) =>
-                        c.id === cl.id ? { ...c, anchorId: e.target.value } : c
-                      ),
-                    })
-                  }
-                  className="rounded-lg border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-1 num-mono text-[11px] text-[#7DD3FC] outline-none focus:border-[#38BDF8]"
-                />
+              <div
+                key={cl.id}
+                className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 space-y-2.5"
+              >
+                <div className="pb-2 border-b border-[rgba(255,255,255,0.08)]">
+                  <input
+                    type="text"
+                    dir="ltr"
+                    disabled={!canEdit}
+                    value={cl.anchorId}
+                    onChange={(e) =>
+                      setDraft({
+                        ...activeDoc,
+                        clauses: activeDoc.clauses.map((c) =>
+                          c.id === cl.id ? { ...c, anchorId: e.target.value } : c
+                        ),
+                      })
+                    }
+                    className="rounded-md border border-[rgba(255,255,255,0.12)] bg-[#0B1226] px-2.5 py-1 num-mono text-[11px] text-[#7DD3FC] outline-none focus:border-[#38BDF8]"
+                  />
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="space-y-2">
                     <input
@@ -396,7 +426,7 @@ const LegalCmsPage = () => {
                         })
                       }
                       placeholder="عنوان البند (AR)"
-                      className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 font-bold text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                      className={`${INPUT_CLASS} font-semibold`}
                     />
                     <textarea
                       rows={3}
@@ -412,7 +442,7 @@ const LegalCmsPage = () => {
                         })
                       }
                       placeholder="نص البند (AR)"
-                      className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#CBD5E1] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                      className={`${INPUT_CLASS} text-[#CBD5E1]`}
                     />
                   </div>
                   <div className="space-y-2">
@@ -430,7 +460,7 @@ const LegalCmsPage = () => {
                         })
                       }
                       placeholder="Clause Title (EN)"
-                      className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 font-bold text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                      className={`${INPUT_CLASS} font-semibold`}
                     />
                     <textarea
                       rows={3}
@@ -446,7 +476,7 @@ const LegalCmsPage = () => {
                         })
                       }
                       placeholder="Clause Body (EN)"
-                      className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#CBD5E1] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                      className={`${INPUT_CLASS} text-[#CBD5E1]`}
                     />
                   </div>
                 </div>

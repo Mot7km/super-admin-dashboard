@@ -5,10 +5,12 @@ import {
   CheckCircle2,
   ExternalLink,
   LayoutTemplate,
+  Palette,
   Plus,
   RefreshCw,
   Save,
   Star,
+  Store,
 } from 'lucide-react';
 import { useAuth } from '../../../app/context/useAuth';
 import { useTranslation } from '../../../app/context/useTranslation';
@@ -22,9 +24,11 @@ import {
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/useToast';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
-import SpotlightCard from '../../../src/components/ui/SpotlightCard';
 import { lintDemoTemplate } from '../../../src/utils/brandComplianceLinter';
 import type { DemoSimulatorPresets, DemoTemplate } from '../../../src/types/superAdmin';
+
+const INPUT_CLASS =
+  'w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-1.5 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8] transition-colors';
 
 function hexToRgbString(hex: string): string {
   const cleaned = hex.replace('#', '');
@@ -120,7 +124,7 @@ const DemoTemplatesPage = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title={isAr ? 'قوالب المنيو في الموقع' : 'Menu Templates'}
         subtitle={
@@ -142,7 +146,7 @@ const DemoTemplatesPage = () => {
             <button
               type="button"
               onClick={handleNewTemplate}
-              className="btn-secondary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer"
+              className="btn-secondary min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>{isAr ? 'قالب جديد' : 'Add Template'}</span>
@@ -163,7 +167,7 @@ const DemoTemplatesPage = () => {
                   'success'
                 );
               }}
-              className="btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
+              className="btn-primary min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>{isAr ? 'نشر وتحديث site:templates' : 'Publish site:templates'}</span>
@@ -174,272 +178,313 @@ const DemoTemplatesPage = () => {
 
       {tab === 'templates' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <div className="lg:col-span-4 surface-card rounded-[20px] p-3.5 space-y-2">
-            {templates.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => {
-                  setSelectedId(t.id);
-                  setDraft(structuredClone(t));
-                }}
-                className={`w-full text-start p-3 rounded-xl border transition cursor-pointer ${
-                  activeTemplate?.id === t.id
-                    ? 'border-[#38BDF8]/55 bg-[#106BA3]/14 ring-1 ring-[#38BDF8]/25'
-                    : 'glass-obsidian-recessed hover:border-[rgba(255,255,255,0.18)]'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
+          {/* Left Template List */}
+          <div className="lg:col-span-4 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-3.5">
+            <div className="flex items-center justify-between pb-2.5 mb-1 border-b border-[rgba(255,255,255,0.08)]">
+              <span className="text-xs font-bold text-[#F8FAFC]">
+                {isAr ? 'القوالب المتاحة' : 'Templates'}
+              </span>
+              <span className="text-[11px] font-mono text-[#94A3B8] tabular-nums">
+                {templates.length}
+              </span>
+            </div>
+            <div className="divide-y divide-[rgba(255,255,255,0.06)]">
+              {templates.map((t) => {
+                const isSelected = activeTemplate?.id === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(t.id);
+                      setDraft(structuredClone(t));
+                    }}
+                    className={`w-full text-start py-2.5 px-2.5 rounded-lg transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#38BDF8]/10 text-[#F8FAFC]'
+                        : 'hover:bg-[rgba(255,255,255,0.04)]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0 border border-[rgba(255,255,255,0.2)]"
+                          style={{ backgroundColor: t.accentHex }}
+                        />
+                        <span className="text-xs font-semibold text-[#F8FAFC] truncate">
+                          {isAr ? t.nameAr : t.nameEn}
+                        </span>
+                      </div>
+                      {t.isFeaturedOnHome && (
+                        <Star className="h-3.5 w-3.5 text-[#F3D98B] fill-[#F3D98B] shrink-0" />
+                      )}
+                    </div>
+                    <p className="text-[11px] text-[#94A3B8] mt-0.5 truncate">
+                      <LtrNumber variant="mono">{t.slug}</LtrNumber> · {t.layoutEn}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Right Template Editor */}
+          <div className="lg:col-span-8 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-4 text-xs">
+            {!activeTemplate ? (
+              <p className="text-center text-[#94A3B8] py-8">Select a template</p>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
                       className="h-3 w-3 rounded-full shrink-0 border border-[rgba(255,255,255,0.2)]"
-                      style={{ backgroundColor: t.accentHex }}
+                      style={{ backgroundColor: activeTemplate.accentHex }}
                     />
-                    <span className="text-xs font-bold text-[#F8FAFC] truncate">
-                      {isAr ? t.nameAr : t.nameEn}
-                    </span>
+                    <h2 className="text-sm font-bold text-[#F8FAFC] truncate">
+                      {isAr ? activeTemplate.nameAr : activeTemplate.nameEn}
+                    </h2>
                   </div>
-                  {t.isFeaturedOnHome && (
-                    <Star className="h-3.5 w-3.5 text-[#F3D98B] fill-[#F3D98B] shrink-0" />
-                  )}
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ${
+                      activeTemplate.isFeaturedOnHome
+                        ? 'bg-[#F3D98B]/15 text-[#F3D98B]'
+                        : 'bg-[rgba(255,255,255,0.06)] text-[#94A3B8]'
+                    }`}
+                  >
+                    {activeTemplate.isFeaturedOnHome
+                      ? isAr
+                        ? 'مميز بالرئيسية'
+                        : 'Featured'
+                      : isAr
+                        ? 'غير مميز'
+                        : 'Standard'}
+                  </span>
                 </div>
-                <p className="text-[11px] text-[#94A3B8] mt-1 truncate">
-                  <LtrNumber variant="mono">{t.slug}</LtrNumber> · {t.layoutEn}
-                </p>
-              </button>
-            ))}
-          </div>
 
-          <div className="lg:col-span-8">
-            <SpotlightCard variant={activeTemplate?.isFeaturedOnHome ? 'sky' : 'default'}>
-              <div className="p-5 space-y-4 text-xs">
-                {!activeTemplate ? (
-                  <p className="text-center text-[#94A3B8] py-8">Select a template</p>
-                ) : (
-                  <>
-                    <div className="glass-obsidian-recessed p-3.5 space-y-1">
-                      <div className="flex items-center gap-1.5 font-bold text-[#F8FAFC]">
-                        {issues.length === 0 ? (
-                          <CheckCircle2 className="h-4 w-4 text-[#14B8A6]" />
-                        ) : (
-                          <AlertTriangle className="h-4 w-4 text-[#FBBF24]" />
-                        )}
-                        <span>{isAr ? 'فحص القالب (4 للرئيسية + WebP)' : 'Template Guardrail Check'}</span>
-                      </div>
-                      {issues.map((iss, idx) => (
-                        <p key={idx} className="text-[11px] text-[#FBBF24]">
-                          • {isAr ? iss.messageAr : iss.messageEn}
-                        </p>
-                      ))}
-                    </div>
+                <div className="rounded-lg border border-[rgba(255,255,255,0.07)] bg-[#050914]/80 p-3 space-y-1">
+                  <div className="flex items-center gap-1.5 font-semibold text-[#F8FAFC]">
+                    {issues.length === 0 ? (
+                      <CheckCircle2 className="h-4 w-4 text-[#5EEAD4]" />
+                    ) : (
+                      <AlertTriangle className="h-4 w-4 text-[#FBBF24]" />
+                    )}
+                    <span>{isAr ? 'فحص القالب (4 للرئيسية + WebP)' : 'Template Guardrail Check'}</span>
+                  </div>
+                  {issues.map((iss, idx) => (
+                    <p key={idx} className="text-[11px] text-[#FBBF24]">
+                      • {isAr ? iss.messageAr : iss.messageEn}
+                    </p>
+                  ))}
+                </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <label className="space-y-1">
-                        <span className="text-[11px] text-[#94A3B8]">Slug</span>
-                        <input
-                          type="text"
-                          dir="ltr"
-                          disabled={!canEdit}
-                          value={activeTemplate.slug}
-                          onChange={(e) => setDraft({ ...activeTemplate, slug: e.target.value })}
-                          className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                        />
-                      </label>
-                      <label className="space-y-1">
-                        <span className="text-[11px] text-[#94A3B8]">
-                          {isAr ? 'لون الهوية (يولّد RGB تلقائياً)' : 'Accent Color -> RGB'}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="color"
-                            disabled={!canEdit}
-                            value={activeTemplate.accentHex}
-                            onChange={(e) =>
-                              setDraft({
-                                ...activeTemplate,
-                                accentHex: e.target.value,
-                                accentRgb: hexToRgbString(e.target.value),
-                              })
-                            }
-                            className="h-9 w-12 rounded-lg border border-[rgba(255,255,255,0.14)] bg-[#0B1226] cursor-pointer"
-                          />
-                          <LtrNumber variant="mono" className="text-[11px] text-[#94A3B8]">
-                            rgb({activeTemplate.accentRgb})
-                          </LtrNumber>
-                        </div>
-                      </label>
-                      <label className="space-y-1">
-                        <span className="text-[11px] text-[#94A3B8]">Name (AR)</span>
-                        <input
-                          type="text"
-                          dir="rtl"
-                          disabled={!canEdit}
-                          value={activeTemplate.nameAr}
-                          onChange={(e) => setDraft({ ...activeTemplate, nameAr: e.target.value })}
-                          className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                        />
-                      </label>
-                      <label className="space-y-1">
-                        <span className="text-[11px] text-[#94A3B8]">Name (EN)</span>
-                        <input
-                          type="text"
-                          dir="ltr"
-                          disabled={!canEdit}
-                          value={activeTemplate.nameEn}
-                          onChange={(e) => setDraft({ ...activeTemplate, nameEn: e.target.value })}
-                          className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                        />
-                      </label>
-                      <label className="space-y-1">
-                        <span className="text-[11px] text-[#94A3B8]">Sample Brand (AR)</span>
-                        <input
-                          type="text"
-                          dir="rtl"
-                          disabled={!canEdit}
-                          value={activeTemplate.sampleBrandAr}
-                          onChange={(e) =>
-                            setDraft({ ...activeTemplate, sampleBrandAr: e.target.value })
-                          }
-                          className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                        />
-                      </label>
-                      <label className="space-y-1">
-                        <span className="text-[11px] text-[#94A3B8]">Sample Brand (EN)</span>
-                        <input
-                          type="text"
-                          dir="ltr"
-                          disabled={!canEdit}
-                          value={activeTemplate.sampleBrandEn}
-                          onChange={(e) =>
-                            setDraft({ ...activeTemplate, sampleBrandEn: e.target.value })
-                          }
-                          className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                        />
-                      </label>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <label className="space-y-1">
-                        <span className="text-[11px] text-[#94A3B8]">Live URL</span>
-                        <div className="flex gap-2">
-                          <input
-                            type="url"
-                            dir="ltr"
-                            disabled={!canEdit}
-                            value={activeTemplate.liveUrl}
-                            onChange={(e) => setDraft({ ...activeTemplate, liveUrl: e.target.value })}
-                            className="flex-1 rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                          />
-                          <a
-                            href={activeTemplate.liveUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn-secondary h-9 w-9 rounded-xl flex items-center justify-center"
-                            aria-label="Open live template"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
-                        </div>
-                      </label>
-                      <label className="space-y-1">
-                        <span className="text-[11px] text-[#94A3B8]">WebP Image URL</span>
-                        <input
-                          type="text"
-                          dir="ltr"
-                          disabled={!canEdit}
-                          value={activeTemplate.imageUrl}
-                          onChange={(e) => setDraft({ ...activeTemplate, imageUrl: e.target.value })}
-                          className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                        />
-                      </label>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <textarea
-                        rows={2}
-                        dir="rtl"
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="space-y-1">
+                    <span className="text-[11px] font-medium text-[#94A3B8]">Slug</span>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      disabled={!canEdit}
+                      value={activeTemplate.slug}
+                      onChange={(e) => setDraft({ ...activeTemplate, slug: e.target.value })}
+                      className={`${INPUT_CLASS} num-mono`}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] font-medium text-[#94A3B8]">
+                      {isAr ? 'لون الهوية (يولّد RGB تلقائياً)' : 'Accent Color -> RGB'}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
                         disabled={!canEdit}
-                        value={activeTemplate.descAr}
-                        onChange={(e) => setDraft({ ...activeTemplate, descAr: e.target.value })}
-                        className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                        value={activeTemplate.accentHex}
+                        onChange={(e) =>
+                          setDraft({
+                            ...activeTemplate,
+                            accentHex: e.target.value,
+                            accentRgb: hexToRgbString(e.target.value),
+                          })
+                        }
+                        className="h-8 w-11 rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] cursor-pointer"
                       />
-                      <textarea
-                        rows={2}
+                      <LtrNumber variant="mono" className="text-[11px] text-[#94A3B8] tabular-nums">
+                        rgb({activeTemplate.accentRgb})
+                      </LtrNumber>
+                    </div>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] font-medium text-[#94A3B8]">Name (AR)</span>
+                    <input
+                      type="text"
+                      dir="rtl"
+                      disabled={!canEdit}
+                      value={activeTemplate.nameAr}
+                      onChange={(e) => setDraft({ ...activeTemplate, nameAr: e.target.value })}
+                      className={INPUT_CLASS}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] font-medium text-[#94A3B8]">Name (EN)</span>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      disabled={!canEdit}
+                      value={activeTemplate.nameEn}
+                      onChange={(e) => setDraft({ ...activeTemplate, nameEn: e.target.value })}
+                      className={INPUT_CLASS}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] font-medium text-[#94A3B8]">Sample Brand (AR)</span>
+                    <input
+                      type="text"
+                      dir="rtl"
+                      disabled={!canEdit}
+                      value={activeTemplate.sampleBrandAr}
+                      onChange={(e) =>
+                        setDraft({ ...activeTemplate, sampleBrandAr: e.target.value })
+                      }
+                      className={INPUT_CLASS}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] font-medium text-[#94A3B8]">Sample Brand (EN)</span>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      disabled={!canEdit}
+                      value={activeTemplate.sampleBrandEn}
+                      onChange={(e) =>
+                        setDraft({ ...activeTemplate, sampleBrandEn: e.target.value })
+                      }
+                      className={INPUT_CLASS}
+                    />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="space-y-1">
+                    <span className="text-[11px] font-medium text-[#94A3B8]">Live URL</span>
+                    <div className="flex gap-2">
+                      <input
+                        type="url"
                         dir="ltr"
                         disabled={!canEdit}
-                        value={activeTemplate.descEn}
-                        onChange={(e) => setDraft({ ...activeTemplate, descEn: e.target.value })}
-                        className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                        value={activeTemplate.liveUrl}
+                        onChange={(e) => setDraft({ ...activeTemplate, liveUrl: e.target.value })}
+                        className={`${INPUT_CLASS} flex-1 num-mono`}
                       />
+                      <a
+                        href={activeTemplate.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-secondary h-8 w-8 rounded-lg flex items-center justify-center shrink-0"
+                        aria-label="Open live template"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
                     </div>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] font-medium text-[#94A3B8]">WebP Image URL</span>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      disabled={!canEdit}
+                      value={activeTemplate.imageUrl}
+                      onChange={(e) => setDraft({ ...activeTemplate, imageUrl: e.target.value })}
+                      className={`${INPUT_CLASS} num-mono`}
+                    />
+                  </label>
+                </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[rgba(255,255,255,0.08)]">
-                      <div className="flex flex-wrap items-center gap-4 text-[#CBD5E1]">
-                        <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
-                          <input
-                            type="checkbox"
-                            disabled={!canEdit}
-                            checked={activeTemplate.isFeaturedOnHome}
-                            onChange={(e) =>
-                              setDraft({ ...activeTemplate, isFeaturedOnHome: e.target.checked })
-                            }
-                            className="accent-[#188AC2]"
-                          />
-                          <span>{isAr ? 'مميز في الصفحة الرئيسية (4 فقط)' : 'Featured on Home (4 max)'}</span>
-                        </label>
-                        <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
-                          <input
-                            type="checkbox"
-                            disabled={!canEdit}
-                            checked={activeTemplate.isActive}
-                            onChange={(e) => setDraft({ ...activeTemplate, isActive: e.target.checked })}
-                            className="accent-[#188AC2]"
-                          />
-                          <span>{isAr ? 'نشط' : 'Active'}</span>
-                        </label>
-                      </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <textarea
+                    rows={2}
+                    dir="rtl"
+                    disabled={!canEdit}
+                    value={activeTemplate.descAr}
+                    onChange={(e) => setDraft({ ...activeTemplate, descAr: e.target.value })}
+                    className={INPUT_CLASS}
+                  />
+                  <textarea
+                    rows={2}
+                    dir="ltr"
+                    disabled={!canEdit}
+                    value={activeTemplate.descEn}
+                    onChange={(e) => setDraft({ ...activeTemplate, descEn: e.target.value })}
+                    className={INPUT_CLASS}
+                  />
+                </div>
 
-                      {canEdit && (
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => void handleSaveTemplate(false)}
-                            className="btn-secondary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-bold cursor-pointer"
-                          >
-                            <Save className="h-3.5 w-3.5" />
-                            <span>{isAr ? 'حفظ' : 'Save'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleSaveTemplate(true)}
-                            className="btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-bold cursor-pointer"
-                          >
-                            <RefreshCw className="h-3.5 w-3.5" />
-                            <span>{isAr ? 'حفظ وتحديث' : 'Save & Revalidate'}</span>
-                          </button>
-                        </div>
-                      )}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[rgba(255,255,255,0.08)]">
+                  <div className="flex flex-wrap items-center gap-4 text-[#CBD5E1]">
+                    <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        disabled={!canEdit}
+                        checked={activeTemplate.isFeaturedOnHome}
+                        onChange={(e) =>
+                          setDraft({ ...activeTemplate, isFeaturedOnHome: e.target.checked })
+                        }
+                        className="accent-[#188AC2]"
+                      />
+                      <span>{isAr ? 'مميز في الصفحة الرئيسية (4 فقط)' : 'Featured on Home (4 max)'}</span>
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        disabled={!canEdit}
+                        checked={activeTemplate.isActive}
+                        onChange={(e) => setDraft({ ...activeTemplate, isActive: e.target.checked })}
+                        className="accent-[#188AC2]"
+                      />
+                      <span>{isAr ? 'نشط' : 'Active'}</span>
+                    </label>
+                  </div>
+
+                  {canEdit && (
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveTemplate(false)}
+                        className="btn-secondary min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer"
+                      >
+                        <Save className="h-3.5 w-3.5" />
+                        <span>{isAr ? 'حفظ' : 'Save'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveTemplate(true)}
+                        className="btn-primary min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-semibold cursor-pointer"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        <span>{isAr ? 'حفظ وتحديث' : 'Save & Revalidate'}</span>
+                      </button>
                     </div>
-                  </>
-                )}
-              </div>
-            </SpotlightCard>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
 
       {tab === 'simulator' && presets && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
-          <div className="surface-card rounded-[20px] p-5 space-y-3">
-            <h2 className="text-sm font-bold text-[#F8FAFC]">
-              {isAr ? 'لوحات ألوان المحاكي (BRAND_COLORS)' : 'Simulator Brand Colors'}
-            </h2>
-            <div className="space-y-2">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start text-xs">
+          <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2 pb-2.5 mb-1 border-b border-[rgba(255,255,255,0.08)]">
+              <h2 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
+                <Palette className="h-4 w-4 text-[#38BDF8]" />
+                <span>{isAr ? 'لوحات ألوان المحاكي (BRAND_COLORS)' : 'Simulator Brand Colors'}</span>
+              </h2>
+              <span className="text-[11px] font-mono text-[#94A3B8] tabular-nums">
+                {presets.brandColors.length}
+              </span>
+            </div>
+            <div className="divide-y divide-[rgba(255,255,255,0.06)]">
               {presets.brandColors.map((col, idx) => (
-                <div
-                  key={col.id}
-                  className="glass-obsidian-recessed flex items-center gap-3 p-2.5"
-                >
+                <div key={col.id} className="flex items-center gap-3 py-2.5">
                   <input
                     type="color"
                     disabled={!canEdit}
@@ -452,7 +497,7 @@ const DemoTemplatesPage = () => {
                       );
                       setPresetsDraft({ ...presets, brandColors: next });
                     }}
-                    className="h-8 w-10 rounded border border-[rgba(255,255,255,0.14)] bg-[#0B1226] cursor-pointer"
+                    className="h-8 w-10 rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] cursor-pointer shrink-0"
                   />
                   <input
                     type="text"
@@ -464,9 +509,9 @@ const DemoTemplatesPage = () => {
                       );
                       setPresetsDraft({ ...presets, brandColors: next });
                     }}
-                    className="flex-1 rounded-lg border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-1.5 font-semibold text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                    className={`${INPUT_CLASS} flex-1 font-semibold`}
                   />
-                  <LtrNumber variant="mono" className="text-[11px] text-[#94A3B8]">
+                  <LtrNumber variant="mono" className="text-[11px] text-[#94A3B8] tabular-nums shrink-0">
                     rgb({col.rgb})
                   </LtrNumber>
                 </div>
@@ -474,14 +519,22 @@ const DemoTemplatesPage = () => {
             </div>
           </div>
 
-          <div className="surface-card rounded-[20px] p-5 space-y-3">
-            <h2 className="text-sm font-bold text-[#F8FAFC]">
-              {isAr ? 'أنواع الأنشطة وصور Owner View' : 'Venue Types & Owner View Assets'}
-            </h2>
-            <div className="space-y-2">
+          <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+              <h2 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
+                <Store className="h-4 w-4 text-[#5EEAD4]" />
+                <span>
+                  {isAr ? 'أنواع الأنشطة وصور Owner View' : 'Venue Types & Owner View Assets'}
+                </span>
+              </h2>
+              <span className="text-[11px] font-mono text-[#94A3B8] tabular-nums">
+                {presets.venueTypes.length}
+              </span>
+            </div>
+            <div className="divide-y divide-[rgba(255,255,255,0.06)]">
               {presets.venueTypes.map((vt, idx) => (
-                <div key={vt.id} className="glass-obsidian-recessed p-3 space-y-2">
-                  <div className="grid grid-cols-2 gap-2">
+                <div key={vt.id} className="py-2.5 first:pt-0">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <input
                       type="text"
                       dir="rtl"
@@ -493,7 +546,7 @@ const DemoTemplatesPage = () => {
                         );
                         setPresetsDraft({ ...presets, venueTypes: next });
                       }}
-                      className="rounded-lg border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-1.5 font-semibold text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                      className={`${INPUT_CLASS} font-semibold`}
                     />
                     <input
                       type="text"
@@ -506,7 +559,7 @@ const DemoTemplatesPage = () => {
                         );
                         setPresetsDraft({ ...presets, venueTypes: next });
                       }}
-                      className="rounded-lg border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-1.5 font-semibold text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                      className={`${INPUT_CLASS} font-semibold`}
                     />
                   </div>
                 </div>
@@ -514,7 +567,7 @@ const DemoTemplatesPage = () => {
             </div>
 
             <label className="space-y-1 block pt-1">
-              <span className="text-[11px] text-[#94A3B8]">
+              <span className="text-[11px] font-medium text-[#94A3B8]">
                 Owner View WebP Assets (1 per line)
               </span>
               <textarea
@@ -531,26 +584,28 @@ const DemoTemplatesPage = () => {
                       .filter(Boolean),
                   })
                 }
-                className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[11px] text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                className={`${INPUT_CLASS} num-mono text-[11px]`}
               />
             </label>
 
             {canEdit && (
-              <button
-                type="button"
-                onClick={async () => {
-                  await dispatch(saveSimulatorPresetsThunk(presets));
-                  setPresetsDraft(null);
-                  showToast(
-                    isAr ? 'تم حفظ إعدادات المحاكي المباشر' : 'Simulator presets saved',
-                    'success'
-                  );
-                }}
-                className="btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-bold cursor-pointer"
-              >
-                <Save className="h-3.5 w-3.5" />
-                <span>{isAr ? 'حفظ إعدادات المحاكي' : 'Save Simulator Presets'}</span>
-              </button>
+              <div className="pt-2 border-t border-[rgba(255,255,255,0.08)]">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await dispatch(saveSimulatorPresetsThunk(presets));
+                    setPresetsDraft(null);
+                    showToast(
+                      isAr ? 'تم حفظ إعدادات المحاكي المباشر' : 'Simulator presets saved',
+                      'success'
+                    );
+                  }}
+                  className="btn-primary min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-semibold cursor-pointer"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  <span>{isAr ? 'حفظ إعدادات المحاكي' : 'Save Simulator Presets'}</span>
+                </button>
+              </div>
             )}
           </div>
         </div>

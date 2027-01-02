@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "skills": {
+    "deslopify-ui": {
+      "source": "paralect/saas-skills",
+      "sourceType": "github",
+      "skillPath": "skills/deslopify-ui/SKILL.md",
+      "computedHash": "625ec29ae213ef7d06de369957e00801b967b7d6614fc8cd3b6ffa4239bc7725"
+    },
+    "saas-dashboard": {
+      "source": "paralect/saas-skills",
+      "sourceType": "github",
+      "skillPath": "skills/saas-dashboard/SKILL.md",
+      "computedHash": "5e0a11361f1a178dea2bddbbe711207cd48530f081c72d17b03e8024035f82bf"
+    }
+  }
+}

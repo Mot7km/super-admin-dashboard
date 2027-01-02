@@ -11,7 +11,6 @@ import {
   upsertPartnerReferralThunk,
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
-import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
 import { useToast } from '../../../src/components/common/useToast';
 import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
@@ -63,7 +62,7 @@ const GrowthPage = () => {
         <div>
           <Link
             to={`/tenants/${row.tenantId}`}
-            className="font-bold text-[#F8FAFC] hover:text-[#7DD3FC]"
+            className="font-semibold text-[#F8FAFC] hover:text-[#7DD3FC]"
           >
             {row.businessName}
           </Link>
@@ -77,7 +76,7 @@ const GrowthPage = () => {
       accessorKey: 'paidConversions',
       sortable: true,
       cell: ({ row }) => (
-        <span className="text-[#CBD5E1]">
+        <span className="text-[#CBD5E1] tabular-nums">
           <LtrNumber variant="mono">
             {row.clicks} → {row.signups} →{' '}
           </LtrNumber>
@@ -93,7 +92,7 @@ const GrowthPage = () => {
       accessorKey: 'kFactor',
       sortable: true,
       cell: ({ row }) => (
-        <LtrNumber variant="mono" className="font-bold text-[#7DD3FC]">
+        <LtrNumber variant="mono" className="font-bold text-[#7DD3FC] tabular-nums">
           {row.kFactor.toFixed(2)}
         </LtrNumber>
       ),
@@ -150,7 +149,7 @@ const GrowthPage = () => {
       accessorKey: 'paidCount',
       sortable: true,
       cell: ({ row: p }) => (
-        <span className="text-[#CBD5E1]">
+        <span className="text-[#CBD5E1] tabular-nums">
           <LtrNumber variant="mono">
             {p.visitsCount} → {p.demoOpensCount} → {p.leadsCount} →{' '}
           </LtrNumber>
@@ -166,7 +165,7 @@ const GrowthPage = () => {
       accessorKey: 'commissionPercent',
       sortable: true,
       cell: ({ row: p }) => (
-        <LtrNumber variant="mono" className="text-[#CBD5E1]">
+        <LtrNumber variant="mono" className="text-[#CBD5E1] tabular-nums">
           {p.commissionPercent}% ({p.rewardPerConversionEgp} EGP)
         </LtrNumber>
       ),
@@ -184,9 +183,9 @@ const GrowthPage = () => {
           onClick={async () => {
             await dispatch(upsertPartnerReferralThunk({ ...p, isActive: !p.isActive }));
           }}
-          className={`px-2.5 py-1 rounded-lg border font-bold cursor-pointer ${
+          className={`px-2.5 py-1 rounded-full border text-[11px] font-semibold cursor-pointer transition-colors ${
             p.isActive
-              ? 'bg-[#14B8A6]/14 border-[#14B8A6]/35 text-[#5EEAD4]'
+              ? 'bg-[#14B8A6]/15 border-[#14B8A6]/35 text-[#5EEAD4]'
               : 'bg-[rgba(255,255,255,0.04)] border-[rgba(255,255,255,0.10)] text-[#94A3B8]'
           }`}
         >
@@ -197,7 +196,7 @@ const GrowthPage = () => {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title={isAr ? 'الإحالات وقمع النمو' : 'Referrals & Funnel'}
         subtitle={
@@ -210,41 +209,86 @@ const GrowthPage = () => {
       />
 
       {tab === 'viral' && (
-        <div className="space-y-6">
+        <div className="space-y-5">
+          {/* KPI Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <TelemetryKpiCard
-              title={isAr ? 'إجمالي طلبات واتساب المرسلة' : 'Total WhatsApp Orders Sent'}
-              value={funnel.whatsappOrdersTotal.toLocaleString()}
-              icon={MessageCircle}
-              variant="primary"
-            />
-            <TelemetryKpiCard
-              title={isAr ? 'العمولات الموفّرة للمطاعم' : 'Estimated Commission Saved'}
-              value={`${funnel.estimatedCommissionSavedEgp.toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`}
-              icon={TrendingUp}
-              variant="success"
-            />
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+              <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                <span className="font-medium">
+                  {isAr ? 'إجمالي طلبات واتساب المرسلة' : 'Total WhatsApp Orders Sent'}
+                </span>
+                <MessageCircle className="h-4 w-4 text-[#38BDF8]" />
+              </div>
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+                  {funnel.whatsappOrdersTotal.toLocaleString()}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#38BDF8]/15 text-[#7DD3FC]">
+                  {isAr ? 'عبر QR المنيو' : 'via QR menu'}
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+              <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                <span className="font-medium">
+                  {isAr ? 'العمولات الموفّرة للمطاعم' : 'Estimated Commission Saved'}
+                </span>
+                <TrendingUp className="h-4 w-4 text-[#5EEAD4]" />
+              </div>
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+                  {funnel.estimatedCommissionSavedEgp.toLocaleString()}{' '}
+                  <span className="text-xs font-semibold text-[#94A3B8]">
+                    {isAr ? 'ج.م' : 'EGP'}
+                  </span>
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#14B8A6]/15 text-[#5EEAD4]">
+                  {isAr ? '0% عمولة' : '0% commission'}
+                </span>
+              </div>
+            </div>
           </div>
 
-          <div className="surface-card rounded-[20px] p-5 space-y-3">
-            <h2 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-[#38BDF8]" />
-              <span>{isAr ? 'قمع التحويل (Activation Funnel)' : 'Activation Funnel'}</span>
-            </h2>
+          {/* Activation Funnel */}
+          <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-[#38BDF8]" />
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'قمع التحويل (Activation Funnel)' : 'Activation Funnel'}
+                </h2>
+              </div>
+              <span className="text-[11px] font-semibold text-[#94A3B8] tabular-nums">
+                {funnel.signedUp} {isAr ? 'مطعم مسجّل' : 'total signups'}
+              </span>
+            </div>
+
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               {steps.map((s) => {
                 const pct = Math.round((s.value / Math.max(1, funnel.signedUp)) * 100);
                 return (
-                  <div key={s.labelEn} className="glass-obsidian-recessed p-3.5">
-                    <span className="text-[11px] text-[#94A3B8] block">
+                  <div
+                    key={s.labelEn}
+                    className="rounded-lg border border-[rgba(255,255,255,0.07)] bg-[#050914]/70 p-3 space-y-2"
+                  >
+                    <span className="text-[11px] text-[#94A3B8] block truncate">
                       {isAr ? s.labelAr : s.labelEn}
                     </span>
-                    <p className="text-xl font-black text-[#F8FAFC] mt-1">
-                      <LtrNumber variant="display">{s.value}</LtrNumber>
-                    </p>
-                    <LtrNumber variant="mono" className="text-[11px] font-bold text-[#7DD3FC]">
-                      {pct}%
-                    </LtrNumber>
+                    <div className="flex items-baseline justify-between gap-1">
+                      <span className="text-xl font-extrabold text-[#F8FAFC] tabular-nums">
+                        {s.value}
+                      </span>
+                      <span className="text-[11px] font-mono font-bold text-[#7DD3FC] tabular-nums">
+                        {pct}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-[#070D1D] overflow-hidden">
+                      <div
+                        className="h-full bg-[#38BDF8] transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
                   </div>
                 );
               })}
@@ -275,36 +319,60 @@ const GrowthPage = () => {
       {tab === 'partners' && (
         <div className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <TelemetryKpiCard
-              title={isAr ? 'إجمالي زيارات أكواد الشركاء' : 'Tracked Partner ?ref= Visits'}
-              value={totalPartnerVisits.toLocaleString()}
-              icon={Link2}
-              variant="info"
-            />
-            <TelemetryKpiCard
-              title={isAr ? 'الاشتراكات المدفوعة من الشركاء' : 'Partner Paid Conversions'}
-              value={totalPartnerPaid}
-              icon={TrendingUp}
-              variant="success"
-            />
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+              <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                <span className="font-medium">
+                  {isAr ? 'إجمالي زيارات أكواد الشركاء' : 'Tracked Partner ?ref= Visits'}
+                </span>
+                <Link2 className="h-4 w-4 text-[#38BDF8]" />
+              </div>
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+                  {totalPartnerVisits.toLocaleString()}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#38BDF8]/15 text-[#7DD3FC]">
+                  {partners.length} {isAr ? 'شريك' : 'partners'}
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+              <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                <span className="font-medium">
+                  {isAr ? 'الاشتراكات المدفوعة من الشركاء' : 'Partner Paid Conversions'}
+                </span>
+                <TrendingUp className="h-4 w-4 text-[#5EEAD4]" />
+              </div>
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+                  {totalPartnerPaid}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#14B8A6]/15 text-[#5EEAD4]">
+                  {totalPartnerVisits > 0
+                    ? `${Math.round((totalPartnerPaid / totalPartnerVisits) * 100)}%`
+                    : '0%'}{' '}
+                  {isAr ? 'تحويل' : 'conv.'}
+                </span>
+              </div>
+            </div>
           </div>
 
           {can('manage_growth') && (
-            <div className="surface-card rounded-[20px] p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
               <input
                 type="text"
                 dir="ltr"
                 value={newCode}
                 onChange={(e) => setNewCode(e.target.value.toLowerCase().replace(/\s+/g, '_'))}
                 placeholder="ahmed_sales"
-                className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                className="rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-2 num-mono text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
               />
               <input
                 type="text"
                 value={newPartnerName}
                 onChange={(e) => setNewPartnerName(e.target.value)}
                 placeholder={isAr ? 'اسم الشريك أو المندوب' : 'Partner / Sales rep name'}
-                className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                className="rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
               />
               <input
                 type="number"
@@ -313,7 +381,7 @@ const GrowthPage = () => {
                 value={newCommission}
                 onChange={(e) => setNewCommission(Number(e.target.value))}
                 placeholder="Commission %"
-                className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                className="rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-2 num-mono text-xs text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
               />
               <button
                 type="button"
@@ -338,7 +406,7 @@ const GrowthPage = () => {
                   setNewPartnerName('');
                   showToast(isAr ? 'تم إنشاء كود الإحالة' : 'Referral code created', 'success');
                 }}
-                className="btn-primary min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 font-bold cursor-pointer"
+                className="btn-primary min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 font-bold cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>{isAr ? 'إنشاء كود ?ref=' : 'Create ?ref= Code'}</span>

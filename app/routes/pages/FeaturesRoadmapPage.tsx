@@ -14,12 +14,14 @@ import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/useToast';
 import Select from '../../../src/components/ui/Select';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
-import SpotlightCard from '../../../src/components/ui/SpotlightCard';
 import type {
   ProductFeatureItem,
   RoadmapModuleStatus,
   RoadmapOsModule,
 } from '../../../src/types/superAdmin';
+
+const INPUT_CLASS =
+  'w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-1.5 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8] transition-colors';
 
 const FeaturesRoadmapPage = () => {
   const { locale } = useTranslation();
@@ -46,7 +48,7 @@ const FeaturesRoadmapPage = () => {
   const effectiveFeatures = features.map((f) => draftFeatures[f.id] ?? f);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title={isAr ? 'المميزات وخارطة طريق Coming Soon OS' : 'Product Features & OS Roadmap'}
         subtitle={
@@ -72,7 +74,7 @@ const FeaturesRoadmapPage = () => {
                 'success'
               );
             }}
-            className="btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
+            className="btn-primary min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>{isAr ? 'نشر وتحديث site:features' : 'Publish site:features'}</span>
@@ -83,132 +85,149 @@ const FeaturesRoadmapPage = () => {
       {tab === 'roadmap' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {effectiveRoadmap.map((mod) => (
-            <SpotlightCard key={mod.id} variant={mod.status === 'live' ? 'sky' : 'default'}>
-              <div className="p-5 space-y-3 text-xs">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <LtrNumber variant="mono" className="text-[10px] uppercase text-[#7DD3FC] font-bold">
+            <div
+              key={mod.id}
+              className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-3.5 text-xs"
+            >
+              <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <LtrNumber
+                      variant="mono"
+                      className="text-[10px] uppercase text-[#7DD3FC] font-bold"
+                    >
                       {mod.moduleKey}
                     </LtrNumber>
-                    <h2 className="text-sm font-bold text-[#F8FAFC] mt-0.5">
-                      {isAr ? mod.titleAr : mod.titleEn}
-                    </h2>
-                  </div>
-                  <span
-                    className="glass-obsidian-recessed inline-flex items-center gap-1 px-2.5 py-1 text-[10px] text-[#CBD5E1]"
-                    title="Internal counter only — never exposed publicly on mot7km.store"
-                  >
-                    <Lock className="h-3 w-3 text-[#94A3B8]" />
-                    <span>
-                      Waitlist: <LtrNumber variant="mono">{mod.internalWaitlistCount}</LtrNumber>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                        mod.status === 'live'
+                          ? 'bg-[#14B8A6]/15 text-[#5EEAD4]'
+                          : mod.status === 'private_beta'
+                            ? 'bg-[#38BDF8]/15 text-[#7DD3FC]'
+                            : 'bg-[rgba(255,255,255,0.06)] text-[#94A3B8]'
+                      }`}
+                    >
+                      {mod.status}
                     </span>
+                  </div>
+                  <h2 className="text-sm font-bold text-[#F8FAFC] mt-1">
+                    {isAr ? mod.titleAr : mod.titleEn}
+                  </h2>
+                </div>
+                <span
+                  className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] text-[#CBD5E1] tabular-nums shrink-0"
+                  title="Internal counter only — never exposed publicly on mot7km.store"
+                >
+                  <Lock className="h-3 w-3 text-[#94A3B8]" />
+                  <span>
+                    Waitlist: <LtrNumber variant="mono">{mod.internalWaitlistCount}</LtrNumber>
                   </span>
-                </div>
+                </span>
+              </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'حالة الإطلاق' : 'Release Stage'}
-                    </span>
-                    <Select
-                      disabled={!canEdit}
-                      value={mod.status}
-                      onChange={(val) =>
-                        setDraftRoadmap((prev) => ({
-                          ...prev,
-                          [mod.id]: { ...mod, status: val as RoadmapModuleStatus },
-                        }))
-                      }
-                      options={[
-                        { value: 'coming_soon', label: 'Coming Soon' },
-                        { value: 'private_beta', label: 'Private Beta' },
-                        { value: 'live', label: 'Live (Production)' },
-                      ]}
-                    />
-                  </div>
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-[#94A3B8]">ETA (AR)</span>
-                    <input
-                      type="text"
-                      dir="rtl"
-                      disabled={!canEdit}
-                      value={mod.etaLabelAr}
-                      onChange={(e) =>
-                        setDraftRoadmap((prev) => ({
-                          ...prev,
-                          [mod.id]: { ...mod, etaLabelAr: e.target.value },
-                        }))
-                      }
-                      className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                    />
-                  </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <span className="text-[11px] font-medium text-[#94A3B8] block">
+                    {isAr ? 'حالة الإطلاق' : 'Release Stage'}
+                  </span>
+                  <Select
+                    disabled={!canEdit}
+                    value={mod.status}
+                    onChange={(val) =>
+                      setDraftRoadmap((prev) => ({
+                        ...prev,
+                        [mod.id]: { ...mod, status: val as RoadmapModuleStatus },
+                      }))
+                    }
+                    options={[
+                      { value: 'coming_soon', label: 'Coming Soon' },
+                      { value: 'private_beta', label: 'Private Beta' },
+                      { value: 'live', label: 'Live (Production)' },
+                    ]}
+                  />
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <textarea
-                    rows={2}
+                <label className="space-y-1">
+                  <span className="text-[11px] font-medium text-[#94A3B8]">ETA (AR)</span>
+                  <input
+                    type="text"
                     dir="rtl"
                     disabled={!canEdit}
-                    value={mod.teaserDescAr}
+                    value={mod.etaLabelAr}
                     onChange={(e) =>
                       setDraftRoadmap((prev) => ({
                         ...prev,
-                        [mod.id]: { ...mod, teaserDescAr: e.target.value },
+                        [mod.id]: { ...mod, etaLabelAr: e.target.value },
                       }))
                     }
-                    className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#CBD5E1] outline-none focus:border-[#38BDF8]"
+                    className={INPUT_CLASS}
                   />
-                  <textarea
-                    rows={2}
-                    dir="ltr"
-                    disabled={!canEdit}
-                    value={mod.teaserDescEn}
-                    onChange={(e) =>
-                      setDraftRoadmap((prev) => ({
-                        ...prev,
-                        [mod.id]: { ...mod, teaserDescEn: e.target.value },
-                      }))
-                    }
-                    className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#CBD5E1] outline-none focus:border-[#38BDF8]"
-                  />
-                </div>
-
-                <div className="flex items-center justify-between pt-2 border-t border-[rgba(255,255,255,0.08)]">
-                  <label className="inline-flex items-center gap-1.5 font-semibold text-[#CBD5E1] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      disabled={!canEdit}
-                      checked={mod.waitlistEnabled}
-                      onChange={(e) =>
-                        setDraftRoadmap((prev) => ({
-                          ...prev,
-                          [mod.id]: { ...mod, waitlistEnabled: e.target.checked },
-                        }))
-                      }
-                      className="accent-[#188AC2]"
-                    />
-                    <span>{isAr ? 'فتح قائمة الانتظار' : 'Enable Waitlist'}</span>
-                  </label>
-
-                  {canEdit && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await dispatch(saveRoadmapModuleThunk(mod));
-                        showToast(
-                          isAr ? `تم حفظ وترقية ${mod.moduleKey}` : `Saved ${mod.moduleKey}`,
-                          'success'
-                        );
-                      }}
-                      className="btn-primary min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-bold cursor-pointer"
-                    >
-                      <Save className="h-3.5 w-3.5" />
-                      <span>{isAr ? 'حفظ وتحديث' : 'Save & Publish'}</span>
-                    </button>
-                  )}
-                </div>
+                </label>
               </div>
-            </SpotlightCard>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <textarea
+                  rows={2}
+                  dir="rtl"
+                  disabled={!canEdit}
+                  value={mod.teaserDescAr}
+                  onChange={(e) =>
+                    setDraftRoadmap((prev) => ({
+                      ...prev,
+                      [mod.id]: { ...mod, teaserDescAr: e.target.value },
+                    }))
+                  }
+                  className={`${INPUT_CLASS} text-[#CBD5E1]`}
+                />
+                <textarea
+                  rows={2}
+                  dir="ltr"
+                  disabled={!canEdit}
+                  value={mod.teaserDescEn}
+                  onChange={(e) =>
+                    setDraftRoadmap((prev) => ({
+                      ...prev,
+                      [mod.id]: { ...mod, teaserDescEn: e.target.value },
+                    }))
+                  }
+                  className={`${INPUT_CLASS} text-[#CBD5E1]`}
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-3 border-t border-[rgba(255,255,255,0.08)]">
+                <label className="inline-flex items-center gap-1.5 font-semibold text-[#CBD5E1] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    disabled={!canEdit}
+                    checked={mod.waitlistEnabled}
+                    onChange={(e) =>
+                      setDraftRoadmap((prev) => ({
+                        ...prev,
+                        [mod.id]: { ...mod, waitlistEnabled: e.target.checked },
+                      }))
+                    }
+                    className="accent-[#188AC2]"
+                  />
+                  <span>{isAr ? 'فتح قائمة الانتظار' : 'Enable Waitlist'}</span>
+                </label>
+
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await dispatch(saveRoadmapModuleThunk(mod));
+                      showToast(
+                        isAr ? `تم حفظ وترقية ${mod.moduleKey}` : `Saved ${mod.moduleKey}`,
+                        'success'
+                      );
+                    }}
+                    className="btn-primary min-h-[34px] inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-semibold cursor-pointer"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'حفظ وتحديث' : 'Save & Publish'}</span>
+                  </button>
+                )}
+              </div>
+            </div>
           ))}
         </div>
       )}
@@ -216,8 +235,11 @@ const FeaturesRoadmapPage = () => {
       {tab === 'features' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {effectiveFeatures.map((feat) => (
-            <div key={feat.id} className="surface-card rounded-[20px] p-5 space-y-3 text-xs">
-              <div className="flex items-center justify-between">
+            <div
+              key={feat.id}
+              className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-3 text-xs"
+            >
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
                 <LtrNumber variant="mono" className="text-[11px] font-bold text-[#7DD3FC]">
                   {feat.key} · {feat.interactiveWidgetType}
                 </LtrNumber>
@@ -238,7 +260,7 @@ const FeaturesRoadmapPage = () => {
                 </label>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <input
                   type="text"
                   dir="rtl"
@@ -250,7 +272,7 @@ const FeaturesRoadmapPage = () => {
                       [feat.id]: { ...feat, titleAr: e.target.value },
                     }))
                   }
-                  className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 font-semibold text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                  className={`${INPUT_CLASS} font-semibold`}
                 />
                 <input
                   type="text"
@@ -263,11 +285,11 @@ const FeaturesRoadmapPage = () => {
                       [feat.id]: { ...feat, titleEn: e.target.value },
                     }))
                   }
-                  className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 font-semibold text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                  className={`${INPUT_CLASS} font-semibold`}
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <textarea
                   rows={2}
                   dir="rtl"
@@ -282,7 +304,7 @@ const FeaturesRoadmapPage = () => {
                       },
                     }))
                   }
-                  className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#CBD5E1] outline-none focus:border-[#38BDF8]"
+                  className={`${INPUT_CLASS} text-[#CBD5E1]`}
                 />
                 <textarea
                   rows={2}
@@ -298,7 +320,7 @@ const FeaturesRoadmapPage = () => {
                       },
                     }))
                   }
-                  className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#CBD5E1] outline-none focus:border-[#38BDF8]"
+                  className={`${INPUT_CLASS} text-[#CBD5E1]`}
                 />
               </div>
 
@@ -313,21 +335,23 @@ const FeaturesRoadmapPage = () => {
                     [feat.id]: { ...feat, assetWebpUrl: e.target.value },
                   }))
                 }
-                className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                className={`${INPUT_CLASS} num-mono`}
               />
 
               {canEdit && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await dispatch(saveProductFeatureThunk(feat));
-                    showToast(isAr ? 'تم حفظ الميزة' : 'Feature saved', 'success');
-                  }}
-                  className="btn-primary min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-bold cursor-pointer"
-                >
-                  <Save className="h-3.5 w-3.5" />
-                  <span>{isAr ? 'حفظ الميزة' : 'Save Feature'}</span>
-                </button>
+                <div className="pt-2 border-t border-[rgba(255,255,255,0.08)]">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await dispatch(saveProductFeatureThunk(feat));
+                      showToast(isAr ? 'تم حفظ الميزة' : 'Feature saved', 'success');
+                    }}
+                    className="btn-primary min-h-[34px] inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-semibold cursor-pointer"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'حفظ الميزة' : 'Save Feature'}</span>
+                  </button>
+                </div>
               )}
             </div>
           ))}

@@ -30,14 +30,12 @@ import {
   fetchOverviewData,
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
-import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
-import { SpotlightCard } from '../../../src/components/ui/SpotlightCard';
 import { LtrNumber } from '../../../src/components/ui/LtrNumber';
 
 const TOOLTIP_STYLE = {
-  backgroundColor: '#0F172A',
-  border: '1px solid rgba(56, 189, 248, 0.28)',
-  borderRadius: '12px',
+  backgroundColor: '#0B1226',
+  border: '1px solid rgba(255, 255, 255, 0.14)',
+  borderRadius: '8px',
   color: '#F8FAFC',
   fontSize: '12px',
 };
@@ -55,8 +53,8 @@ const HomePage = () => {
   const monthlyCosts = useAppSelector((state) => state.superAdmin.monthlyCosts);
   const funnel = useAppSelector((state) => state.superAdmin.funnel);
   const refreshing = useAppSelector((state) => state.superAdmin.overviewLoading);
-  const pendingPayments = useAppSelector((state) => state.superAdmin.paymentRequests).slice(0, 5);
-  const expiringTenants = useAppSelector((state) => state.superAdmin.tenants).slice(0, 5);
+  const pendingPayments = useAppSelector((state) => state.superAdmin.paymentRequests).slice(0, 6);
+  const expiringTenants = useAppSelector((state) => state.superAdmin.tenants).slice(0, 6);
 
   useEffect(() => {
     void dispatch(fetchOverviewData());
@@ -70,7 +68,7 @@ const HomePage = () => {
     const costs = monthlyCosts?.totalEgp ?? 0;
     const net = Math.max(0, overview.mrrEgp - costs);
     return [
-      { name: isAr ? 'MRR' : 'MRR', amount: overview.mrrEgp, fill: '#5EEAD4' },
+      { name: 'MRR', amount: overview.mrrEgp, fill: '#5EEAD4' },
       { name: isAr ? 'المصاريف' : 'Costs', amount: costs, fill: '#FDA4AF' },
       { name: isAr ? 'الصافي' : 'Net', amount: net, fill: '#38BDF8' },
     ];
@@ -88,26 +86,43 @@ const HomePage = () => {
     ].filter((d) => d.value > 0);
   }, [overview, isAr]);
 
-  const funnelData = useMemo(() => {
+  const funnelSteps = useMemo(() => {
     if (!funnel) return [];
+    const base = Math.max(1, funnel.signedUp);
     return [
-      { step: isAr ? 'سجّل' : 'Signed Up', count: funnel.signedUp },
-      { step: isAr ? 'البروفايل' : 'Profile', count: funnel.profileCompleted },
-      { step: isAr ? '10+ أصناف' : '10+ Items', count: funnel.addedTenPlusItems },
-      { step: isAr ? 'QR منشور' : 'QR Live', count: funnel.qrPublished },
-      { step: isAr ? 'مدفوع' : 'Paid', count: funnel.convertedToPaid },
+      { label: isAr ? 'سجّل' : 'Signed Up', count: funnel.signedUp, pct: 100 },
+      {
+        label: isAr ? 'البروفايل' : 'Profile',
+        count: funnel.profileCompleted,
+        pct: Math.round((funnel.profileCompleted / base) * 100),
+      },
+      {
+        label: isAr ? '10+ أصناف' : '10+ Items',
+        count: funnel.addedTenPlusItems,
+        pct: Math.round((funnel.addedTenPlusItems / base) * 100),
+      },
+      {
+        label: isAr ? 'QR منشور' : 'QR Live',
+        count: funnel.qrPublished,
+        pct: Math.round((funnel.qrPublished / base) * 100),
+      },
+      {
+        label: isAr ? 'مدفوع' : 'Paid',
+        count: funnel.convertedToPaid,
+        pct: Math.round((funnel.convertedToPaid / base) * 100),
+      },
     ];
   }, [funnel, isAr]);
 
   if (!overview) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-24 rounded-[20px] bg-[rgba(248,250,252,0.06)] border border-[rgba(255,255,255,0.08)]" />
+        <div className="h-24 rounded-xl bg-[rgba(248,250,252,0.06)] border border-[rgba(255,255,255,0.08)]" />
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="h-36 rounded-[18px] bg-[rgba(248,250,252,0.06)] border border-[rgba(255,255,255,0.08)]"
+              className="h-28 rounded-xl bg-[rgba(248,250,252,0.06)] border border-[rgba(255,255,255,0.08)]"
             />
           ))}
         </div>
@@ -125,13 +140,11 @@ const HomePage = () => {
     overview.tenantsBreakdown.suspended;
   const paidTenants = overview.tenantsBreakdown.starter + overview.tenantsBreakdown.proBrand;
   const paidRatio = totalTenants > 0 ? Math.round((paidTenants / totalTenants) * 100) : 0;
-  const funnelConvPct =
-    funnel && funnel.signedUp > 0
-      ? Math.round((funnel.convertedToPaid / funnel.signedUp) * 100)
-      : 0;
+  const totalCosts = monthlyCosts?.totalEgp ?? overview.aiUsageMonth.estimatedCostEgp;
+  const netProfit = overview.mrrEgp - totalCosts;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title={isAr ? 'نظرة عامة' : 'Overview'}
         subtitle={
@@ -170,108 +183,132 @@ const HomePage = () => {
         }}
       />
 
-      {/* 4 Telemetry KPI Cards */}
+      {/* Row 1: 4 Dense Metric Cards (Flat-bordered, tabular-nums) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <TelemetryKpiCard
-          title={isAr ? 'طلبات InstaPay المعلّقة' : 'Pending InstaPay'}
-          value={overview.pendingPaymentsCount}
-          subValue={`${overview.pendingPaymentsAmountEgp.toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`}
-          icon={CreditCard}
-          variant={hasOverduePending ? 'destructive' : 'primary'}
-          badge={{
-            text: hasOverduePending
-              ? isAr
-                ? `${overview.oldestPendingMinutes}د (>30د)`
-                : `${overview.oldestPendingMinutes}m (>30m)`
-              : isAr
-                ? 'ضمن SLA'
-                : 'Within SLA',
-            isLive: hasOverduePending,
-          }}
-          footer={{
-            label: isAr ? 'طابور التحقق اليدوي' : 'Manual verification queue',
-            value: isAr ? 'فتح' : 'Open',
-          }}
+        <button
+          type="button"
           onClick={() => navigate('/payments')}
-        />
+          className="text-start rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 hover:border-[#38BDF8]/45 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+            <span className="font-medium">{isAr ? 'طلبات InstaPay المعلّقة' : 'Pending InstaPay'}</span>
+            <CreditCard className="h-4 w-4 text-[#38BDF8]" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+              {overview.pendingPaymentsCount}
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                hasOverduePending
+                  ? 'bg-[#F43F5E]/15 text-[#FDA4AF]'
+                  : 'bg-[#14B8A6]/15 text-[#5EEAD4]'
+              }`}
+            >
+              {hasOverduePending
+                ? `${overview.oldestPendingMinutes}m (>30m)`
+                : isAr
+                  ? 'ضمن SLA'
+                  : 'Within SLA'}
+            </span>
+          </div>
+          <p className="mt-1.5 text-xs text-[#94A3B8] tabular-nums">
+            {overview.pendingPaymentsAmountEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+          </p>
+        </button>
 
-        <TelemetryKpiCard
-          title={isAr ? 'الإيراد الشهري (MRR)' : 'Actual MRR'}
-          value={`${overview.mrrEgp.toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`}
-          subValue={`ARR: ${overview.arrEgp.toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`}
-          icon={TrendingUp}
-          variant="success"
-          badge={{
-            text: `${paidTenants} ${isAr ? 'مدفوع' : 'paid'}`,
-            trend: 'up',
-          }}
-          footer={{
-            label: isAr ? 'نسبة المدفوع' : 'Paid share',
-            value: `${paidRatio}%`,
-          }}
-          onClick={() => navigate('/plans')}
-        />
+        <button
+          type="button"
+          onClick={() => navigate('/expenses?tab=revenue')}
+          className="text-start rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 hover:border-[#38BDF8]/45 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+            <span className="font-medium">{isAr ? 'الإيراد الشهري (MRR)' : 'Monthly Revenue (MRR)'}</span>
+            <TrendingUp className="h-4 w-4 text-[#5EEAD4]" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+              {overview.mrrEgp.toLocaleString()}{' '}
+              <span className="text-xs font-semibold text-[#94A3B8]">{isAr ? 'ج.م' : 'EGP'}</span>
+            </span>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#14B8A6]/15 text-[#5EEAD4]">
+              {paidTenants} {isAr ? 'مدفوع' : 'paid'}
+            </span>
+          </div>
+          <p className="mt-1.5 text-xs text-[#94A3B8] tabular-nums">
+            ARR: {overview.arrEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+          </p>
+        </button>
 
-        <TelemetryKpiCard
-          title={isAr ? 'المطاعم والتجارب' : 'Tenants & Trials'}
-          value={totalTenants}
-          subValue={`Pro ${overview.tenantsBreakdown.proBrand} · Starter ${overview.tenantsBreakdown.starter} · Trial ${overview.tenantsBreakdown.trialing}`}
-          icon={Store}
-          variant={overview.trialsExpiringIn48h > 0 ? 'warning' : 'info'}
-          badge={{
-            text: isAr
-              ? `${overview.trialsExpiringIn48h} تنتهي خلال 48س`
-              : `${overview.trialsExpiringIn48h} exp ≤ 48h`,
-          }}
-          progress={{ value: paidRatio }}
-          footer={{
-            label: isAr ? 'باقة Free' : 'Free tier',
-            value: overview.tenantsBreakdown.free,
-          }}
+        <button
+          type="button"
           onClick={() => navigate('/tenants?filter=expiring_48h')}
-        />
+          className="text-start rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 hover:border-[#38BDF8]/45 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+            <span className="font-medium">{isAr ? 'المطاعم والتجارب' : 'Tenants & Trials'}</span>
+            <Store className="h-4 w-4 text-[#FBBF24]" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+              {totalTenants}
+            </span>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FBBF24]/15 text-[#FBBF24]">
+              {overview.trialsExpiringIn48h} {isAr ? 'تنتهي ≤48س' : 'exp ≤ 48h'}
+            </span>
+          </div>
+          <p className="mt-1.5 text-xs text-[#94A3B8] tabular-nums">
+            {paidRatio}% {isAr ? 'مدفوع' : 'paid'} · {overview.tenantsBreakdown.free} Free
+          </p>
+        </button>
 
-        <TelemetryKpiCard
-          title={isAr ? 'التكاليف والمصاريف الشهرية' : 'Monthly Costs & Expenses'}
-          value={`${(monthlyCosts?.totalEgp ?? overview.aiUsageMonth.estimatedCostEgp).toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`}
-          subValue={
-            isAr
-              ? `AI: ${monthlyCosts?.aiCostEgp ?? overview.aiUsageMonth.estimatedCostEgp} ج.م · ${monthlyCosts?.items.length ?? 1} بنود`
-              : `AI: ${monthlyCosts?.aiCostEgp ?? overview.aiUsageMonth.estimatedCostEgp} EGP · ${monthlyCosts?.items.length ?? 1} items`
-          }
-          icon={Receipt}
-          variant="cyan"
-          badge={{
-            text: isAr ? 'فحص البنود' : 'Inspect',
-          }}
-          footer={{
-            label: isAr ? 'صافي بعد المصاريف' : 'Net after costs',
-            value: `${Math.max(0, overview.mrrEgp - (monthlyCosts?.totalEgp ?? 0)).toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`,
-          }}
+        <button
+          type="button"
           onClick={() => navigate('/expenses')}
-        />
+          className="text-start rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 hover:border-[#38BDF8]/45 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+            <span className="font-medium">{isAr ? 'المصاريف وصافي الربح' : 'Costs & Net Profit'}</span>
+            <Receipt className="h-4 w-4 text-[#7DD3FC]" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+              {totalCosts.toLocaleString()}{' '}
+              <span className="text-xs font-semibold text-[#94A3B8]">{isAr ? 'ج.م' : 'EGP'}</span>
+            </span>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#38BDF8]/15 text-[#7DD3FC]">
+              {isAr ? 'صافي' : 'Net'}: {Math.max(0, netProfit).toLocaleString()}
+            </span>
+          </div>
+          <p className="mt-1.5 text-xs text-[#94A3B8] tabular-nums">
+            AI: {monthlyCosts?.aiCostEgp ?? overview.aiUsageMonth.estimatedCostEgp}{' '}
+            {isAr ? 'ج.م' : 'EGP'}
+          </p>
+        </button>
       </div>
 
-      {/* 3 Executive Visual Charts (P&L Snapshot, Tenant Mix, Activation Funnel) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* 1. P&L Snapshot */}
-        <SpotlightCard variant="sky" className="lg:col-span-4 h-full">
-          <div className="p-5 h-full flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-[#38BDF8]" />
-                <h2 className="text-sm font-bold text-[#F8FAFC]">
-                  {isAr ? 'الإيرادات مقابل المصاريف' : 'Monthly P&L Snapshot'}
-                </h2>
-              </div>
-              <Link
-                to="/expenses?tab=analysis"
-                className="text-[11px] font-bold text-[#7DD3FC] hover:underline"
-              >
-                {isAr ? 'التحليل' : 'Analysis'}
-              </Link>
+      {/* Row 2: Action Tiles (P&L + Funnel | Tenants Mix) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* Tile 1: Monthly P&L + Activation Funnel */}
+        <div className="lg:col-span-7 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="h-4 w-4 text-[#38BDF8]" />
+              <h2 className="text-sm font-bold text-[#F8FAFC]">
+                {isAr ? 'الأداء المالي وقمع التحويل' : 'P&L & Activation Funnel'}
+              </h2>
             </div>
-            <div className="h-48 w-full">
+            <Link
+              to="/expenses?tab=analysis"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#7DD3FC] hover:text-[#38BDF8]"
+            >
+              <span>{isAr ? 'عرض التحليل' : 'View all'}</span>
+              <ArrowIcon className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div className="md:col-span-6 h-48">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={pnlData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
@@ -281,7 +318,7 @@ const HomePage = () => {
                     contentStyle={TOOLTIP_STYLE}
                     formatter={(val) => [`${Number(val).toLocaleString()} EGP`]}
                   />
-                  <Bar dataKey="amount" radius={[8, 8, 0, 0]}>
+                  <Bar dataKey="amount" radius={[6, 6, 0, 0]}>
                     {pnlData.map((entry, idx) => (
                       <Cell key={idx} fill={entry.fill} />
                     ))}
@@ -289,216 +326,214 @@ const HomePage = () => {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          </div>
-        </SpotlightCard>
 
-        {/* 2. Tenants Mix by Plan */}
-        <SpotlightCard variant="default" className="lg:col-span-4 h-full">
-          <div className="p-5 h-full flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Store className="h-4 w-4 text-[#5EEAD4]" />
-                <h2 className="text-sm font-bold text-[#F8FAFC]">
-                  {isAr ? 'توزيع المطاعم والباقات' : 'Tenants by Plan'}
-                </h2>
+            <div className="md:col-span-6 space-y-2.5">
+              <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                <span className="font-semibold">{isAr ? 'مراحل تفعيل المطاعم' : 'Onboarding Funnel'}</span>
+                <Link to="/growth" className="text-[11px] font-semibold text-[#7DD3FC] hover:underline">
+                  {isAr ? 'التفاصيل' : 'Details'}
+                </Link>
               </div>
-              <Link
-                to="/tenants"
-                className="text-[11px] font-bold text-[#7DD3FC] hover:underline"
-              >
-                {isAr ? 'المطاعم' : 'Tenants'}
-              </Link>
+              {funnelSteps.map((s) => (
+                <div key={s.label} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[#CBD5E1]">{s.label}</span>
+                    <span className="font-mono font-bold text-[#F8FAFC] tabular-nums">
+                      {s.count} <span className="text-[#64748B] font-normal">({s.pct}%)</span>
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-[#050914] overflow-hidden">
+                    <div
+                      className="h-full bg-[#38BDF8]"
+                      style={{ width: `${s.pct}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
-            <div className="flex items-center gap-3">
-              <div className="h-44 w-40 shrink-0">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={tenantMixData}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={38}
-                      outerRadius={64}
-                      paddingAngle={3}
-                    >
-                      {tenantMixData.map((_, idx) => (
-                        <Cell
-                          key={idx}
-                          fill={TENANT_CHART_COLORS[idx % TENANT_CHART_COLORS.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip contentStyle={TOOLTIP_STYLE} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="flex-1 space-y-1.5 text-xs">
-                {tenantMixData.map((item, idx) => (
-                  <div key={item.name} className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
+          </div>
+        </div>
+
+        {/* Tile 2: Tenants Breakdown */}
+        <div className="lg:col-span-5 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+            <div className="flex items-center gap-2">
+              <Store className="h-4 w-4 text-[#5EEAD4]" />
+              <h2 className="text-sm font-bold text-[#F8FAFC]">
+                {isAr ? 'توزيع المطاعم حسب الباقة' : 'Tenants by Plan'}
+              </h2>
+            </div>
+            <Link
+              to="/tenants"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#7DD3FC] hover:text-[#38BDF8]"
+            >
+              <span>{isAr ? 'عرض الكل' : 'View all'}</span>
+              <ArrowIcon className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center gap-4 my-auto">
+            <div className="h-44 w-44 shrink-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={tenantMixData}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={42}
+                    outerRadius={68}
+                    paddingAngle={3}
+                  >
+                    {tenantMixData.map((_, idx) => (
+                      <Cell
+                        key={idx}
+                        fill={TENANT_CHART_COLORS[idx % TENANT_CHART_COLORS.length]}
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip contentStyle={TOOLTIP_STYLE} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="flex-1 w-full divide-y divide-[rgba(255,255,255,0.06)] text-xs">
+              {tenantMixData.map((item, idx) => {
+                const pct = totalTenants > 0 ? Math.round((item.value / totalTenants) * 100) : 0;
+                return (
+                  <div key={item.name} className="flex items-center justify-between py-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <span
-                        className="h-2 w-2 rounded-full shrink-0"
+                        className="h-2.5 w-2.5 rounded-full shrink-0"
                         style={{
                           backgroundColor: TENANT_CHART_COLORS[idx % TENANT_CHART_COLORS.length],
                         }}
                       />
                       <span className="text-[#CBD5E1] truncate">{item.name}</span>
                     </div>
-                    <span className="font-mono font-bold text-[#F8FAFC]">{item.value}</span>
+                    <span className="font-mono font-bold text-[#F8FAFC] tabular-nums">
+                      {item.value} <span className="text-[#64748B] font-normal">({pct}%)</span>
+                    </span>
                   </div>
-                ))}
-              </div>
+                );
+              })}
             </div>
           </div>
-        </SpotlightCard>
-
-        {/* 3. Activation Funnel */}
-        <SpotlightCard variant="default" className="lg:col-span-4 h-full">
-          <div className="p-5 h-full flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-[#F3D98B]" />
-                <h2 className="text-sm font-bold text-[#F8FAFC]">
-                  {isAr ? 'قمع التحويل للمدفوع' : 'Activation Funnel'}
-                </h2>
-              </div>
-              <Link
-                to="/growth"
-                className="text-[11px] font-bold text-[#7DD3FC] hover:underline"
-              >
-                {funnelConvPct}% {isAr ? 'تحويل' : 'paid'}
-              </Link>
-            </div>
-            <div className="h-48 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={funnelData} layout="vertical" margin={{ left: 8, right: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis type="number" stroke="#94A3B8" fontSize={10} />
-                  <YAxis
-                    type="category"
-                    dataKey="step"
-                    stroke="#94A3B8"
-                    fontSize={10}
-                    width={64}
-                  />
-                  <Tooltip contentStyle={TOOLTIP_STYLE} />
-                  <Bar dataKey="count" fill="#38BDF8" radius={[0, 6, 6, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </SpotlightCard>
+        </div>
       </div>
 
-      {/* Actionable Queues Preview */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <SpotlightCard variant="sky">
-          <div className="p-5">
-            <div className="flex items-center justify-between pb-3 mb-3 border-b border-[rgba(255,255,255,0.08)]">
+      {/* Row 3: Dense Workqueues (Pattern 6 & 8) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5">
+          <div className="flex items-center justify-between pb-3 mb-1 border-b border-[rgba(255,255,255,0.08)]">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-[#38BDF8]" />
               <h2 className="text-sm font-bold text-[#F8FAFC]">
-                {isAr ? 'أحدث طلبات InstaPay المعلّقة' : 'Latest Pending InstaPay Requests'}
+                {isAr ? 'طابور تحويلات InstaPay' : 'InstaPay Verification Queue'}
               </h2>
-              <Link
-                to="/payments"
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#7DD3FC] hover:text-[#38BDF8] transition-colors"
-              >
-                <span>{isAr ? 'فتح الطابور' : 'Open Queue'}</span>
-                <ArrowIcon className="h-3.5 w-3.5" />
-              </Link>
             </div>
-            {pendingPayments.length === 0 ? (
-              <p className="text-xs text-[#94A3B8] py-8 text-center">
-                {isAr ? 'لا توجد طلبات معلّقة حالياً' : 'No pending requests right now'}
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {pendingPayments.map((req) => (
-                  <Link
-                    key={req.id}
-                    to={`/payments?selected=${req.id}`}
-                    className="flex items-center justify-between p-3 rounded-xl glass-obsidian-recessed hover:border-[#38BDF8]/40 transition-colors"
-                  >
+            <Link
+              to="/payments"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#7DD3FC] hover:text-[#38BDF8]"
+            >
+              <span>{isAr ? 'فتح الطابور' : 'View all'}</span>
+              <ArrowIcon className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          {pendingPayments.length === 0 ? (
+            <p className="text-xs text-[#94A3B8] py-8 text-center">
+              {isAr ? 'لا توجد طلبات معلّقة حالياً' : 'No pending requests right now'}
+            </p>
+          ) : (
+            <div className="divide-y divide-[rgba(255,255,255,0.06)]">
+              {pendingPayments.map((req) => (
+                <Link
+                  key={req.id}
+                  to={`/payments?selected=${req.id}`}
+                  className="flex items-center justify-between py-2.5 px-2 -mx-2 rounded-lg hover:bg-[rgba(255,255,255,0.04)] transition-colors"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`h-2 w-2 rounded-full shrink-0 ${
+                        req.waitingMinutes > 30 ? 'bg-[#F43F5E]' : 'bg-[#FBBF24]'
+                      }`}
+                    />
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#F8FAFC] truncate">
+                      <p className="text-xs font-semibold text-[#F8FAFC] truncate">
                         {req.businessName}
                       </p>
-                      <p className="text-[11px] text-[#94A3B8] mt-0.5">
+                      <p className="text-[11px] text-[#94A3B8] truncate">
                         <LtrNumber variant="mono">{req.planId}</LtrNumber> · {req.billingCycle} ·{' '}
                         <LtrNumber variant="mono">{req.senderReference}</LtrNumber>
                       </p>
                     </div>
-                    <div className="text-end shrink-0 ms-3">
-                      <p className="text-xs font-extrabold text-[#5EEAD4]">
-                        <LtrNumber variant="display">
-                          {req.expectedAmountEgp.toLocaleString()}
-                        </LtrNumber>{' '}
-                        {isAr ? 'ج.م' : 'EGP'}
-                      </p>
-                      <p
-                        className={`text-[11px] font-semibold inline-flex items-center gap-1 mt-0.5 ${
-                          req.waitingMinutes > 30 ? 'text-[#FDA4AF]' : 'text-[#94A3B8]'
-                        }`}
-                      >
-                        <Clock className="h-3 w-3" />
-                        <LtrNumber variant="mono">{req.waitingMinutes}m</LtrNumber>
-                      </p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        </SpotlightCard>
+                  </div>
+                  <div className="text-end shrink-0 ms-3">
+                    <p className="text-xs font-bold text-[#5EEAD4] tabular-nums">
+                      {req.expectedAmountEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+                    </p>
+                    <p
+                      className={`text-[11px] inline-flex items-center gap-1 tabular-nums ${
+                        req.waitingMinutes > 30 ? 'text-[#FDA4AF]' : 'text-[#94A3B8]'
+                      }`}
+                    >
+                      <Clock className="h-3 w-3" />
+                      {req.waitingMinutes}m
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
 
-        <SpotlightCard variant="default">
-          <div className="p-5">
-            <div className="flex items-center justify-between pb-3 mb-3 border-b border-[rgba(255,255,255,0.08)]">
+        <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5">
+          <div className="flex items-center justify-between pb-3 mb-1 border-b border-[rgba(255,255,255,0.08)]">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-[#FBBF24]" />
               <h2 className="text-sm font-bold text-[#F8FAFC]">
                 {isAr ? 'تجارب تنتهي خلال 48 ساعة' : 'Trials Expiring Within 48h'}
               </h2>
-              <Link
-                to="/tenants?filter=expiring_48h"
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#7DD3FC] hover:text-[#38BDF8] transition-colors"
-              >
-                <span>{isAr ? 'عرض الكل' : 'View All'}</span>
-                <ArrowIcon className="h-3.5 w-3.5" />
-              </Link>
             </div>
-            {expiringTenants.length === 0 ? (
-              <p className="text-xs text-[#94A3B8] py-8 text-center">
-                {isAr ? 'لا توجد تجارب قريبة الانتهاء' : 'No trials expiring in the next 48h'}
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {expiringTenants.map((tenant) => (
-                  <Link
-                    key={tenant.tenantId}
-                    to={`/tenants/${tenant.tenantId}`}
-                    className="flex items-center justify-between p-3 rounded-xl glass-obsidian-recessed hover:border-[#38BDF8]/40 transition-colors"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#F8FAFC] truncate">
-                        {tenant.businessName}
-                      </p>
-                      <p className="text-[11px] text-[#94A3B8] mt-0.5">
-                        {tenant.ownerName} ·{' '}
-                        <LtrNumber variant="mono">{tenant.ownerPhone}</LtrNumber>
-                      </p>
-                    </div>
-                    <div className="text-end shrink-0 ms-3">
-                      <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#FBBF24]/14 border border-[#FBBF24]/30 text-[#FBBF24]">
-                        <LtrNumber variant="mono">{tenant.productsUsed}</LtrNumber>{' '}
-                        {isAr ? 'صنف' : 'items'}
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
+            <Link
+              to="/tenants?filter=expiring_48h"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#7DD3FC] hover:text-[#38BDF8]"
+            >
+              <span>{isAr ? 'عرض الكل' : 'View all'}</span>
+              <ArrowIcon className="h-3.5 w-3.5" />
+            </Link>
           </div>
-        </SpotlightCard>
+
+          {expiringTenants.length === 0 ? (
+            <p className="text-xs text-[#94A3B8] py-8 text-center">
+              {isAr ? 'لا توجد تجارب قريبة الانتهاء' : 'No trials expiring in the next 48h'}
+            </p>
+          ) : (
+            <div className="divide-y divide-[rgba(255,255,255,0.06)]">
+              {expiringTenants.map((tenant) => (
+                <Link
+                  key={tenant.tenantId}
+                  to={`/tenants/${tenant.tenantId}`}
+                  className="flex items-center justify-between py-2.5 px-2 -mx-2 rounded-lg hover:bg-[rgba(255,255,255,0.04)] transition-colors"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#F8FAFC] truncate">
+                      {tenant.businessName}
+                    </p>
+                    <p className="text-[11px] text-[#94A3B8] truncate">
+                      {tenant.ownerName} · <LtrNumber variant="mono">{tenant.ownerPhone}</LtrNumber>
+                    </p>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FBBF24]/14 text-[#FBBF24] tabular-nums shrink-0 ms-3">
+                    {tenant.productsUsed} {isAr ? 'صنف' : 'items'}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

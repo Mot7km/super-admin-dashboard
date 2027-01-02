@@ -25,11 +25,9 @@ import {
   updateTicketStatusThunk,
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
-import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
 import { useToast } from '../../../src/components/common/useToast';
 import Select from '../../../src/components/ui/Select';
 import SegmentedControl from '../../../src/components/ui/SegmentedControl';
-import { SpotlightCard } from '../../../src/components/ui/SpotlightCard';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
 import type { BroadcastHistoryItem, SupportTicketItem } from '../../../src/types/superAdmin';
 
@@ -184,7 +182,7 @@ const SupportPage = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title={isAr ? 'الدعم الفني والإشعارات' : 'Support & Broadcast'}
         subtitle={
@@ -213,58 +211,114 @@ const SupportPage = () => {
 
       {/* Top KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <TelemetryKpiCard
-          title={isAr ? 'التذاكر المفتوحة' : 'Open Tickets'}
-          value={openCount}
-          subValue={isAr ? 'بانتظار الرد أو الحل' : 'Awaiting response'}
-          icon={Headphones}
-          variant="cyan"
-          isActive={statusFilter === 'open'}
+        <button
+          type="button"
           onClick={() => setStatusFilter(statusFilter === 'open' ? 'all' : 'open')}
-        />
-        <TelemetryKpiCard
-          title={isAr ? 'بلاغات المحتوى' : 'Content Reports'}
-          value={moderationCount}
-          subValue={isAr ? 'مراجعة منيوهات مخالفة' : 'Moderation queue'}
-          icon={ShieldAlert}
-          variant={moderationCount > 0 ? 'destructive' : 'success'}
-          isActive={typeFilter === 'content_report'}
+          className={`text-start rounded-xl border p-4 transition-colors cursor-pointer ${
+            statusFilter === 'open'
+              ? 'border-[#38BDF8]/55 bg-[#0B152D]'
+              : 'border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 hover:border-[#38BDF8]/45'
+          }`}
+        >
+          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+            <span className="font-medium">{isAr ? 'التذاكر المفتوحة' : 'Open Tickets'}</span>
+            <Headphones className="h-4 w-4 text-[#38BDF8]" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+              {openCount}
+            </span>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#38BDF8]/15 text-[#7DD3FC]">
+              {isAr ? 'بانتظار الرد' : 'Awaiting'}
+            </span>
+          </div>
+        </button>
+
+        <button
+          type="button"
           onClick={() =>
             setTypeFilter(typeFilter === 'content_report' ? 'all' : 'content_report')
           }
-        />
-        <TelemetryKpiCard
-          title={isAr ? 'تذاكر مصعّدة' : 'Escalated'}
-          value={escalatedCount}
-          subValue={isAr ? 'تحتاج تدخل تقني' : 'Needs engineering review'}
-          icon={AlertTriangle}
-          variant={escalatedCount > 0 ? 'warning' : 'primary'}
-          isActive={statusFilter === 'escalated'}
+          className={`text-start rounded-xl border p-4 transition-colors cursor-pointer ${
+            typeFilter === 'content_report'
+              ? 'border-[#F43F5E]/55 bg-[#0B152D]'
+              : 'border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 hover:border-[#38BDF8]/45'
+          }`}
+        >
+          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+            <span className="font-medium">{isAr ? 'بلاغات المحتوى' : 'Content Reports'}</span>
+            <ShieldAlert
+              className={`h-4 w-4 ${moderationCount > 0 ? 'text-[#FDA4AF]' : 'text-[#5EEAD4]'}`}
+            />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+              {moderationCount}
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                moderationCount > 0
+                  ? 'bg-[#F43F5E]/15 text-[#FDA4AF]'
+                  : 'bg-[#14B8A6]/15 text-[#5EEAD4]'
+              }`}
+            >
+              {isAr ? 'مراجعة' : 'Moderation'}
+            </span>
+          </div>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setStatusFilter(statusFilter === 'escalated' ? 'all' : 'escalated')}
-        />
-        <TelemetryKpiCard
-          title={isAr ? 'الإشعارات المرسلة' : 'Push Broadcasts'}
-          value={broadcasts.length}
-          subValue={isAr ? 'حملات FCM مسجلة' : 'Recorded FCM campaigns'}
-          icon={Bell}
-          variant="success"
-        />
+          className={`text-start rounded-xl border p-4 transition-colors cursor-pointer ${
+            statusFilter === 'escalated'
+              ? 'border-[#FBBF24]/55 bg-[#0B152D]'
+              : 'border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 hover:border-[#38BDF8]/45'
+          }`}
+        >
+          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+            <span className="font-medium">{isAr ? 'تذاكر مصعّدة' : 'Escalated'}</span>
+            <AlertTriangle className="h-4 w-4 text-[#FBBF24]" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+              {escalatedCount}
+            </span>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FBBF24]/15 text-[#FBBF24]">
+              {isAr ? 'تدخل تقني' : 'Engineering'}
+            </span>
+          </div>
+        </button>
+
+        <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+            <span className="font-medium">{isAr ? 'الإشعارات المرسلة' : 'Push Broadcasts'}</span>
+            <Bell className="h-4 w-4 text-[#5EEAD4]" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+              {broadcasts.length}
+            </span>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#14B8A6]/15 text-[#5EEAD4]">
+              FCM
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* Main 2-Column Workspace */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         {/* Left: Support & Moderation Queue (7 cols) */}
-        <div className="xl:col-span-7 surface-card rounded-[20px] p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
+        <div className="xl:col-span-7 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[rgba(255,255,255,0.08)]">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-[#38BDF8]" />
               <h2 className="text-sm font-bold text-[#F8FAFC]">
                 {isAr ? 'صندوق التذاكر وبلاغات المحتوى' : 'Tickets & Moderation Queue'}
               </h2>
-              <p className="text-[11px] text-[#94A3B8]">
-                {isAr
-                  ? `عرض ${filteredTickets.length} من أصل ${tickets.length} تذكرة`
-                  : `Showing ${filteredTickets.length} of ${tickets.length} tickets`}
-              </p>
+              <span className="text-[11px] text-[#94A3B8] tabular-nums">
+                ({filteredTickets.length}/{tickets.length})
+              </span>
             </div>
             <SegmentedControl<TicketStatusFilter>
               selectedValue={statusFilter}
@@ -291,7 +345,7 @@ const SupportPage = () => {
                     ? 'بحث باسم المطعم، الموضوع، أو الموبايل...'
                     : 'Search restaurant, subject, or phone...'
                 }
-                className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] ps-9 pe-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] ps-8 pe-3 py-1.5 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
               />
             </div>
             <div className="w-44">
@@ -307,11 +361,11 @@ const SupportPage = () => {
             </div>
           </div>
 
-          {/* Ticket Cards */}
+          {/* Dense Divided Ticket Rows */}
           {filteredTickets.length === 0 ? (
-            <div className="glass-obsidian-recessed rounded-2xl p-8 text-center space-y-2">
-              <CheckCircle2 className="h-8 w-8 text-[#34D399] mx-auto opacity-80" />
-              <p className="text-xs font-bold text-[#F8FAFC]">
+            <div className="rounded-lg border border-[rgba(255,255,255,0.07)] bg-[#050914]/60 p-8 text-center space-y-2">
+              <CheckCircle2 className="h-7 w-7 text-[#34D399] mx-auto opacity-80" />
+              <p className="text-xs font-semibold text-[#F8FAFC]">
                 {isAr ? 'لا توجد تذاكر مطابقة للفلتر الحالي' : 'No tickets match the current filter'}
               </p>
               <button
@@ -327,15 +381,15 @@ const SupportPage = () => {
               </button>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="divide-y divide-[rgba(255,255,255,0.06)]">
               {filteredTickets.map((t) => {
                 const isReport = t.type === 'content_report';
                 const statusBadgeCls =
                   t.status === 'resolved'
-                    ? 'bg-[#34D399]/14 border-[#34D399]/30 text-[#34D399]'
+                    ? 'bg-[#34D399]/15 text-[#34D399]'
                     : t.status === 'escalated'
-                      ? 'bg-[#FBBF24]/14 border-[#FBBF24]/30 text-[#FBBF24]'
-                      : 'bg-[#38BDF8]/14 border-[#38BDF8]/30 text-[#7DD3FC]';
+                      ? 'bg-[#FBBF24]/15 text-[#FBBF24]'
+                      : 'bg-[#38BDF8]/15 text-[#7DD3FC]';
 
                 const waText = encodeURIComponent(
                   isAr
@@ -346,22 +400,27 @@ const SupportPage = () => {
                 return (
                   <div
                     key={t.id}
-                    className={`glass-obsidian-recessed rounded-2xl p-4 space-y-3 border transition-colors ${
-                      isReport && t.status !== 'resolved'
-                        ? 'border-[#F43F5E]/35'
-                        : 'border-[rgba(255,255,255,0.08)]'
-                    }`}
+                    className="py-3 first:pt-1 last:pb-1 space-y-2 hover:bg-[rgba(255,255,255,0.02)] px-2 -mx-2 rounded-lg transition-colors"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`h-2 w-2 rounded-full shrink-0 ${
+                            isReport && t.status !== 'resolved'
+                              ? 'bg-[#F43F5E]'
+                              : t.status === 'resolved'
+                                ? 'bg-[#34D399]'
+                                : 'bg-[#38BDF8]'
+                          }`}
+                        />
                         <Link
                           to={`/tenants/${t.tenantId}`}
-                          className="text-xs font-extrabold text-[#7DD3FC] hover:underline inline-flex items-center gap-1 truncate"
+                          className="text-xs font-bold text-[#7DD3FC] hover:underline inline-flex items-center gap-1 truncate"
                         >
                           <span>{t.businessName}</span>
                           <ExternalLink className="h-3 w-3 shrink-0" />
                         </Link>
-                        <span className="text-[11px] text-[#64748B] flex items-center gap-1 shrink-0">
+                        <span className="text-[11px] text-[#64748B] inline-flex items-center gap-1 shrink-0 tabular-nums">
                           <Clock className="h-3 w-3" />
                           {formatTimeAgo(t.createdAt, isAr)}
                         </span>
@@ -369,10 +428,10 @@ const SupportPage = () => {
 
                       <div className="flex items-center gap-1.5">
                         <span
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                             isReport
-                              ? 'bg-[#F43F5E]/14 border-[#F43F5E]/30 text-[#FDA4AF]'
-                              : 'bg-[rgba(255,255,255,0.06)] border-[rgba(255,255,255,0.12)] text-[#CBD5E1]'
+                              ? 'bg-[#F43F5E]/15 text-[#FDA4AF]'
+                              : 'bg-[rgba(255,255,255,0.06)] text-[#CBD5E1]'
                           }`}
                         >
                           {isReport
@@ -384,28 +443,28 @@ const SupportPage = () => {
                               : 'Support'}
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase ${statusBadgeCls}`}
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${statusBadgeCls}`}
                         >
                           {t.status}
                         </span>
                       </div>
                     </div>
 
-                    <div className="space-y-1">
-                      <p className="text-xs font-bold text-[#F8FAFC]">{t.subject}</p>
-                      <p className="text-xs text-[#CBD5E1] leading-relaxed">{t.message}</p>
+                    <div className="ps-4 space-y-0.5">
+                      <p className="text-xs font-semibold text-[#F8FAFC]">{t.subject}</p>
+                      <p className="text-[11px] text-[#94A3B8] leading-relaxed">{t.message}</p>
                     </div>
 
                     {/* Practical Actions Row */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[rgba(255,255,255,0.06)]">
-                      <div className="flex flex-wrap items-center gap-2">
+                    <div className="ps-4 flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <a
                           href={`https://wa.me/${t.ownerPhone}?text=${waText}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-[#34D399]"
+                          className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[#34D399]"
                         >
-                          <MessageCircle className="h-3.5 w-3.5" />
+                          <MessageCircle className="h-3 w-3" />
                           <span>{isAr ? 'رد واتساب' : 'WhatsApp'}</span>
                           <LtrNumber variant="mono" className="text-[10px] opacity-80">
                             {t.ownerPhone}
@@ -415,7 +474,7 @@ const SupportPage = () => {
                         {t.type === 'help_support' && (
                           <Link
                             to="/ai-imports"
-                            className="btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold"
+                            className="btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
                           >
                             <Sparkles className="h-3 w-3 text-[#38BDF8]" />
                             <span>{isAr ? 'مراقب الـ AI' : 'AI Importer'}</span>
@@ -429,7 +488,7 @@ const SupportPage = () => {
                             <button
                               type="button"
                               onClick={() => void handleStatusChange(t.id, 'escalated')}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#FBBF24]/35 bg-[#FBBF24]/12 px-2.5 py-1.5 text-[11px] font-bold text-[#FBBF24] hover:bg-[#FBBF24]/20 transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#FBBF24]/35 bg-[#FBBF24]/10 px-2.5 py-1 text-[11px] font-semibold text-[#FBBF24] hover:bg-[#FBBF24]/20 transition-colors cursor-pointer"
                             >
                               <AlertTriangle className="h-3 w-3" />
                               <span>{isAr ? 'تصعيد' : 'Escalate'}</span>
@@ -440,7 +499,7 @@ const SupportPage = () => {
                             <button
                               type="button"
                               onClick={() => void handleStatusChange(t.id, 'resolved')}
-                              className="btn-primary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold cursor-pointer"
+                              className="btn-primary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold cursor-pointer"
                             >
                               <CheckCircle2 className="h-3 w-3" />
                               <span>{isAr ? 'تم الحل' : 'Resolve'}</span>
@@ -449,7 +508,7 @@ const SupportPage = () => {
                             <button
                               type="button"
                               onClick={() => void handleStatusChange(t.id, 'open')}
-                              className="btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer"
+                              className="btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
                             >
                               <RotateCcw className="h-3 w-3" />
                               <span>{isAr ? 'إعادة فتح' : 'Reopen'}</span>
@@ -467,170 +526,172 @@ const SupportPage = () => {
 
         {/* Right: FCM Broadcast Composer & History (5 cols) */}
         <div className="xl:col-span-5 space-y-4">
-          <SpotlightCard variant="sky">
-            <div className="p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
-                  <Bell className="h-4 w-4 text-[#38BDF8]" />
-                  <span>{isAr ? 'إرسال إشعار FCM مستهدف' : 'Targeted FCM Broadcast'}</span>
-                </h2>
-                {estimatedReach !== null && (
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-[#38BDF8]/12 border border-[#38BDF8]/30 px-2 py-0.5 text-[11px] font-bold text-[#7DD3FC]">
-                    <Users className="h-3 w-3" />
-                    <LtrNumber variant="mono">~{estimatedReach}</LtrNumber>
-                  </span>
-                )}
-              </div>
-
-              {/* Quick Templates */}
-              <div className="space-y-1.5">
-                <span className="text-[11px] font-semibold text-[#94A3B8]">
-                  {isAr ? 'قوالب جاهزة بضغطة واحدة:' : 'Quick message templates:'}
+          <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+              <h2 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
+                <Bell className="h-4 w-4 text-[#38BDF8]" />
+                <span>{isAr ? 'إرسال إشعار FCM مستهدف' : 'Targeted FCM Broadcast'}</span>
+              </h2>
+              {estimatedReach !== null && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#38BDF8]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#7DD3FC] tabular-nums">
+                  <Users className="h-3 w-3" />
+                  <LtrNumber variant="mono">~{estimatedReach}</LtrNumber>
                 </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {BROADCAST_PRESETS.map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => applyPreset(preset)}
-                      className="rounded-lg border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] hover:bg-[#38BDF8]/14 hover:border-[#38BDF8]/35 px-2.5 py-1 text-[11px] font-semibold text-[#CBD5E1] hover:text-[#F8FAFC] transition-colors cursor-pointer"
-                    >
-                      {isAr ? preset.labelAr : preset.labelEn}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              )}
+            </div>
 
-              <div className="space-y-3 text-xs">
-                <div className="space-y-1">
-                  <label className="text-[11px] text-[#94A3B8] block">
-                    {isAr ? 'الشريحة المستهدفة' : 'Target Segment'}
-                  </label>
-                  <Select
-                    value={segment}
-                    onChange={(val) => setSegment(val as BroadcastHistoryItem['targetSegment'])}
-                    options={[
-                      {
-                        value: 'expired_trial',
-                        label: isAr ? 'المنتهية تجربتهم (Expired Trial)' : 'Expired Trials',
-                      },
-                      { value: 'free', label: isAr ? 'باقة Free فقط' : 'Free Plan Only' },
-                      { value: 'starter', label: isAr ? 'باقة Starter' : 'Starter Plan' },
-                      { value: 'pro_brand', label: isAr ? 'باقة Pro Brand' : 'Pro Brand Plan' },
-                      { value: 'all', label: isAr ? 'جميع المطاعم' : 'All Tenants' },
-                    ]}
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
-                    <span>{isAr ? 'عنوان الإشعار' : 'Notification Title'}</span>
-                    <LtrNumber variant="mono">{title.length}/65</LtrNumber>
-                  </div>
-                  <input
-                    type="text"
-                    maxLength={65}
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder={isAr ? 'عنوان الإشعار...' : 'Notification title...'}
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
-                    <span>{isAr ? 'نص الإشعار' : 'Notification Body'}</span>
-                    <LtrNumber variant="mono">{body.length}/180</LtrNumber>
-                  </div>
-                  <textarea
-                    rows={3}
-                    maxLength={180}
-                    value={body}
-                    onChange={(e) => setBody(e.target.value)}
-                    placeholder={isAr ? 'نص الإشعار...' : 'Notification message...'}
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
-                  />
-                </div>
-
-                {/* Realistic Mobile Push Notification Preview */}
-                <div className="rounded-2xl border border-[#38BDF8]/25 bg-[#060B18] p-3.5 space-y-2">
-                  <div className="flex items-center justify-between text-[10px] text-[#94A3B8]">
-                    <div className="flex items-center gap-1.5">
-                      <span className="h-4 w-4 rounded bg-[#106BA3] flex items-center justify-center text-[9px] font-black text-white">
-                        M
-                      </span>
-                      <span className="font-bold text-[#CBD5E1]">Mot7km</span>
-                      <span>·</span>
-                      <span>{isAr ? 'الآن' : 'now'}</span>
-                    </div>
-                    <span className="text-[#7DD3FC] font-semibold">
-                      {isAr ? SEGMENT_LABELS[segment].ar : SEGMENT_LABELS[segment].en}
-                    </span>
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-[#F8FAFC]">
-                      {title || (isAr ? 'عنوان الإشعار يظهر هنا' : 'Notification title preview')}
-                    </p>
-                    <p className="text-xs text-[#CBD5E1] mt-0.5 leading-snug">
-                      {body || (isAr ? 'نص الرسالة للتاجر يظهر هنا...' : 'Message body preview...')}
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={!canManage || !title.trim() || !body.trim()}
-                  onClick={async () => {
-                    await dispatch(
-                      sendBroadcastThunk({
-                        title: title.trim(),
-                        body: body.trim(),
-                        targetSegment: segment,
-                      })
-                    );
-                    setTitle('');
-                    setBody('');
-                    showToast(
-                      isAr ? 'تم إرسال الإشعار للشريحة المحددة' : 'Broadcast sent',
-                      'success'
-                    );
-                  }}
-                  className="btn-primary min-h-[42px] w-full inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 font-bold disabled:opacity-45 cursor-pointer"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  <span>{isAr ? 'إرسال الإشعار الآن' : 'Send Broadcast'}</span>
-                </button>
+            {/* Quick Templates */}
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-medium text-[#94A3B8]">
+                {isAr ? 'قوالب جاهزة بضغطة واحدة:' : 'Quick message templates:'}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {BROADCAST_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => applyPreset(preset)}
+                    className="rounded-lg border border-[rgba(255,255,255,0.10)] bg-[#050914] hover:border-[#38BDF8]/45 px-2.5 py-1 text-[11px] font-semibold text-[#CBD5E1] hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                  >
+                    {isAr ? preset.labelAr : preset.labelEn}
+                  </button>
+                ))}
               </div>
             </div>
-          </SpotlightCard>
+
+            <div className="space-y-3 text-xs">
+              <div className="space-y-1">
+                <label className="text-[11px] text-[#94A3B8] block">
+                  {isAr ? 'الشريحة المستهدفة' : 'Target Segment'}
+                </label>
+                <Select
+                  value={segment}
+                  onChange={(val) => setSegment(val as BroadcastHistoryItem['targetSegment'])}
+                  options={[
+                    {
+                      value: 'expired_trial',
+                      label: isAr ? 'المنتهية تجربتهم (Expired Trial)' : 'Expired Trials',
+                    },
+                    { value: 'free', label: isAr ? 'باقة Free فقط' : 'Free Plan Only' },
+                    { value: 'starter', label: isAr ? 'باقة Starter' : 'Starter Plan' },
+                    { value: 'pro_brand', label: isAr ? 'باقة Pro Brand' : 'Pro Brand Plan' },
+                    { value: 'all', label: isAr ? 'جميع المطاعم' : 'All Tenants' },
+                  ]}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
+                  <span>{isAr ? 'عنوان الإشعار' : 'Notification Title'}</span>
+                  <LtrNumber variant="mono" className="tabular-nums">
+                    {title.length}/65
+                  </LtrNumber>
+                </div>
+                <input
+                  type="text"
+                  maxLength={65}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder={isAr ? 'عنوان الإشعار...' : 'Notification title...'}
+                  className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-1.5 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
+                  <span>{isAr ? 'نص الإشعار' : 'Notification Body'}</span>
+                  <LtrNumber variant="mono" className="tabular-nums">
+                    {body.length}/180
+                  </LtrNumber>
+                </div>
+                <textarea
+                  rows={3}
+                  maxLength={180}
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  placeholder={isAr ? 'نص الإشعار...' : 'Notification message...'}
+                  className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                />
+              </div>
+
+              {/* Realistic Mobile Push Notification Preview */}
+              <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-3 space-y-1.5">
+                <div className="flex items-center justify-between text-[10px] text-[#94A3B8]">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-4 w-4 rounded bg-[#106BA3] flex items-center justify-center text-[9px] font-black text-white">
+                      M
+                    </span>
+                    <span className="font-bold text-[#CBD5E1]">Mot7km</span>
+                    <span>·</span>
+                    <span>{isAr ? 'الآن' : 'now'}</span>
+                  </div>
+                  <span className="text-[#7DD3FC] font-semibold">
+                    {isAr ? SEGMENT_LABELS[segment].ar : SEGMENT_LABELS[segment].en}
+                  </span>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-[#F8FAFC]">
+                    {title || (isAr ? 'عنوان الإشعار يظهر هنا' : 'Notification title preview')}
+                  </p>
+                  <p className="text-[11px] text-[#94A3B8] mt-0.5 leading-snug">
+                    {body || (isAr ? 'نص الرسالة للتاجر يظهر هنا...' : 'Message body preview...')}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={!canManage || !title.trim() || !body.trim()}
+                onClick={async () => {
+                  await dispatch(
+                    sendBroadcastThunk({
+                      title: title.trim(),
+                      body: body.trim(),
+                      targetSegment: segment,
+                    })
+                  );
+                  setTitle('');
+                  setBody('');
+                  showToast(
+                    isAr ? 'تم إرسال الإشعار للشريحة المحددة' : 'Broadcast sent',
+                    'success'
+                  );
+                }}
+                className="btn-primary min-h-[38px] w-full inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 font-bold disabled:opacity-45 cursor-pointer"
+              >
+                <Send className="h-3.5 w-3.5" />
+                <span>{isAr ? 'إرسال الإشعار الآن' : 'Send Broadcast'}</span>
+              </button>
+            </div>
+          </div>
 
           {/* Broadcast History */}
-          <div className="surface-card rounded-[20px] p-5 space-y-3">
-            <h3 className="text-xs font-bold text-[#F8FAFC]">
-              {isAr ? 'سجل الإشعارات المرسلة' : 'Broadcast History'}
-            </h3>
+          <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-2">
+            <div className="flex items-center justify-between pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+              <h3 className="text-sm font-bold text-[#F8FAFC]">
+                {isAr ? 'سجل الإشعارات المرسلة' : 'Broadcast History'}
+              </h3>
+              <span className="text-[11px] text-[#94A3B8] tabular-nums">{broadcasts.length}</span>
+            </div>
             {broadcasts.length === 0 ? (
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[#64748B] py-4 text-center">
                 {isAr ? 'لم يتم إرسال إشعارات بعد.' : 'No broadcasts sent yet.'}
               </p>
             ) : (
-              <div className="space-y-2.5">
+              <div className="divide-y divide-[rgba(255,255,255,0.06)]">
                 {broadcasts.map((b) => (
-                  <div
-                    key={b.id}
-                    className="glass-obsidian-recessed rounded-xl p-3 space-y-1.5 text-xs"
-                  >
+                  <div key={b.id} className="py-2.5 first:pt-1 last:pb-1 space-y-1 text-xs">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="font-bold text-[#F8FAFC]">{b.title}</p>
-                      <span className="px-2 py-0.5 rounded-md bg-[#38BDF8]/12 border border-[#38BDF8]/25 text-[#7DD3FC] text-[10px] font-bold shrink-0">
+                      <p className="font-semibold text-[#F8FAFC]">{b.title}</p>
+                      <span className="px-2 py-0.5 rounded-full bg-[#38BDF8]/15 text-[#7DD3FC] text-[10px] font-semibold shrink-0 tabular-nums">
                         {isAr
                           ? SEGMENT_LABELS[b.targetSegment].ar
                           : SEGMENT_LABELS[b.targetSegment].en}{' '}
                         (<LtrNumber variant="mono">{b.recipientsCount}</LtrNumber>)
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#CBD5E1] line-clamp-2">{b.body}</p>
-                    <div className="flex items-center justify-between text-[10px] text-[#64748B]">
+                    <p className="text-[11px] text-[#94A3B8] line-clamp-2">{b.body}</p>
+                    <div className="flex items-center justify-between text-[10px] text-[#64748B] tabular-nums">
                       <span>{b.sentBy}</span>
                       <span>{formatTimeAgo(b.sentAt, isAr)}</span>
                     </div>

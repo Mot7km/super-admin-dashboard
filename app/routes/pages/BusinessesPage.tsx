@@ -100,32 +100,32 @@ const BusinessesPage = () => {
   // ─── TENANT DETAIL 360° VIEW (/tenants/:id) ────────────────────────────────
   if (tenantIdParam && detail) {
     return (
-      <div className="space-y-5">
-        <div className="surface-card rounded-[20px] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+      <div className="space-y-4">
+        <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => navigate('/tenants')}
-              className="btn-secondary h-10 w-10 rounded-xl flex items-center justify-center cursor-pointer"
+              className="h-9 w-9 rounded-lg border border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.04)] hover:bg-[rgba(255,255,255,0.08)] text-[#CBD5E1] flex items-center justify-center transition-colors cursor-pointer shrink-0"
               aria-label="Back"
             >
               <BackIcon className="h-4 w-4" />
             </button>
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg font-extrabold heading-metallic pb-[0.12em] -mb-[0.12em]">
+                <h1 className="text-base sm:text-lg font-bold text-[#F8FAFC] truncate">
                   {detail.businessName}
                 </h1>
                 {detail.isFoundingMember && (
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F3D98B]/14 border border-[#D4AF37]/45 text-[#F3D98B]">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F3D98B]/14 text-[#F3D98B]">
                     Founding 30%
                   </span>
                 )}
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#38BDF8]/12 border border-[#38BDF8]/30 text-[#7DD3FC]">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#38BDF8]/12 text-[#7DD3FC]">
                   {detail.planId} · {detail.status}
                 </span>
               </div>
-              <p className="text-xs text-[#94A3B8] mt-1">
+              <p className="text-xs text-[#94A3B8] mt-0.5 truncate">
                 {detail.ownerName} · <LtrNumber variant="mono">{detail.ownerEmail}</LtrNumber> ·{' '}
                 <LtrNumber variant="mono">{detail.ownerPhone}</LtrNumber>
               </p>
@@ -136,7 +136,7 @@ const BusinessesPage = () => {
             href={`${MENU_BASE_URL}/${detail.slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-secondary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold text-[#7DD3FC]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.04)] hover:bg-[rgba(255,255,255,0.08)] px-3 py-1.5 text-xs font-semibold text-[#7DD3FC] transition-colors"
           >
             <LtrNumber variant="mono">menu.mot7km.store/{detail.slug}</LtrNumber>
             <ExternalLink className="h-3.5 w-3.5" />
@@ -157,36 +157,36 @@ const BusinessesPage = () => {
 
         {activeTab === 'overview' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="surface-card rounded-[20px] p-4">
-              <span className="text-xs text-[#94A3B8]">{isAr ? 'الفروع' : 'Branches'}</span>
-              <p className="text-xl font-black text-[#F8FAFC] mt-1">
-                <LtrNumber variant="display">
-                  {detail.branchesUsed} / {detail.branchesLimit}
-                </LtrNumber>
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+              <span className="text-xs font-medium text-[#94A3B8]">
+                {isAr ? 'الفروع' : 'Branches'}
+              </span>
+              <p className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums mt-1.5">
+                {detail.branchesUsed} / {detail.branchesLimit}
               </p>
             </div>
-            <div className="surface-card rounded-[20px] p-4">
-              <span className="text-xs text-[#94A3B8]">{isAr ? 'الأصناف' : 'Products'}</span>
-              <p className="text-xl font-black text-[#F8FAFC] mt-1">
-                <LtrNumber variant="display">
-                  {detail.productsUsed} / {detail.productsLimit ?? '∞'}
-                </LtrNumber>
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+              <span className="text-xs font-medium text-[#94A3B8]">
+                {isAr ? 'الأصناف' : 'Products'}
+              </span>
+              <p className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums mt-1.5">
+                {detail.productsUsed} / {detail.productsLimit ?? '∞'}
               </p>
             </div>
-            <div className="surface-card rounded-[20px] p-4">
-              <span className="text-xs text-[#94A3B8]">{isAr ? 'استيراد AI' : 'AI Imports'}</span>
-              <p className="text-xl font-black text-[#7DD3FC] mt-1">
-                <LtrNumber variant="display">
-                  {detail.aiImportsUsed} / {detail.aiImportsLimit}
-                </LtrNumber>
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+              <span className="text-xs font-medium text-[#94A3B8]">
+                {isAr ? 'استيراد AI' : 'AI Imports'}
+              </span>
+              <p className="text-2xl font-extrabold text-[#7DD3FC] tabular-nums mt-1.5">
+                {detail.aiImportsUsed} / {detail.aiImportsLimit}
               </p>
             </div>
-            <div className="surface-card rounded-[20px] p-4">
-              <span className="text-xs text-[#94A3B8]">
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+              <span className="text-xs font-medium text-[#94A3B8]">
                 {isAr ? 'اكتمال الإعداد' : 'Setup Completion'}
               </span>
-              <p className="text-xl font-black text-[#5EEAD4] mt-1">
-                <LtrNumber variant="display">{detail.setupCompletionPercent}%</LtrNumber>
+              <p className="text-2xl font-extrabold text-[#5EEAD4] tabular-nums mt-1.5">
+                {detail.setupCompletionPercent}%
               </p>
             </div>
           </div>
@@ -194,10 +194,12 @@ const BusinessesPage = () => {
 
         {activeTab === 'billing' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="surface-card rounded-[20px] p-5 space-y-4">
-              <h3 className="text-sm font-bold text-[#F8FAFC]">
-                {isAr ? 'تمديد التجربة' : 'Extend Trial'}
-              </h3>
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-4">
+              <div className="pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+                <h3 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'تمديد التجربة' : 'Extend Trial'}
+                </h3>
+              </div>
               <div className="flex flex-wrap gap-2">
                 {[7, 14].map((days) => (
                   <button
@@ -212,9 +214,12 @@ const BusinessesPage = () => {
                           reason: `Extended +${days}d`,
                         })
                       );
-                      showToast(isAr ? `تم تمديد التجربة +${days} يوم` : `Extended +${days} days`, 'success');
+                      showToast(
+                        isAr ? `تم تمديد التجربة +${days} يوم` : `Extended +${days} days`,
+                        'success'
+                      );
                     }}
-                    className="btn-secondary min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-bold disabled:opacity-45 cursor-pointer"
+                    className="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-45 cursor-pointer"
                   >
                     +<LtrNumber variant="mono">{days}</LtrNumber> {isAr ? 'أيام' : 'Days'}
                   </button>
@@ -242,24 +247,28 @@ const BusinessesPage = () => {
                       max={365}
                       value={overrideDays}
                       onChange={(e) => setOverrideDays(Number(e.target.value) || 30)}
-                      className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-xs num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                      className="rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-2 text-xs num-mono tabular-nums text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
                     />
                   </div>
-                  <label className="flex items-center gap-2 text-xs font-semibold text-[#F3D98B] cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs font-medium text-[#F3D98B] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={overrideFounding}
                       onChange={(e) => setOverrideFounding(e.target.checked)}
                       className="accent-[#D4AF37]"
                     />
-                    <span>{isAr ? 'تفعيل وسم Founding Member (30%)' : 'Enable Founding Member (30%)'}</span>
+                    <span>
+                      {isAr ? 'تفعيل وسم Founding Member (30%)' : 'Enable Founding Member (30%)'}
+                    </span>
                   </label>
                   <input
                     type="text"
                     value={overrideReason}
                     onChange={(e) => setOverrideReason(e.target.value)}
-                    placeholder={isAr ? 'السبب (يسجل في Audit Log)...' : 'Reason (logged in Audit Log)...'}
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                    placeholder={
+                      isAr ? 'السبب (يسجل في Audit Log)...' : 'Reason (logged in Audit Log)...'
+                    }
+                    className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
                   />
                   <button
                     type="button"
@@ -275,7 +284,7 @@ const BusinessesPage = () => {
                       );
                       showToast(isAr ? 'تم تحديث الباقة' : 'Subscription updated', 'success');
                     }}
-                    className="btn-primary min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                    className="btn-primary px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer"
                   >
                     {isAr ? 'حفظ تعديل الباقة' : 'Apply Plan Override'}
                   </button>
@@ -283,23 +292,22 @@ const BusinessesPage = () => {
               )}
             </div>
 
-            <div className="surface-card rounded-[20px] p-5 space-y-3">
-              <h3 className="text-sm font-bold text-[#F8FAFC]">
-                {isAr ? 'سجل طلبات الدفع' : 'Manual Payment History'}
-              </h3>
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5">
+              <div className="pb-2.5 mb-1 border-b border-[rgba(255,255,255,0.08)]">
+                <h3 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'سجل طلبات الدفع' : 'Manual Payment History'}
+                </h3>
+              </div>
               {detail.paymentHistory.length === 0 ? (
-                <p className="text-xs text-[#94A3B8] py-6 text-center">
+                <p className="text-xs text-[#94A3B8] py-8 text-center">
                   {isAr ? 'لا توجد طلبات دفع سابقة' : 'No payment requests yet'}
                 </p>
               ) : (
-                <div className="space-y-2">
+                <div className="divide-y divide-[rgba(255,255,255,0.06)]">
                   {detail.paymentHistory.map((p) => (
-                    <div
-                      key={p.id}
-                      className="glass-obsidian-recessed p-3 text-xs flex justify-between"
-                    >
-                      <div>
-                        <p className="font-bold text-[#F8FAFC]">
+                    <div key={p.id} className="py-2.5 text-xs flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[#F8FAFC] truncate">
                           <LtrNumber variant="mono" className="text-[#7DD3FC]">
                             {p.requestCode}
                           </LtrNumber>{' '}
@@ -309,12 +317,9 @@ const BusinessesPage = () => {
                           {p.senderReference}
                         </LtrNumber>
                       </div>
-                      <div className="text-end">
-                        <p className="font-bold text-[#5EEAD4]">
-                          <LtrNumber variant="display">
-                            {p.expectedAmountEgp.toLocaleString()}
-                          </LtrNumber>{' '}
-                          EGP
+                      <div className="text-end shrink-0">
+                        <p className="font-bold text-[#5EEAD4] tabular-nums">
+                          {p.expectedAmountEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
                         </p>
                         <p className="text-[11px] text-[#94A3B8]">{p.status}</p>
                       </div>
@@ -327,8 +332,8 @@ const BusinessesPage = () => {
         )}
 
         {activeTab === 'ai' && (
-          <div className="surface-card rounded-[20px] p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-1 border-b border-[rgba(255,255,255,0.08)]">
               <h3 className="text-sm font-bold text-[#F8FAFC]">
                 {isAr ? 'استهلاك ومحاولات AI Menu Importer' : 'AI Menu Importer Jobs'}
               </h3>
@@ -347,7 +352,7 @@ const BusinessesPage = () => {
                         );
                         showToast(isAr ? 'تم منح +3 محاولات AI' : 'Granted +3 AI imports', 'success');
                       }}
-                      className="btn-secondary min-h-[38px] inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer"
+                      className="btn-secondary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>{isAr ? '+3 محاولات AI' : '+3 AI Quota'}</span>
@@ -366,7 +371,7 @@ const BusinessesPage = () => {
                           'success'
                         );
                       }}
-                      className="btn-primary min-h-[38px] inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer"
+                      className="btn-primary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
                     >
                       <Upload className="h-3.5 w-3.5" />
                       <span>{isAr ? 'رفع منيو بالنيابة' : 'White-Glove Import'}</span>
@@ -376,33 +381,27 @@ const BusinessesPage = () => {
               </div>
             </div>
             {detail.aiJobs.length === 0 ? (
-              <p className="text-xs text-[#94A3B8] py-6 text-center">
+              <p className="text-xs text-[#94A3B8] py-8 text-center">
                 {isAr ? 'لا توجد مهام AI لهذا المطعم' : 'No AI import jobs for this tenant'}
               </p>
             ) : (
-              <div className="space-y-2">
+              <div className="divide-y divide-[rgba(255,255,255,0.06)]">
                 {detail.aiJobs.map((job) => (
-                  <div
-                    key={job.id}
-                    className="glass-obsidian-recessed p-3 text-xs flex justify-between"
-                  >
-                    <div>
-                      <p className="font-bold text-[#F8FAFC] flex items-center gap-1.5">
-                        <Sparkles className="h-3.5 w-3.5 text-[#38BDF8]" />
+                  <div key={job.id} className="py-2.5 text-xs flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#F8FAFC] flex items-center gap-1.5">
+                        <Sparkles className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
                         <LtrNumber variant="mono">{job.id}</LtrNumber> · {job.status}
                       </p>
-                      <p className="text-[#94A3B8] mt-0.5">
-                        <LtrNumber variant="mono">{job.sourceImagesCount}</LtrNumber> images ·{' '}
-                        <LtrNumber variant="mono">{job.extractedItemsCount}</LtrNumber> items
+                      <p className="text-[11px] text-[#94A3B8] mt-0.5 tabular-nums">
+                        {job.sourceImagesCount} images · {job.extractedItemsCount} items
                       </p>
                     </div>
-                    <div className="text-end">
-                      <LtrNumber variant="mono" className="text-[#F8FAFC] block">
+                    <div className="text-end shrink-0 tabular-nums">
+                      <span className="font-mono text-[#F8FAFC] block">
                         {job.tokensUsed.toLocaleString()} tok
-                      </LtrNumber>
-                      <LtrNumber variant="mono" className="text-[#5EEAD4]">
-                        {job.estimatedCostEgp} EGP
-                      </LtrNumber>
+                      </span>
+                      <span className="font-mono text-[#5EEAD4]">{job.estimatedCostEgp} EGP</span>
                     </div>
                   </div>
                 ))}
@@ -413,39 +412,49 @@ const BusinessesPage = () => {
 
         {activeTab === 'usage' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="surface-card rounded-[20px] p-5 space-y-2">
-              <h3 className="text-sm font-bold text-[#F8FAFC]">
-                {isAr ? 'إحصائيات المنيو' : 'Menu Engagement'}
-              </h3>
-              <p className="text-xs text-[#94A3B8]">
-                {isAr ? 'إجمالي مسحات QR:' : 'Total QR Scans:'}{' '}
-                <LtrNumber variant="display" className="font-bold text-[#F8FAFC]">
-                  {detail.menuScansTotal.toLocaleString()}
-                </LtrNumber>
-              </p>
-              <p className="text-xs text-[#94A3B8]">
-                {isAr ? 'طلبات واتساب:' : 'WhatsApp Orders:'}{' '}
-                <LtrNumber variant="display" className="font-bold text-[#5EEAD4]">
-                  {detail.whatsappOrdersTotal.toLocaleString()}
-                </LtrNumber>
-              </p>
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5">
+              <div className="pb-2.5 mb-1 border-b border-[rgba(255,255,255,0.08)]">
+                <h3 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'إحصائيات المنيو' : 'Menu Engagement'}
+                </h3>
+              </div>
+              <div className="divide-y divide-[rgba(255,255,255,0.06)] text-xs">
+                <div className="py-2.5 flex items-center justify-between">
+                  <span className="text-[#94A3B8]">{isAr ? 'إجمالي مسحات QR' : 'Total QR Scans'}</span>
+                  <span className="font-bold text-[#F8FAFC] tabular-nums">
+                    {detail.menuScansTotal.toLocaleString()}
+                  </span>
+                </div>
+                <div className="py-2.5 flex items-center justify-between">
+                  <span className="text-[#94A3B8]">{isAr ? 'طلبات واتساب' : 'WhatsApp Orders'}</span>
+                  <span className="font-bold text-[#5EEAD4] tabular-nums">
+                    {detail.whatsappOrdersTotal.toLocaleString()}
+                  </span>
+                </div>
+              </div>
             </div>
-            <div className="surface-card rounded-[20px] p-5 space-y-2">
-              <h3 className="text-sm font-bold text-[#F8FAFC]">
-                {isAr
-                  ? `شكاوى 1–3★ (${detail.lowRatingComplaintsCount})`
-                  : `Low-Rating Feedback (${detail.lowRatingComplaintsCount})`}
-              </h3>
+
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5">
+              <div className="pb-2.5 mb-1 border-b border-[rgba(255,255,255,0.08)]">
+                <h3 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr
+                    ? `شكاوى 1–3★ (${detail.lowRatingComplaintsCount})`
+                    : `Low-Rating Feedback (${detail.lowRatingComplaintsCount})`}
+                </h3>
+              </div>
               {detail.recentComplaints.length === 0 ? (
-                <p className="text-xs text-[#94A3B8]">
+                <p className="text-xs text-[#94A3B8] py-6 text-center">
                   {isAr ? 'لا توجد شكاوى مسجلة' : 'No complaints'}
                 </p>
               ) : (
-                detail.recentComplaints.map((c) => (
-                  <div key={c.id} className="glass-obsidian-recessed p-2.5 text-xs text-[#CBD5E1]">
-                    <span className="font-bold text-[#FBBF24]">{c.rating}★</span> — {c.comment}
-                  </div>
-                ))
+                <div className="divide-y divide-[rgba(255,255,255,0.06)]">
+                  {detail.recentComplaints.map((c) => (
+                    <div key={c.id} className="py-2.5 text-xs text-[#CBD5E1]">
+                      <span className="font-bold text-[#FBBF24] tabular-nums">{c.rating}★</span> —{' '}
+                      {c.comment}
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </div>
@@ -454,11 +463,15 @@ const BusinessesPage = () => {
         {activeTab === 'actions' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {can('impersonate_readonly') && (
-              <div className="surface-card rounded-[20px] p-5 space-y-3">
-                <h3 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
+              <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-3">
+                <div className="pb-2.5 border-b border-[rgba(255,255,255,0.08)] flex items-center gap-2">
                   <Eye className="h-4 w-4 text-[#38BDF8]" />
-                  <span>{isAr ? 'دخول قراءة فقط للدعم (View-as-Tenant)' : 'Read-Only Support Impersonation'}</span>
-                </h3>
+                  <h3 className="text-sm font-bold text-[#F8FAFC]">
+                    {isAr
+                      ? 'دخول قراءة فقط للدعم (View-as-Tenant)'
+                      : 'Read-Only Support Impersonation'}
+                  </h3>
+                </div>
                 <p className="text-xs text-[#94A3B8]">
                   {isAr
                     ? 'يصدر توكن قراءة فقط لمدة 15 دقيقة ويسجل في AdminAuditLogs (Owner فقط).'
@@ -470,15 +483,18 @@ const BusinessesPage = () => {
                     const res = await superAdminApi.impersonateReadOnly(detail.tenantId);
                     if (res) {
                       setImpersonateToken(res.token);
-                      showToast(isAr ? 'تم إصدار جلسة قراءة فقط (15د)' : 'Read-only token issued (15m)', 'info');
+                      showToast(
+                        isAr ? 'تم إصدار جلسة قراءة فقط (15د)' : 'Read-only token issued (15m)',
+                        'info'
+                      );
                     }
                   }}
-                  className="btn-primary min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                  className="btn-primary px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer"
                 >
                   {isAr ? 'إصدار جلسة دعم قراءة فقط' : 'Generate Read-Only Session'}
                 </button>
                 {impersonateToken && (
-                  <div className="glass-obsidian-recessed p-2.5 text-[11px] text-[#7DD3FC] break-all">
+                  <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-2.5 text-[11px] text-[#7DD3FC] break-all">
                     <LtrNumber variant="mono">{impersonateToken}</LtrNumber>
                   </div>
                 )}
@@ -486,10 +502,10 @@ const BusinessesPage = () => {
             )}
 
             {can('suspend_tenant') && (
-              <div className="surface-card rounded-[20px] border-[#F43F5E]/30 p-5 space-y-3">
-                <h3 className="text-sm font-bold flex items-center gap-2 text-[#FDA4AF]">
+              <div className="rounded-xl border border-[#F43F5E]/30 bg-[#070D1D]/90 p-4 sm:p-5 space-y-3">
+                <div className="pb-2.5 border-b border-[rgba(255,255,255,0.08)] flex items-center gap-2">
                   <Ban className="h-4 w-4 text-[#F43F5E]" />
-                  <span>
+                  <h3 className="text-sm font-bold text-[#FDA4AF]">
                     {detail.status === 'suspended'
                       ? isAr
                         ? 'إعادة تفعيل المطعم'
@@ -497,14 +513,16 @@ const BusinessesPage = () => {
                       : isAr
                         ? 'إيقاف مؤقت للمطعم (Suspend)'
                         : 'Suspend Tenant'}
-                  </span>
-                </h3>
+                  </h3>
+                </div>
                 <input
                   type="text"
                   value={suspendReason}
                   onChange={(e) => setSuspendReason(e.target.value)}
-                  placeholder={isAr ? 'السبب الذي يظهر عند فتح المنيو...' : 'Reason shown when opening menu...'}
-                  className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                  placeholder={
+                    isAr ? 'السبب الذي يظهر عند فتح المنيو...' : 'Reason shown when opening menu...'
+                  }
+                  className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
                 />
                 <button
                   type="button"
@@ -528,7 +546,7 @@ const BusinessesPage = () => {
                       'info'
                     );
                   }}
-                  className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
                     detail.status === 'suspended' ? 'btn-primary' : 'btn-danger'
                   }`}
                 >
@@ -562,7 +580,7 @@ const BusinessesPage = () => {
         <div>
           <Link
             to={`/tenants/${t.tenantId}`}
-            className="font-bold text-[#F8FAFC] hover:text-[#7DD3FC]"
+            className="font-semibold text-[#F8FAFC] hover:text-[#7DD3FC]"
           >
             {t.businessName}
           </Link>
@@ -594,7 +612,7 @@ const BusinessesPage = () => {
       cell: ({ row: t }) => (
         <span>
           <span
-            className={`font-bold ${t.planId === 'pro_brand' ? 'text-[#F3D98B]' : 'text-[#F8FAFC]'}`}
+            className={`font-semibold ${t.planId === 'pro_brand' ? 'text-[#F3D98B]' : 'text-[#F8FAFC]'}`}
           >
             {t.planId}
           </span>{' '}
@@ -606,7 +624,7 @@ const BusinessesPage = () => {
       id: 'usage',
       header: isAr ? 'الاستهلاك' : 'Usage',
       cell: ({ row: t }) => (
-        <span className="text-[#CBD5E1]">
+        <span className="text-[#CBD5E1] tabular-nums">
           <LtrNumber variant="mono">
             {t.branchesUsed}/{t.branchesLimit}
           </LtrNumber>{' '}
@@ -624,7 +642,7 @@ const BusinessesPage = () => {
       accessorKey: 'setupCompletionPercent',
       sortable: true,
       cell: ({ row: t }) => (
-        <LtrNumber variant="mono" className="font-semibold text-[#5EEAD4]">
+        <LtrNumber variant="mono" className="font-semibold text-[#5EEAD4] tabular-nums">
           {t.setupCompletionPercent}%
         </LtrNumber>
       ),
@@ -697,23 +715,27 @@ const BusinessesPage = () => {
       />
 
       {/* Smart 1-Click Filter Pills */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1.5">
         {(
           [
             { id: 'all', en: 'All Tenants', ar: 'الكل' },
             { id: 'expiring_48h', en: 'Expiring ≤ 48h', ar: 'تنتهي خلال 48 ساعة' },
             { id: 'zero_products', en: '0 Products (Onboarding)', ar: '0 منتجات (يحتاج متابعة)' },
-            { id: 'free_limit_reached', en: 'Free Limit Reached (20+)', ar: 'وصل لحد Free (جاهز للترقية)' },
+            {
+              id: 'free_limit_reached',
+              en: 'Free Limit Reached (20+)',
+              ar: 'وصل لحد Free (جاهز للترقية)',
+            },
           ] as const
         ).map((pill) => (
           <button
             key={pill.id}
             type="button"
             onClick={() => handleSmartFilter(pill.id)}
-            className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
               smartFilter === pill.id
-                ? 'bg-gradient-to-r from-[#0D5A8A] to-[#188AC2] text-white border-[#38BDF8]/45 shadow-[0_6px_18px_rgba(16,107,163,0.3)]'
-                : 'bg-[rgba(255,255,255,0.04)] border-[rgba(255,255,255,0.10)] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-[rgba(255,255,255,0.18)]'
+                ? 'bg-[#38BDF8]/15 text-[#7DD3FC] border-[#38BDF8]/50'
+                : 'bg-[#070D1D]/90 border-[rgba(255,255,255,0.09)] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-[rgba(255,255,255,0.18)]'
             }`}
           >
             {isAr ? pill.ar : pill.en}
@@ -722,17 +744,19 @@ const BusinessesPage = () => {
       </div>
 
       {/* Search + Plan/Status Filters */}
-      <div className="flex flex-wrap gap-3">
+      <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-3 flex flex-wrap gap-2.5">
         <div className="relative flex-1 min-w-56">
-          <Search className="h-4 w-4 text-[#94A3B8] absolute top-3 inset-s-3" />
+          <Search className="h-4 w-4 text-[#94A3B8] absolute top-2.5 inset-s-3" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={
-              isAr ? 'بحث بالاسم، slug، الإيميل، الموبايل، أو TenantId...' : 'Search name, slug, email, phone, ID...'
+              isAr
+                ? 'بحث بالاسم، slug، الإيميل، الموبايل، أو TenantId...'
+                : 'Search name, slug, email, phone, ID...'
             }
-            className="w-full min-h-[42px] rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] ps-9 pe-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+            className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] ps-9 pe-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
           />
         </div>
         <Select

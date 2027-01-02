@@ -20,7 +20,6 @@ import {
   updateWebsiteLeadThunk,
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
-import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
 import { useToast } from '../../../src/components/common/useToast';
 import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
 import SegmentedControl from '../../../src/components/ui/SegmentedControl';
@@ -34,11 +33,19 @@ import type {
 } from '../../../src/types/superAdmin';
 
 const STAGE_BADGE_MAP: Record<WebsiteLeadStage, string> = {
-  new: 'bg-[#38BDF8]/14 text-[#7DD3FC] border border-[#38BDF8]/30',
-  preview_built: 'bg-[#FBBF24]/14 text-[#FBBF24] border border-[#FBBF24]/30',
-  trial_14d: 'bg-[#14B8A6]/14 text-[#5EEAD4] border border-[#14B8A6]/30',
-  paid: 'bg-[#34D399]/14 text-[#34D399] border border-[#34D399]/30',
-  lost: 'bg-[#F43F5E]/14 text-[#FDA4AF] border border-[#F43F5E]/30',
+  new: 'bg-[#38BDF8]/15 text-[#7DD3FC]',
+  preview_built: 'bg-[#FBBF24]/15 text-[#FBBF24]',
+  trial_14d: 'bg-[#14B8A6]/15 text-[#5EEAD4]',
+  paid: 'bg-[#34D399]/15 text-[#34D399]',
+  lost: 'bg-[#F43F5E]/15 text-[#FDA4AF]',
+};
+
+const STAGE_DOT_MAP: Record<WebsiteLeadStage, string> = {
+  new: 'bg-[#38BDF8]',
+  preview_built: 'bg-[#FBBF24]',
+  trial_14d: 'bg-[#14B8A6]',
+  paid: 'bg-[#34D399]',
+  lost: 'bg-[#F43F5E]',
 };
 
 const LeadsCrmPage = () => {
@@ -132,7 +139,7 @@ const LeadsCrmPage = () => {
       header: 'Contact',
       accessorKey: 'phone',
       cell: ({ row: w }) => (
-        <LtrNumber variant="mono" className="text-[#CBD5E1]">
+        <LtrNumber variant="mono" className="text-[#CBD5E1] tabular-nums">
           {w.phone} · {w.email}
         </LtrNumber>
       ),
@@ -234,7 +241,7 @@ const LeadsCrmPage = () => {
           <button
             type="button"
             onClick={handleExportWaitlistCsv}
-            className="btn-secondary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer"
+            className="btn-secondary min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
             <span>{isAr ? 'تصدير CSV' : 'Export CSV'}</span>
@@ -244,37 +251,113 @@ const LeadsCrmPage = () => {
 
       {tab === 'leads' && (
         <>
+          {/* Dense KPI Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <TelemetryKpiCard
-              title={isAr ? 'إجمالي الطلبات' : 'Total Leads'}
-              value={leads.length}
-              icon={Users}
-              variant="primary"
-            />
-            <TelemetryKpiCard
-              title={isAr ? 'بانتظار المتابعة (New)' : 'New Inbound'}
-              value={newCount}
-              icon={Sparkles}
-              variant="warning"
-            />
-            <TelemetryKpiCard
-              title={isAr ? 'نموذج / تجربة نشطة' : 'Preview & 14d Trial'}
-              value={activeCount}
-              icon={Tag}
-              variant="info"
-            />
-            <TelemetryKpiCard
-              title={isAr ? 'تم التحويل لمدفوع' : 'Converted Paid'}
-              value={paidCount}
-              icon={CheckCircle2}
-              variant="success"
-            />
+            <button
+              type="button"
+              onClick={() => setStageFilter('all')}
+              className={`text-start rounded-xl border p-4 transition-colors cursor-pointer ${
+                stageFilter === 'all'
+                  ? 'border-[#38BDF8]/55 bg-[#0B152D]'
+                  : 'border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 hover:border-[#38BDF8]/45'
+              }`}
+            >
+              <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                <span className="font-medium">{isAr ? 'إجمالي الطلبات' : 'Total Leads'}</span>
+                <Users className="h-4 w-4 text-[#38BDF8]" />
+              </div>
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+                  {leads.length}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#38BDF8]/15 text-[#7DD3FC]">
+                  {isAr ? 'الكل' : 'All'}
+                </span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStageFilter(stageFilter === 'new' ? 'all' : 'new')}
+              className={`text-start rounded-xl border p-4 transition-colors cursor-pointer ${
+                stageFilter === 'new'
+                  ? 'border-[#FBBF24]/55 bg-[#0B152D]'
+                  : 'border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 hover:border-[#38BDF8]/45'
+              }`}
+            >
+              <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                <span className="font-medium">
+                  {isAr ? 'بانتظار المتابعة (New)' : 'New Inbound'}
+                </span>
+                <Sparkles className="h-4 w-4 text-[#FBBF24]" />
+              </div>
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+                  {newCount}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FBBF24]/15 text-[#FBBF24]">
+                  {isAr ? 'جديد' : 'Inbound'}
+                </span>
+              </div>
+            </button>
+
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+              <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                <span className="font-medium">
+                  {isAr ? 'نموذج / تجربة نشطة' : 'Preview & 14d Trial'}
+                </span>
+                <Tag className="h-4 w-4 text-[#7DD3FC]" />
+              </div>
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+                  {activeCount}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#14B8A6]/15 text-[#5EEAD4]">
+                  {isAr ? 'قيد المتابعة' : 'In pipeline'}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setStageFilter(stageFilter === 'paid' ? 'all' : 'paid')}
+              className={`text-start rounded-xl border p-4 transition-colors cursor-pointer ${
+                stageFilter === 'paid'
+                  ? 'border-[#34D399]/55 bg-[#0B152D]'
+                  : 'border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 hover:border-[#38BDF8]/45'
+              }`}
+            >
+              <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+                <span className="font-medium">
+                  {isAr ? 'تم التحويل لمدفوع' : 'Converted Paid'}
+                </span>
+                <CheckCircle2 className="h-4 w-4 text-[#34D399]" />
+              </div>
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+                  {paidCount}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#34D399]/15 text-[#34D399]">
+                  {leads.length > 0 ? `${Math.round((paidCount / leads.length) * 100)}%` : '0%'}
+                </span>
+              </div>
+            </button>
           </div>
 
+          {/* Split View: Dense List + Detail Panel */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <div className="lg:col-span-7 surface-card rounded-[20px] p-3.5 space-y-3">
+            <div className="lg:col-span-6 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'قائمة العملاء المحتملين' : 'Inbound Leads Queue'}
+                </h2>
+                <span className="text-[11px] text-[#94A3B8] tabular-nums">
+                  {filteredLeads.length} / {leads.length}
+                </span>
+              </div>
+
               <div className="relative">
-                <Search className="h-4 w-4 text-[#94A3B8] absolute top-3 inset-s-3" />
+                <Search className="h-3.5 w-3.5 text-[#64748B] absolute top-1/2 -translate-y-1/2 inset-s-3 pointer-events-none" />
                 <input
                   type="text"
                   value={search}
@@ -282,75 +365,93 @@ const LeadsCrmPage = () => {
                   placeholder={
                     isAr ? 'بحث بالاسم، الهاتف، كود ?ref، أو UTM...' : 'Search venue, phone, ref, UTM...'
                   }
-                  className="w-full min-h-[40px] rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] ps-9 pe-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                  className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] ps-8 pe-3 py-1.5 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
                 />
               </div>
 
-              <div className="space-y-2 max-h-[540px] overflow-y-auto pe-1">
-                {filteredLeads.map((lead) => (
-                  <button
-                    key={lead.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedLeadId(lead.id);
-                      setNoteDraft({ id: lead.id, text: lead.notes ?? '' });
-                    }}
-                    className={`w-full text-start p-3 rounded-xl border transition cursor-pointer ${
-                      selectedLead?.id === lead.id
-                        ? 'border-[#38BDF8]/55 bg-[#106BA3]/14 ring-1 ring-[#38BDF8]/25'
-                        : 'glass-obsidian-recessed hover:border-[rgba(255,255,255,0.18)]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#F8FAFC]">{lead.venueName}</span>
-                      <span
-                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${STAGE_BADGE_MAP[lead.stage]}`}
+              {filteredLeads.length === 0 ? (
+                <p className="text-xs text-[#94A3B8] py-8 text-center">
+                  {isAr ? 'لا توجد طلبات مطابقة' : 'No matching leads'}
+                </p>
+              ) : (
+                <div className="divide-y divide-[rgba(255,255,255,0.06)] max-h-[540px] overflow-y-auto pe-1">
+                  {filteredLeads.map((lead) => {
+                    const isSelected = selectedLead?.id === lead.id;
+                    return (
+                      <button
+                        key={lead.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedLeadId(lead.id);
+                          setNoteDraft({ id: lead.id, text: lead.notes ?? '' });
+                        }}
+                        className={`w-full text-start flex items-center justify-between gap-3 py-2.5 px-2 -mx-2 rounded-lg transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#38BDF8]/12'
+                            : 'hover:bg-[rgba(255,255,255,0.04)]'
+                        }`}
                       >
-                        {lead.stage}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-[#94A3B8]">
-                      <span>{lead.industry}</span>
-                      <span>·</span>
-                      <span>
-                        <LtrNumber variant="mono">{lead.branchesCount}</LtrNumber>{' '}
-                        {isAr ? 'فروع' : 'branches'}
-                      </span>
-                      <span>·</span>
-                      <LtrNumber variant="mono" className="text-[#7DD3FC]">
-                        {lead.sourcePage}
-                      </LtrNumber>
-                      {lead.refCode && (
-                        <span className="px-1.5 py-0.5 rounded bg-[#FBBF24]/14 border border-[#FBBF24]/30 text-[#FBBF24]">
-                          <LtrNumber variant="mono">?ref={lead.refCode}</LtrNumber>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`h-2 w-2 rounded-full shrink-0 ${STAGE_DOT_MAP[lead.stage]}`}
+                          />
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-[#F8FAFC] truncate">
+                              {lead.venueName}
+                            </p>
+                            <p className="text-[11px] text-[#94A3B8] truncate">
+                              {lead.industry} ·{' '}
+                              <LtrNumber variant="mono" className="tabular-nums">
+                                {lead.branchesCount}
+                              </LtrNumber>{' '}
+                              {isAr ? 'فروع' : 'br.'} ·{' '}
+                              <LtrNumber variant="mono" className="text-[#7DD3FC]">
+                                {lead.sourcePage}
+                              </LtrNumber>
+                              {lead.refCode && (
+                                <span className="ms-1.5 text-[#FBBF24]">
+                                  <LtrNumber variant="mono">?ref={lead.refCode}</LtrNumber>
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase shrink-0 ${STAGE_BADGE_MAP[lead.stage]}`}
+                        >
+                          {lead.stage}
                         </span>
-                      )}
-                    </div>
-                  </button>
-                ))}
-              </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
-            <div className="lg:col-span-5 surface-card rounded-[20px] p-5 space-y-4 text-xs">
+            <div className="lg:col-span-6 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-4 text-xs">
               {!selectedLead ? (
                 <p className="text-center text-[#94A3B8] py-12">
                   {isAr ? 'لا توجد طلبات مطابقة' : 'No matching leads'}
                 </p>
               ) : (
                 <>
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h2 className="text-base font-bold text-[#F8FAFC]">{selectedLead.venueName}</h2>
-                      <p className="text-[#94A3B8] mt-0.5">
+                  <div className="flex items-start justify-between gap-3 pb-3 border-b border-[rgba(255,255,255,0.08)]">
+                    <div className="min-w-0">
+                      <h2 className="text-sm font-bold text-[#F8FAFC] truncate">
+                        {selectedLead.venueName}
+                      </h2>
+                      <p className="text-[11px] text-[#94A3B8] mt-0.5">
                         {selectedLead.industry} ·{' '}
-                        <LtrNumber variant="mono">{selectedLead.branchesCount}</LtrNumber>{' '}
+                        <LtrNumber variant="mono" className="tabular-nums">
+                          {selectedLead.branchesCount}
+                        </LtrNumber>{' '}
                         {isAr ? 'فرع' : 'branch(es)'}
                       </p>
                     </div>
                     {selectedLead.brandColorHex && (
-                      <div className="flex items-center gap-1.5 rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#0B1226] px-2.5 py-1">
+                      <div className="flex items-center gap-1.5 rounded-lg border border-[rgba(255,255,255,0.10)] bg-[#050914] px-2 py-1 shrink-0">
                         <span
-                          className="h-3.5 w-3.5 rounded-full border border-[rgba(255,255,255,0.2)]"
+                          className="h-3 w-3 rounded-full border border-[rgba(255,255,255,0.2)]"
                           style={{ backgroundColor: selectedLead.brandColorHex }}
                         />
                         <LtrNumber variant="mono" className="text-[11px] text-[#CBD5E1]">
@@ -360,12 +461,12 @@ const LeadsCrmPage = () => {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5 glass-obsidian-recessed p-3.5">
+                  <div className="grid grid-cols-2 gap-3 rounded-lg border border-[rgba(255,255,255,0.07)] bg-[#050914]/70 p-3">
                     <div>
                       <span className="text-[11px] text-[#94A3B8] block">
                         {isAr ? 'المصدر' : 'Source Page'}
                       </span>
-                      <LtrNumber variant="mono" className="font-bold text-[#7DD3FC]">
+                      <LtrNumber variant="mono" className="font-semibold text-[#7DD3FC]">
                         {selectedLead.sourcePage}
                       </LtrNumber>
                     </div>
@@ -375,7 +476,7 @@ const LeadsCrmPage = () => {
                       </span>
                       <LtrNumber
                         variant="mono"
-                        className={`font-bold ${
+                        className={`font-semibold ${
                           selectedLead.selectedPlan === 'pro_brand'
                             ? 'text-[#F3D98B]'
                             : 'text-[#F8FAFC]'
@@ -393,20 +494,23 @@ const LeadsCrmPage = () => {
                     <div>
                       <span className="text-[11px] text-[#94A3B8] block">UTM</span>
                       <LtrNumber variant="mono" className="text-[#CBD5E1]">
-                        {[selectedLead.utmSource, selectedLead.utmCampaign].filter(Boolean).join(' / ') ||
-                          '—'}
+                        {[selectedLead.utmSource, selectedLead.utmCampaign]
+                          .filter(Boolean)
+                          .join(' / ') || '—'}
                       </LtrNumber>
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <span className="text-[11px] font-bold text-[#94A3B8] block">
+                    <span className="text-[11px] font-semibold text-[#94A3B8] block">
                       {isAr ? 'مرحلة التحويل (Pipeline Stage)' : 'Pipeline Stage'}
                     </span>
                     <Select
                       disabled={!canEdit}
                       value={selectedLead.stage}
-                      onChange={(val) => void handleStageChange(selectedLead, val as WebsiteLeadStage)}
+                      onChange={(val) =>
+                        void handleStageChange(selectedLead, val as WebsiteLeadStage)
+                      }
                       options={[
                         { value: 'new', label: 'New' },
                         { value: 'preview_built', label: 'Preview Built' },
@@ -418,7 +522,7 @@ const LeadsCrmPage = () => {
                   </div>
 
                   <div className="space-y-1.5">
-                    <span className="text-[11px] font-bold text-[#94A3B8] block">
+                    <span className="text-[11px] font-semibold text-[#94A3B8] block">
                       {isAr ? 'ملاحظات المبيعات والـ Onboarding' : 'Sales & Onboarding Notes'}
                     </span>
                     <textarea
@@ -430,8 +534,25 @@ const LeadsCrmPage = () => {
                           : (selectedLead.notes ?? '')
                       }
                       onChange={(e) => setNoteDraft({ id: selectedLead.id, text: e.target.value })}
-                      className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                      className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-2 text-xs text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
                     />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[rgba(255,255,255,0.08)]">
+                    <a
+                      href={`https://wa.me/${selectedLead.phone.replace(/\D/g, '')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-whatsapp-solid inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      <span>
+                        {isAr ? 'واتساب' : 'WhatsApp'} (
+                        <LtrNumber variant="mono">{selectedLead.phone}</LtrNumber>)
+                      </span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+
                     {canEdit && (
                       <button
                         type="button"
@@ -449,27 +570,11 @@ const LeadsCrmPage = () => {
                           );
                           showToast(isAr ? 'تم حفظ الملاحظات' : 'Notes saved', 'success');
                         }}
-                        className="btn-primary min-h-[38px] rounded-xl px-4 py-1.5 font-bold cursor-pointer"
+                        className="btn-primary inline-flex items-center rounded-lg px-3.5 py-1.5 text-xs font-bold cursor-pointer"
                       >
                         {isAr ? 'حفظ الملاحظات' : 'Save Notes'}
                       </button>
                     )}
-                  </div>
-
-                  <div className="pt-2 border-t border-[rgba(255,255,255,0.08)]">
-                    <a
-                      href={`https://wa.me/${selectedLead.phone.replace(/\D/g, '')}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-whatsapp-solid min-h-[42px] inline-flex items-center gap-2 rounded-xl px-4 py-2 font-bold"
-                    >
-                      <MessageCircle className="h-4 w-4" />
-                      <span>
-                        {isAr ? 'مراسلة عبر واتساب' : 'WhatsApp'}{' '}
-                        (<LtrNumber variant="mono">{selectedLead.phone}</LtrNumber>)
-                      </span>
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
                   </div>
                 </>
               )}

@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Copy,
+  Image as ImageIcon,
   Plus,
   RefreshCw,
   Save,
@@ -27,6 +28,9 @@ import Select from '../../../src/components/ui/Select';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
 import { lintMediaAsset } from '../../../src/utils/brandComplianceLinter';
 import type { MediaAssetItem, SeoOverrideItem } from '../../../src/types/superAdmin';
+
+const INPUT_CLASS =
+  'w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#0B1226] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8] transition-colors';
 
 const SeoMediaPage = () => {
   const { locale } = useTranslation();
@@ -114,7 +118,7 @@ const SeoMediaPage = () => {
       accessorKey: 'statusCode',
       sortable: true,
       cell: ({ row: r }) => (
-        <span className="px-2 py-0.5 rounded bg-[#FBBF24]/14 border border-[#FBBF24]/30 text-[#FBBF24] font-bold">
+        <span className="px-2 py-0.5 rounded-full bg-[#FBBF24]/14 text-[#FBBF24] text-[11px] font-semibold tabular-nums">
           <LtrNumber variant="mono">{r.statusCode}</LtrNumber>
         </span>
       ),
@@ -144,7 +148,7 @@ const SeoMediaPage = () => {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title={isAr ? 'الـ SEO، التحويلات (301/302)، ومكتبة الوسائط' : 'SEO Overrides, Redirects & Media Library'}
         subtitle={
@@ -154,29 +158,64 @@ const SeoMediaPage = () => {
         }
         icon={SearchCode}
         iconVariant="primary"
+        badges={[
+          {
+            text:
+              tab === 'seo'
+                ? `${effectiveSeo.length} routes`
+                : tab === 'redirects'
+                  ? `${redirects.length} rules`
+                  : `${mediaAssets.length} assets`,
+            variant: 'cyan',
+          },
+        ]}
       />
 
       {tab === 'seo' && (
         <div className="space-y-4 text-xs">
           {effectiveSeo.map((seo) => (
-            <div key={seo.id} className="surface-card rounded-[20px] p-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <div
+              key={seo.id}
+              className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
                 <LtrNumber variant="mono" className="font-bold text-sm text-[#7DD3FC]">
                   {seo.routePath}
                 </LtrNumber>
-                <label className="inline-flex items-center gap-1.5 font-semibold text-[#CBD5E1] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    disabled={!canEdit}
-                    checked={seo.noindex}
-                    onChange={(e) =>
-                      setSeoDrafts((p) => ({ ...p, [seo.id]: { ...seo, noindex: e.target.checked } }))
-                    }
-                    className="accent-[#188AC2]"
-                  />
-                  <span>noindex</span>
-                </label>
+                <div className="flex items-center gap-3">
+                  <label className="inline-flex items-center gap-1.5 font-semibold text-[#CBD5E1] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      disabled={!canEdit}
+                      checked={seo.noindex}
+                      onChange={(e) =>
+                        setSeoDrafts((p) => ({ ...p, [seo.id]: { ...seo, noindex: e.target.checked } }))
+                      }
+                      className="accent-[#188AC2]"
+                    />
+                    <span>noindex</span>
+                  </label>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await dispatch(saveSeoOverrideThunk(seo));
+                        showToast(
+                          isAr
+                            ? `تم حفظ SEO لـ ${seo.routePath} وتحديث site:seo`
+                            : `Saved & revalidated ${seo.routePath}`,
+                          'success'
+                        );
+                      }}
+                      className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      <span>{isAr ? 'حفظ وتحديث site:seo' : 'Save & Revalidate'}</span>
+                    </button>
+                  )}
+                </div>
               </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <input
                   type="text"
@@ -187,7 +226,7 @@ const SeoMediaPage = () => {
                     setSeoDrafts((p) => ({ ...p, [seo.id]: { ...seo, titleAr: e.target.value } }))
                   }
                   placeholder="Title AR"
-                  className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 font-semibold text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                  className={`${INPUT_CLASS} font-semibold`}
                 />
                 <input
                   type="text"
@@ -198,7 +237,7 @@ const SeoMediaPage = () => {
                     setSeoDrafts((p) => ({ ...p, [seo.id]: { ...seo, titleEn: e.target.value } }))
                   }
                   placeholder="Title EN"
-                  className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 font-semibold text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                  className={`${INPUT_CLASS} font-semibold`}
                 />
                 <textarea
                   rows={2}
@@ -208,7 +247,7 @@ const SeoMediaPage = () => {
                   onChange={(e) =>
                     setSeoDrafts((p) => ({ ...p, [seo.id]: { ...seo, descriptionAr: e.target.value } }))
                   }
-                  className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#CBD5E1] outline-none focus:border-[#38BDF8]"
+                  className={`${INPUT_CLASS} text-[#CBD5E1]`}
                 />
                 <textarea
                   rows={2}
@@ -218,9 +257,10 @@ const SeoMediaPage = () => {
                   onChange={(e) =>
                     setSeoDrafts((p) => ({ ...p, [seo.id]: { ...seo, descriptionEn: e.target.value } }))
                   }
-                  className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#CBD5E1] outline-none focus:border-[#38BDF8]"
+                  className={`${INPUT_CLASS} text-[#CBD5E1]`}
                 />
               </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <input
                   type="text"
@@ -231,7 +271,7 @@ const SeoMediaPage = () => {
                     setSeoDrafts((p) => ({ ...p, [seo.id]: { ...seo, ogImageUrl: e.target.value } }))
                   }
                   placeholder="/og/route-og.jpg"
-                  className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                  className={`${INPUT_CLASS} num-mono`}
                 />
                 <input
                   type="text"
@@ -242,25 +282,9 @@ const SeoMediaPage = () => {
                     setSeoDrafts((p) => ({ ...p, [seo.id]: { ...seo, jsonLdExtra: e.target.value } }))
                   }
                   placeholder="Optional JSON-LD snippet"
-                  className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                  className={`${INPUT_CLASS} num-mono`}
                 />
               </div>
-              {canEdit && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await dispatch(saveSeoOverrideThunk(seo));
-                    showToast(
-                      isAr ? `تم حفظ SEO لـ ${seo.routePath} وتحديث site:seo` : `Saved & revalidated ${seo.routePath}`,
-                      'success'
-                    );
-                  }}
-                  className="btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-bold cursor-pointer"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  <span>{isAr ? 'حفظ وتحديث site:seo' : 'Save & Revalidate site:seo'}</span>
-                </button>
-              )}
             </div>
           ))}
         </div>
@@ -269,14 +293,14 @@ const SeoMediaPage = () => {
       {tab === 'redirects' && (
         <div className="space-y-4 text-xs">
           {canEdit && (
-            <div className="surface-card rounded-[20px] p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-center">
               <input
                 type="text"
                 dir="ltr"
                 value={srcPath}
                 onChange={(e) => setSrcPath(e.target.value)}
                 placeholder="/old-path"
-                className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                className={`${INPUT_CLASS} num-mono`}
               />
               <input
                 type="text"
@@ -284,7 +308,7 @@ const SeoMediaPage = () => {
                 value={dstPath}
                 onChange={(e) => setDstPath(e.target.value)}
                 placeholder="/new-path"
-                className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                className={`${INPUT_CLASS} num-mono`}
               />
               <Select
                 value={redirectCode}
@@ -315,7 +339,7 @@ const SeoMediaPage = () => {
                   setDstPath('');
                   showToast(isAr ? 'تمت إضافة التحويل' : 'Redirect saved', 'success');
                 }}
-                className="btn-primary min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 font-bold cursor-pointer"
+                className="btn-primary inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>{isAr ? 'إضافة تحويل' : 'Add Redirect'}</span>
@@ -340,19 +364,22 @@ const SeoMediaPage = () => {
       )}
 
       {tab === 'media' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start text-xs">
           {canEdit && (
-            <div className="lg:col-span-5 surface-card rounded-[20px] p-5 space-y-3">
-              <h2 className="text-sm font-bold text-[#F8FAFC]">
-                {isAr ? 'تسجيل ملف وسائط جديد' : 'Register Media Asset'}
-              </h2>
+            <div className="lg:col-span-5 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 space-y-3">
+              <div className="flex items-center justify-between pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'تسجيل ملف وسائط جديد' : 'Register Media Asset'}
+                </h2>
+              </div>
+
               <input
                 type="text"
                 dir="ltr"
                 value={assetName}
                 onChange={(e) => setAssetName(e.target.value)}
                 placeholder="hero-banner.webp"
-                className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                className={`${INPUT_CLASS} num-mono`}
               />
               <input
                 type="text"
@@ -360,7 +387,7 @@ const SeoMediaPage = () => {
                 value={assetUrl}
                 onChange={(e) => setAssetUrl(e.target.value)}
                 placeholder="https://cdn.mot7km.store/..."
-                className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
+                className={`${INPUT_CLASS} num-mono`}
               />
               <div className="grid grid-cols-2 gap-2">
                 <Select
@@ -390,26 +417,26 @@ const SeoMediaPage = () => {
                   value={assetWidth}
                   onChange={(e) => setAssetWidth(Number(e.target.value))}
                   placeholder="Width"
-                  className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-1.5 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                  className={`${INPUT_CLASS} num-mono tabular-nums`}
                 />
                 <input
                   type="number"
                   value={assetHeight}
                   onChange={(e) => setAssetHeight(Number(e.target.value))}
                   placeholder="Height"
-                  className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-1.5 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                  className={`${INPUT_CLASS} num-mono tabular-nums`}
                 />
                 <input
                   type="number"
                   value={assetSizeKb}
                   onChange={(e) => setAssetSizeKb(Number(e.target.value))}
                   placeholder="KB"
-                  className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-2.5 py-1.5 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                  className={`${INPUT_CLASS} num-mono tabular-nums`}
                 />
               </div>
 
-              <div className="glass-obsidian-recessed p-3 space-y-1">
-                <div className="flex items-center gap-1.5 font-bold text-[#F8FAFC]">
+              <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#0B1226]/70 p-3 space-y-1">
+                <div className="flex items-center gap-1.5 font-semibold text-[#F8FAFC]">
                   {assetIssues.length === 0 ? (
                     <CheckCircle2 className="h-3.5 w-3.5 text-[#14B8A6]" />
                   ) : (
@@ -442,7 +469,7 @@ const SeoMediaPage = () => {
                   setAssetUrl('');
                   showToast(isAr ? 'تمت إضافة الملف للمكتبة' : 'Media asset registered', 'success');
                 }}
-                className="btn-primary min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 rounded-xl py-2 font-bold cursor-pointer"
+                className="btn-primary w-full inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold cursor-pointer"
               >
                 <Save className="h-3.5 w-3.5" />
                 <span>{isAr ? 'إضافة إلى المكتبة' : 'Add Media Asset'}</span>
@@ -450,33 +477,55 @@ const SeoMediaPage = () => {
             </div>
           )}
 
-          <div className="lg:col-span-7 space-y-2.5">
-            {mediaAssets.map((m) => (
-              <div
-                key={m.id}
-                className="surface-card rounded-[20px] p-4 flex flex-wrap items-center justify-between gap-2"
-              >
-                <div>
-                  <p className="font-bold text-[#F8FAFC]">{m.filename}</p>
-                  <p className="text-[11px] text-[#94A3B8] mt-0.5">
-                    <LtrNumber variant="mono">
-                      {m.usageTag} · {m.mimeType} · {m.width}×{m.height} · {m.sizeKb} KB
-                    </LtrNumber>
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(m.url);
-                    showToast(isAr ? 'تم نسخ رابط الملف' : 'URL copied', 'info');
-                  }}
-                  className="btn-secondary min-h-[36px] inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-semibold cursor-pointer"
-                >
-                  <Copy className="h-3.5 w-3.5 text-[#7DD3FC]" />
-                  <span>{isAr ? 'نسخ URL' : 'Copy URL'}</span>
-                </button>
+          <div
+            className={`${canEdit ? 'lg:col-span-7' : 'lg:col-span-12'} rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4`}
+          >
+            <div className="flex items-center justify-between pb-2.5 mb-1 border-b border-[rgba(255,255,255,0.08)]">
+              <div className="flex items-center gap-2">
+                <ImageIcon className="h-4 w-4 text-[#38BDF8]" />
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'ملفات الوسائط المسجلة' : 'Registered Media Assets'}
+                </h2>
               </div>
-            ))}
+              <span className="text-[11px] text-[#94A3B8] tabular-nums">
+                {mediaAssets.length} {isAr ? 'ملف' : 'files'}
+              </span>
+            </div>
+
+            {mediaAssets.length === 0 ? (
+              <p className="text-xs text-[#94A3B8] py-8 text-center">
+                {isAr ? 'لا توجد ملفات وسائط' : 'No media assets registered'}
+              </p>
+            ) : (
+              <div className="divide-y divide-[rgba(255,255,255,0.06)]">
+                {mediaAssets.map((m) => (
+                  <div
+                    key={m.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 px-2 -mx-2 rounded-lg hover:bg-[rgba(255,255,255,0.04)] transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#F8FAFC] truncate">{m.filename}</p>
+                      <p className="text-[11px] text-[#94A3B8] mt-0.5 tabular-nums">
+                        <LtrNumber variant="mono">
+                          {m.usageTag} · {m.mimeType} · {m.width}×{m.height} · {m.sizeKb} KB
+                        </LtrNumber>
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(m.url);
+                        showToast(isAr ? 'تم نسخ رابط الملف' : 'URL copied', 'info');
+                      }}
+                      className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer shrink-0"
+                    >
+                      <Copy className="h-3.5 w-3.5 text-[#7DD3FC]" />
+                      <span>{isAr ? 'نسخ URL' : 'Copy URL'}</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -41,10 +41,7 @@ import {
   upsertExpenseThunk,
 } from '../../../src/store/slices/superAdminSlice';
 import { PageHeader } from '../../../src/components/common/header';
-import { TelemetryKpiCard } from '../../../src/components/common/kpi/TelemetryKpiCard';
 import { useToast } from '../../../src/components/common/useToast';
-import { SpotlightCard } from '../../../src/components/ui/SpotlightCard';
-import { LtrNumber } from '../../../src/components/ui/LtrNumber';
 import { DataTable, type DataTableColumn } from '../../../src/components/common/table';
 import Select from '../../../src/components/ui/Select';
 import type { ExpenseCategory, MonthlyExpenseItem } from '../../../src/types/superAdmin';
@@ -85,9 +82,9 @@ const CYCLE_LABELS: Record<MonthlyExpenseItem['billingCycle'], { en: string; ar:
 const CHART_COLORS = ['#38BDF8', '#5EEAD4', '#818CF8', '#FBBF24', '#FDA4AF'];
 
 const TOOLTIP_STYLE = {
-  backgroundColor: '#0F172A',
-  border: '1px solid rgba(56, 189, 248, 0.28)',
-  borderRadius: '12px',
+  backgroundColor: '#0B1226',
+  border: '1px solid rgba(255, 255, 255, 0.14)',
+  borderRadius: '8px',
   color: '#F8FAFC',
   fontSize: '12px',
 };
@@ -247,12 +244,12 @@ const ExpensesPage = () => {
   if (!monthlyCosts) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-24 rounded-[20px] bg-[rgba(248,250,252,0.06)] border border-[rgba(255,255,255,0.08)]" />
+        <div className="h-24 rounded-xl bg-[rgba(248,250,252,0.06)] border border-[rgba(255,255,255,0.08)]" />
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="h-36 rounded-[18px] bg-[rgba(248,250,252,0.06)] border border-[rgba(255,255,255,0.08)]"
+              className="h-28 rounded-xl bg-[rgba(248,250,252,0.06)] border border-[rgba(255,255,255,0.08)]"
             />
           ))}
         </div>
@@ -344,7 +341,7 @@ const ExpensesPage = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title={isAr ? 'التكاليف والإيرادات' : 'Costs & Revenue'}
         subtitle={
@@ -376,7 +373,7 @@ const ExpensesPage = () => {
           <button
             type="button"
             onClick={openAddModal}
-            className="btn-primary min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
+            className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>{isAr ? 'إضافة مصروف' : 'Add Expense'}</span>
@@ -384,222 +381,283 @@ const ExpensesPage = () => {
         )}
       </PageHeader>
 
-      {/* 4 Top Executive Financial KPIs */}
+      {/* 4 Top Dense Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <TelemetryKpiCard
-          title={isAr ? 'إجمالي المصاريف الشهرية' : 'Total Monthly Costs'}
-          value={`${totalCostsEgp.toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`}
-          subValue={`$${monthlyCosts.totalUsd.toFixed(2)} USD · ${items.length} ${isAr ? 'بنود' : 'items'}`}
-          icon={Receipt}
-          variant="warning"
-          footer={{
-            label: isAr ? 'نسبة المصاريف للإيراد' : 'Cost / Revenue ratio',
-            value: `${costRatioPct}%`,
-          }}
-          isActive={activeTab === 'costs'}
+        <button
+          type="button"
           onClick={() => setActiveTab('costs')}
-        />
+          className={`text-start rounded-xl border p-4 transition-colors cursor-pointer ${
+            activeTab === 'costs'
+              ? 'border-[#38BDF8]/55 bg-[#070D1D]'
+              : 'border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 hover:border-[#38BDF8]/45'
+          }`}
+        >
+          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+            <span className="font-medium">
+              {isAr ? 'إجمالي المصاريف الشهرية' : 'Total Monthly Costs'}
+            </span>
+            <Receipt className="h-4 w-4 text-[#FBBF24]" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+              {totalCostsEgp.toLocaleString()}{' '}
+              <span className="text-xs font-semibold text-[#94A3B8]">
+                {isAr ? 'ج.م' : 'EGP'}
+              </span>
+            </span>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FBBF24]/15 text-[#FBBF24] tabular-nums">
+              {costRatioPct}%
+            </span>
+          </div>
+          <p className="mt-1.5 text-xs text-[#94A3B8] tabular-nums">
+            ${monthlyCosts.totalUsd.toFixed(2)} USD · {items.length} {isAr ? 'بنود' : 'items'}
+          </p>
+        </button>
 
-        <TelemetryKpiCard
-          title={isAr ? 'الإيراد الشهري (MRR)' : 'Monthly Revenue (MRR)'}
-          value={`${mrrEgp.toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`}
-          subValue={`ARR: ${arrEgp.toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`}
-          icon={TrendingUp}
-          variant="success"
-          badge={{
-            text: `${paidTenants} ${isAr ? 'مدفوع' : 'paid'}`,
-            trend: 'up',
-          }}
-          footer={{
-            label: isAr ? 'متوسط العائد/مطعم' : 'ARPU (Paid)',
-            value: `${arpuEgp.toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`,
-          }}
-          isActive={activeTab === 'revenue'}
+        <button
+          type="button"
           onClick={() => setActiveTab('revenue')}
-        />
+          className={`text-start rounded-xl border p-4 transition-colors cursor-pointer ${
+            activeTab === 'revenue'
+              ? 'border-[#38BDF8]/55 bg-[#070D1D]'
+              : 'border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 hover:border-[#38BDF8]/45'
+          }`}
+        >
+          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+            <span className="font-medium">
+              {isAr ? 'الإيراد الشهري (MRR)' : 'Monthly Revenue (MRR)'}
+            </span>
+            <TrendingUp className="h-4 w-4 text-[#5EEAD4]" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+              {mrrEgp.toLocaleString()}{' '}
+              <span className="text-xs font-semibold text-[#94A3B8]">
+                {isAr ? 'ج.م' : 'EGP'}
+              </span>
+            </span>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#14B8A6]/15 text-[#5EEAD4] tabular-nums">
+              {paidTenants} {isAr ? 'مدفوع' : 'paid'}
+            </span>
+          </div>
+          <p className="mt-1.5 text-xs text-[#94A3B8] tabular-nums">
+            ARR: {arrEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'} · ARPU {arpuEgp.toLocaleString()}
+          </p>
+        </button>
 
-        <TelemetryKpiCard
-          title={isAr ? 'صافي الربح & ROI' : 'Net Profit & ROI'}
-          value={`${netProfitEgp.toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`}
-          subValue={`ROI: ${operatingRoiPct.toLocaleString()}% · ${coverageMultiple}x ${isAr ? 'تغطية' : 'coverage'}`}
-          icon={BarChart3}
-          variant={netProfitEgp >= 0 ? 'primary' : 'destructive'}
-          progress={{ value: Math.max(0, Math.min(100, netMarginPct)) }}
-          footer={{
-            label: isAr ? 'هامش الربح الصافي' : 'Net Margin',
-            value: `${netMarginPct}%`,
-          }}
-          isActive={activeTab === 'analysis'}
+        <button
+          type="button"
           onClick={() => setActiveTab('analysis')}
-        />
+          className={`text-start rounded-xl border p-4 transition-colors cursor-pointer ${
+            activeTab === 'analysis'
+              ? 'border-[#38BDF8]/55 bg-[#070D1D]'
+              : 'border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 hover:border-[#38BDF8]/45'
+          }`}
+        >
+          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+            <span className="font-medium">{isAr ? 'صافي الربح & ROI' : 'Net Profit & ROI'}</span>
+            <BarChart3 className="h-4 w-4 text-[#38BDF8]" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+              {netProfitEgp.toLocaleString()}{' '}
+              <span className="text-xs font-semibold text-[#94A3B8]">
+                {isAr ? 'ج.م' : 'EGP'}
+              </span>
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums ${
+                netProfitEgp >= 0
+                  ? 'bg-[#38BDF8]/15 text-[#7DD3FC]'
+                  : 'bg-[#F43F5E]/15 text-[#FDA4AF]'
+              }`}
+            >
+              {netMarginPct}%
+            </span>
+          </div>
+          <p className="mt-1.5 text-xs text-[#94A3B8] tabular-nums">
+            ROI: {operatingRoiPct.toLocaleString()}% · {coverageMultiple}x{' '}
+            {isAr ? 'تغطية' : 'coverage'}
+          </p>
+        </button>
 
-        <TelemetryKpiCard
-          title={isAr ? 'تكلفة الذكاء الاصطناعي' : 'AI Importer Share'}
-          value={`${monthlyCosts.aiCostEgp.toLocaleString()} ${isAr ? 'ج.م' : 'EGP'}`}
-          subValue={isAr ? `${aiSharePct}% من المصاريف` : `${aiSharePct}% of monthly costs`}
-          icon={Sparkles}
-          variant="cyan"
-          progress={{ value: aiSharePct }}
-          footer={{
-            label: isAr ? 'مراقب الـ AI' : 'AI Monitor',
-            value: isAr ? 'فتح' : 'Open',
-          }}
+        <button
+          type="button"
           onClick={() => navigate('/ai-imports')}
-        />
+          className="text-start rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 hover:border-[#38BDF8]/45 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+            <span className="font-medium">
+              {isAr ? 'تكلفة الذكاء الاصطناعي' : 'AI Importer Share'}
+            </span>
+            <Sparkles className="h-4 w-4 text-[#7DD3FC]" />
+          </div>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums">
+              {monthlyCosts.aiCostEgp.toLocaleString()}{' '}
+              <span className="text-xs font-semibold text-[#94A3B8]">
+                {isAr ? 'ج.م' : 'EGP'}
+              </span>
+            </span>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#38BDF8]/15 text-[#7DD3FC] tabular-nums">
+              {aiSharePct}%
+            </span>
+          </div>
+          <p className="mt-1.5 text-xs text-[#94A3B8]">
+            {isAr ? `${aiSharePct}% من المصاريف` : `${aiSharePct}% of monthly costs`}
+          </p>
+        </button>
       </div>
 
-      {/* ─── SECTION 1: COSTS & EXPENSES (BALANCED SUMMARY + FULL-WIDTH LIST) ─ */}
+      {/* ─── SECTION 1: COSTS & EXPENSES ─────────────────────────────────────── */}
       {activeTab === 'costs' && (
-        <div className="space-y-5">
-          {/* Top Balanced Summary Row */}
+        <div className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-            <SpotlightCard variant="sky" className="lg:col-span-5 h-full">
-              <div className="p-5 h-full flex flex-col justify-between gap-3">
+            <div className="lg:col-span-5 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 flex flex-col justify-between gap-3">
+              <div className="pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
                 <h2 className="text-sm font-bold text-[#F8FAFC]">
                   {isAr ? 'توزيع المصاريف الشهرية' : 'Monthly Cost Distribution'}
                 </h2>
+              </div>
 
-                <div className="flex flex-col sm:flex-row items-center gap-4">
-                  <div className="h-44 w-44 shrink-0">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={costChartData}
-                          dataKey="cost"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={44}
-                          outerRadius={72}
-                          paddingAngle={3}
-                        >
-                          {costChartData.map((_, idx) => (
-                            <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          contentStyle={TOOLTIP_STYLE}
-                          formatter={(val) => [
-                            `${Number(val).toLocaleString()} EGP`,
-                            isAr ? 'التكلفة' : 'Cost',
-                          ]}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
+              <div className="flex flex-col sm:flex-row items-center gap-4 my-auto">
+                <div className="h-44 w-44 shrink-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={costChartData}
+                        dataKey="cost"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={42}
+                        outerRadius={68}
+                        paddingAngle={3}
+                      >
+                        {costChartData.map((_, idx) => (
+                          <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        contentStyle={TOOLTIP_STYLE}
+                        formatter={(val) => [
+                          `${Number(val).toLocaleString()} EGP`,
+                          isAr ? 'التكلفة' : 'Cost',
+                        ]}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
 
-                  <div className="flex-1 w-full space-y-2">
-                    {items.map((item, idx) => {
-                      const share = Math.round(
-                        (item.monthlyCostEgp / Math.max(1, totalCostsEgp)) * 100
-                      );
-                      return (
-                        <div
-                          key={item.id}
-                          className="flex items-center justify-between gap-2 text-xs"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span
-                              className="h-2.5 w-2.5 rounded-full shrink-0"
-                              style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }}
-                            />
-                            <span className="text-[#CBD5E1] truncate">
-                              {isAr ? CATEGORY_LABELS[item.category].ar : CATEGORY_LABELS[item.category].en}
-                            </span>
-                          </div>
-                          <span className="font-mono font-bold text-[#F8FAFC] shrink-0">
-                            {share}%
+                <div className="flex-1 w-full divide-y divide-[rgba(255,255,255,0.06)] text-xs">
+                  {items.map((item, idx) => {
+                    const share = Math.round(
+                      (item.monthlyCostEgp / Math.max(1, totalCostsEgp)) * 100
+                    );
+                    return (
+                      <div key={item.id} className="flex items-center justify-between gap-2 py-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }}
+                          />
+                          <span className="text-[#CBD5E1] truncate">
+                            {isAr
+                              ? CATEGORY_LABELS[item.category].ar
+                              : CATEGORY_LABELS[item.category].en}
                           </span>
                         </div>
-                      );
-                    })}
-                  </div>
+                        <span className="font-mono font-bold text-[#F8FAFC] tabular-nums shrink-0">
+                          {share}%
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
-            </SpotlightCard>
+            </div>
 
-            <SpotlightCard variant="default" className="lg:col-span-7 h-full">
-              <div className="p-5 h-full flex flex-col justify-between gap-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-sm font-bold text-[#F8FAFC]">
-                      {isAr ? 'هيكل المصاريف الثابتة والمتغيرة' : 'Burn Structure & Cost Drivers'}
-                    </h2>
-                    <p className="text-[11px] text-[#94A3B8]">
-                      {isAr
-                        ? 'فصل التكاليف الثابتة الشهرية عن التكاليف المرتبطة بالاستهلاك.'
-                        : 'Fixed monthly baseline separated from usage-based variable spend.'}
-                    </p>
-                  </div>
-                  <span className="text-xs font-mono font-bold text-[#5EEAD4]">
-                    {totalCostsEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'} · ${monthlyCosts.totalUsd.toFixed(2)}
-                  </span>
+            <div className="lg:col-span-7 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 flex flex-col justify-between gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+                <div>
+                  <h2 className="text-sm font-bold text-[#F8FAFC]">
+                    {isAr ? 'هيكل المصاريف الثابتة والمتغيرة' : 'Burn Structure & Cost Drivers'}
+                  </h2>
+                  <p className="text-[11px] text-[#94A3B8]">
+                    {isAr
+                      ? 'فصل التكاليف الثابتة الشهرية عن التكاليف المرتبطة بالاستهلاك.'
+                      : 'Fixed monthly baseline separated from usage-based variable spend.'}
+                  </p>
                 </div>
+                <span className="text-xs font-mono font-bold text-[#5EEAD4] tabular-nums">
+                  {totalCostsEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'} · $
+                  {monthlyCosts.totalUsd.toFixed(2)}
+                </span>
+              </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="glass-obsidian-recessed rounded-xl p-3.5 space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#94A3B8]">
-                        {isAr ? 'مصاريف ثابتة' : 'Fixed Baseline'}
-                      </span>
-                      <span className="font-mono font-bold text-[#7DD3FC]">
-                        {fixedCostsEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full rounded-full bg-[#050914] overflow-hidden">
-                      <div
-                        className="h-full bg-[#38BDF8]"
-                        style={{
-                          width: `${Math.round((fixedCostsEgp / Math.max(1, totalCostsEgp)) * 100)}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="glass-obsidian-recessed rounded-xl p-3.5 space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#94A3B8]">
-                        {isAr ? 'حسب الاستهلاك (AI / Ops)' : 'Usage-Based'}
-                      </span>
-                      <span className="font-mono font-bold text-[#5EEAD4]">
-                        {variableCostsEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full rounded-full bg-[#050914] overflow-hidden">
-                      <div
-                        className="h-full bg-[#5EEAD4]"
-                        style={{
-                          width: `${Math.round((variableCostsEgp / Math.max(1, totalCostsEgp)) * 100)}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {topExpense && (
-                  <div className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#060B18] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <DollarSign className="h-4 w-4 text-[#FBBF24] shrink-0" />
-                      <span className="text-[#94A3B8]">
-                        {isAr ? 'أكبر بند تكلفة:' : 'Top cost driver:'}
-                      </span>
-                      <span className="font-bold text-[#F8FAFC] truncate">
-                        {isAr ? topExpense.nameAr : topExpense.nameEn}
-                      </span>
-                    </div>
-                    <span className="font-mono font-bold text-[#FBBF24]">
-                      {topExpense.monthlyCostEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'} (
-                      {Math.round((topExpense.monthlyCostEgp / Math.max(1, totalCostsEgp)) * 100)}%)
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-3.5 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[#94A3B8]">
+                      {isAr ? 'مصاريف ثابتة' : 'Fixed Baseline'}
+                    </span>
+                    <span className="font-mono font-bold text-[#7DD3FC] tabular-nums">
+                      {fixedCostsEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
                     </span>
                   </div>
-                )}
+                  <div className="h-1.5 w-full rounded-full bg-[#070D1D] overflow-hidden">
+                    <div
+                      className="h-full bg-[#38BDF8]"
+                      style={{
+                        width: `${Math.round((fixedCostsEgp / Math.max(1, totalCostsEgp)) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-3.5 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[#94A3B8]">
+                      {isAr ? 'حسب الاستهلاك (AI / Ops)' : 'Usage-Based'}
+                    </span>
+                    <span className="font-mono font-bold text-[#5EEAD4] tabular-nums">
+                      {variableCostsEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-[#070D1D] overflow-hidden">
+                    <div
+                      className="h-full bg-[#5EEAD4]"
+                      style={{
+                        width: `${Math.round((variableCostsEgp / Math.max(1, totalCostsEgp)) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
               </div>
-            </SpotlightCard>
+
+              {topExpense && (
+                <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <DollarSign className="h-4 w-4 text-[#FBBF24] shrink-0" />
+                    <span className="text-[#94A3B8]">
+                      {isAr ? 'أكبر بند تكلفة:' : 'Top cost driver:'}
+                    </span>
+                    <span className="font-semibold text-[#F8FAFC] truncate">
+                      {isAr ? topExpense.nameAr : topExpense.nameEn}
+                    </span>
+                  </div>
+                  <span className="font-mono font-bold text-[#FBBF24] tabular-nums">
+                    {topExpense.monthlyCostEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'} (
+                    {Math.round((topExpense.monthlyCostEgp / Math.max(1, totalCostsEgp)) * 100)}%)
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Full-Width All Monthly Expenses List (Scales to any item count with inline details) */}
-          <div className="surface-card rounded-[20px] p-5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[rgba(255,255,255,0.08)]">
+          {/* Full-Width All Monthly Expenses List (Dense py-2.5 divided rows) */}
+          <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-1 border-b border-[rgba(255,255,255,0.08)]">
               <div>
                 <h2 className="text-sm font-bold text-[#F8FAFC]">
                   {isAr ? 'جميع بنود التكاليف الشهرية' : 'All Monthly Expenses'}
@@ -610,68 +668,68 @@ const ExpensesPage = () => {
                     : 'Every expense with usage, cost share, and direct edit/delete actions.'}
                 </p>
               </div>
-              <span className="text-xs font-mono text-[#94A3B8]">
+              <span className="text-xs font-mono text-[#94A3B8] tabular-nums">
                 {items.length} {isAr ? 'بنود' : 'items'}
               </span>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="divide-y divide-[rgba(255,255,255,0.06)]">
               {items.map((item, idx) => {
                 const Icon = EXPENSE_ICON_MAP[item.category];
-                const share = Math.round((item.monthlyCostEgp / Math.max(1, totalCostsEgp)) * 100);
+                const share = Math.round(
+                  (item.monthlyCostEgp / Math.max(1, totalCostsEgp)) * 100
+                );
                 const isExpanded = expandedId === item.id;
 
                 return (
-                  <div
-                    key={item.id}
-                    className="glass-obsidian-recessed rounded-2xl p-4 space-y-3 border border-[rgba(255,255,255,0.08)]"
-                  >
+                  <div key={item.id} className="py-2.5 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <span
-                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          className="h-2 w-2 rounded-full shrink-0"
                           style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }}
                         />
-                        <div className="h-9 w-9 rounded-xl bg-[#38BDF8]/12 border border-[#38BDF8]/25 text-[#38BDF8] flex items-center justify-center shrink-0">
+                        <div className="h-8 w-8 rounded-lg bg-[#38BDF8]/12 text-[#38BDF8] flex items-center justify-center shrink-0">
                           <Icon className="h-4 w-4" />
                         </div>
                         <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-bold text-[#F8FAFC] truncate">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="text-xs font-semibold text-[#F8FAFC] truncate">
                               {isAr ? item.nameAr : item.nameEn}
                             </p>
-                            <span className="px-2 py-0.5 rounded-md bg-[#38BDF8]/12 text-[#7DD3FC] text-[10px] font-bold">
-                              {isAr ? CATEGORY_LABELS[item.category].ar : CATEGORY_LABELS[item.category].en}
+                            <span className="px-2 py-0.5 rounded-full bg-[#38BDF8]/12 text-[#7DD3FC] text-[10px] font-semibold">
+                              {isAr
+                                ? CATEGORY_LABELS[item.category].ar
+                                : CATEGORY_LABELS[item.category].en}
                             </span>
-                            <span className="px-2 py-0.5 rounded-md bg-[rgba(255,255,255,0.06)] text-[#94A3B8] text-[10px] font-semibold">
-                              {isAr ? CYCLE_LABELS[item.billingCycle].ar : CYCLE_LABELS[item.billingCycle].en}
+                            <span className="px-2 py-0.5 rounded-full bg-[rgba(255,255,255,0.06)] text-[#94A3B8] text-[10px] font-medium">
+                              {isAr
+                                ? CYCLE_LABELS[item.billingCycle].ar
+                                : CYCLE_LABELS[item.billingCycle].en}
                             </span>
                           </div>
-                          <p className="text-xs text-[#94A3B8] mt-0.5">
+                          <p className="text-[11px] text-[#94A3B8] mt-0.5 truncate">
                             {item.provider} · {isAr ? item.usageSummaryAr : item.usageSummaryEn}
                           </p>
                         </div>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-3 ms-auto">
-                        <div className="text-end">
-                          <p className="text-sm font-black text-[#5EEAD4]">
-                            <LtrNumber variant="display">
-                              {item.monthlyCostEgp.toLocaleString()}
-                            </LtrNumber>{' '}
-                            {isAr ? 'ج.م' : 'EGP'}
+                        <div className="text-end tabular-nums">
+                          <p className="text-xs font-bold text-[#5EEAD4]">
+                            {item.monthlyCostEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
                           </p>
                           <p className="text-[11px] font-mono text-[#94A3B8]">
                             ${item.monthlyCostUsd.toFixed(2)} · {share}%
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1">
                           {item.details.length > 0 && (
                             <button
                               type="button"
                               onClick={() => setExpandedId(isExpanded ? null : item.id)}
-                              className="btn-secondary rounded-lg px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer"
+                              className="btn-secondary rounded-md px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
                             >
                               {isExpanded
                                 ? isAr
@@ -685,7 +743,7 @@ const ExpensesPage = () => {
                           {item.category === 'ai' && (
                             <Link
                               to="/ai-imports"
-                              className="btn-secondary rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-[#7DD3FC]"
+                              className="btn-secondary rounded-md px-2.5 py-1 text-[11px] font-semibold text-[#7DD3FC]"
                             >
                               {isAr ? 'مراقب AI' : 'AI Monitor'}
                             </Link>
@@ -693,7 +751,7 @@ const ExpensesPage = () => {
                           {(item.category === 'storage' || item.category === 'infrastructure') && (
                             <Link
                               to="/security?tab=team_health"
-                              className="btn-secondary rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-[#7DD3FC]"
+                              className="btn-secondary rounded-md px-2.5 py-1 text-[11px] font-semibold text-[#7DD3FC]"
                             >
                               {isAr ? 'صحة النظام' : 'Health'}
                             </Link>
@@ -703,7 +761,7 @@ const ExpensesPage = () => {
                               <button
                                 type="button"
                                 onClick={() => openEditModal(item)}
-                                className="btn-secondary rounded-lg p-1.5 cursor-pointer"
+                                className="btn-secondary rounded-md p-1.5 cursor-pointer"
                                 aria-label={isAr ? 'تعديل' : 'Edit'}
                               >
                                 <Edit3 className="h-3.5 w-3.5" />
@@ -711,7 +769,7 @@ const ExpensesPage = () => {
                               <button
                                 type="button"
                                 onClick={() => void handleDeleteExpense(item)}
-                                className="btn-danger rounded-lg p-1.5 cursor-pointer"
+                                className="btn-danger rounded-md p-1.5 cursor-pointer"
                                 aria-label={isAr ? 'حذف' : 'Delete'}
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -723,16 +781,16 @@ const ExpensesPage = () => {
                     </div>
 
                     {isExpanded && item.details.length > 0 && (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-[rgba(255,255,255,0.06)]">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
                         {item.details.map((d) => (
                           <div
                             key={d.labelEn}
-                            className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#060B18] p-3"
+                            className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-2.5"
                           >
                             <span className="text-[11px] text-[#94A3B8] block">
                               {isAr ? d.labelAr : d.labelEn}
                             </span>
-                            <span className="text-xs font-bold text-[#F8FAFC] mt-0.5 block font-mono">
+                            <span className="text-xs font-bold text-[#F8FAFC] mt-0.5 block font-mono tabular-nums">
                               {d.value}
                             </span>
                           </div>
@@ -749,89 +807,88 @@ const ExpensesPage = () => {
 
       {/* ─── SECTION 2: REAL REVENUE & INSTAPAY CASH COLLECTION ─────────────── */}
       {activeTab === 'revenue' && (
-        <div className="space-y-5">
+        <div className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <SpotlightCard variant="sky" className="lg:col-span-7">
-              <div className="p-5 space-y-3">
+            <div className="lg:col-span-7 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-3">
+              <div className="pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
                 <h2 className="text-sm font-bold text-[#F8FAFC]">
-                  {isAr ? 'الإيراد الشهري المتكرر حسب الباقة' : 'Monthly Recurring Revenue by Plan'}
+                  {isAr
+                    ? 'الإيراد الشهري المتكرر حسب الباقة'
+                    : 'Monthly Recurring Revenue by Plan'}
                 </h2>
-                <div className="h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={revenueRows.filter((r) => r.monthlyRevenueEgp > 0)}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                      <XAxis dataKey="planName" stroke="#94A3B8" fontSize={11} />
-                      <YAxis stroke="#94A3B8" fontSize={11} />
-                      <Tooltip contentStyle={TOOLTIP_STYLE} />
-                      <Bar
-                        dataKey="monthlyRevenueEgp"
-                        name={isAr ? 'الإيراد (ج.م)' : 'Revenue (EGP)'}
-                        fill="#38BDF8"
-                        radius={[8, 8, 0, 0]}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
+              </div>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={revenueRows.filter((r) => r.monthlyRevenueEgp > 0)}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                    <XAxis dataKey="planName" stroke="#94A3B8" fontSize={11} />
+                    <YAxis stroke="#94A3B8" fontSize={11} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Bar
+                      dataKey="monthlyRevenueEgp"
+                      name={isAr ? 'الإيراد (ج.م)' : 'Revenue (EGP)'}
+                      fill="#38BDF8"
+                      radius={[6, 6, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+                <h2 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
+                  <CreditCard className="h-4 w-4 text-[#5EEAD4]" />
+                  <span>{isAr ? 'تحصيل InstaPay الفعلي' : 'InstaPay Cash Collection'}</span>
+                </h2>
+                <Link to="/payments" className="text-xs font-semibold text-[#7DD3FC] hover:text-[#38BDF8]">
+                  {isAr ? 'فتح الطابور' : 'Open Queue'}
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-3">
+                  <span className="text-[11px] text-[#94A3B8] block">
+                    {isAr ? 'محصّل ومفعّل' : 'Collected & Approved'}
+                  </span>
+                  <p className="text-lg font-extrabold text-[#5EEAD4] mt-1 font-mono tabular-nums">
+                    {collectedInstaPayEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+                  </p>
+                  <span className="text-[11px] text-[#94A3B8] tabular-nums">
+                    {approvedInstaPay.length} {isAr ? 'عملية' : 'payments'}
+                  </span>
+                </div>
+                <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-3">
+                  <span className="text-[11px] text-[#94A3B8] block">
+                    {isAr ? 'معلّق بانتظار التأكيد' : 'Pending Verification'}
+                  </span>
+                  <p className="text-lg font-extrabold text-[#FBBF24] mt-1 font-mono tabular-nums">
+                    {pendingInstaPayEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+                  </p>
+                  <span className="text-[11px] text-[#94A3B8] tabular-nums">
+                    {pendingInstaPay.length} {isAr ? 'طلبات' : 'requests'}
+                  </span>
                 </div>
               </div>
-            </SpotlightCard>
 
-            <SpotlightCard variant="default" className="lg:col-span-5">
-              <div className="p-5 space-y-4">
-                <div className="flex items-center justify-between gap-2 pb-2 border-b border-[rgba(255,255,255,0.08)]">
-                  <h2 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
-                    <CreditCard className="h-4 w-4 text-[#5EEAD4]" />
-                    <span>{isAr ? 'تحصيل InstaPay الفعلي' : 'InstaPay Cash Collection'}</span>
-                  </h2>
-                  <Link
-                    to="/payments"
-                    className="text-xs font-bold text-[#38BDF8] hover:underline"
-                  >
-                    {isAr ? 'فتح الطابور' : 'Open Queue'}
-                  </Link>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="glass-obsidian-recessed rounded-xl p-3.5">
-                    <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'محصّل ومفعّل' : 'Collected & Approved'}
-                    </span>
-                    <p className="text-lg font-black text-[#5EEAD4] mt-1 font-mono">
-                      {collectedInstaPayEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
-                    </p>
-                    <span className="text-[11px] text-[#94A3B8]">
-                      {approvedInstaPay.length} {isAr ? 'عملية' : 'payments'}
-                    </span>
-                  </div>
-                  <div className="glass-obsidian-recessed rounded-xl p-3.5">
-                    <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'معلّق بانتظار التأكيد' : 'Pending Verification'}
-                    </span>
-                    <p className="text-lg font-black text-[#FBBF24] mt-1 font-mono">
-                      {pendingInstaPayEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
-                    </p>
-                    <span className="text-[11px] text-[#94A3B8]">
-                      {pendingInstaPay.length} {isAr ? 'طلبات' : 'requests'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <span className="text-[11px] font-semibold text-[#94A3B8] block">
-                    {isAr ? 'أحدث تحويلات InstaPay:' : 'Latest InstaPay Requests:'}
-                  </span>
+              <div>
+                <span className="text-[11px] font-semibold text-[#94A3B8] block mb-1">
+                  {isAr ? 'أحدث تحويلات InstaPay:' : 'Latest InstaPay Requests:'}
+                </span>
+                <div className="divide-y divide-[rgba(255,255,255,0.06)]">
                   {paymentRequests.slice(0, 3).map((r) => (
                     <div
                       key={r.id}
-                      className="glass-obsidian-recessed rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                      className="py-2.5 flex items-center justify-between gap-2 text-xs"
                     >
                       <div className="min-w-0">
-                        <p className="font-bold text-[#F8FAFC] truncate">{r.businessName}</p>
-                        <p className="text-[10px] text-[#94A3B8]">
+                        <p className="font-semibold text-[#F8FAFC] truncate">{r.businessName}</p>
+                        <p className="text-[11px] text-[#94A3B8]">
                           {r.planId} · {r.billingCycle}
                         </p>
                       </div>
                       <span
-                        className={`font-mono font-bold shrink-0 ${
+                        className={`font-mono font-bold shrink-0 tabular-nums ${
                           r.status === 'approved'
                             ? 'text-[#5EEAD4]'
                             : r.status === 'rejected'
@@ -845,7 +902,7 @@ const ExpensesPage = () => {
                   ))}
                 </div>
               </div>
-            </SpotlightCard>
+            </div>
           </div>
 
           <DataTable<RevenueStreamRow>
@@ -860,7 +917,7 @@ const ExpensesPage = () => {
                   header: isAr ? 'الباقة' : 'Plan',
                   accessorKey: 'planName',
                   cell: ({ row }) => (
-                    <span className="font-bold text-[var(--text-primary)]">{row.planName}</span>
+                    <span className="font-semibold text-[var(--text-primary)]">{row.planName}</span>
                   ),
                 },
                 {
@@ -869,7 +926,9 @@ const ExpensesPage = () => {
                   accessorKey: 'tenantsCount',
                   sortable: true,
                   cell: ({ row }) => (
-                    <span className="font-mono font-semibold">{row.tenantsCount}</span>
+                    <span className="font-mono font-semibold tabular-nums">
+                      {row.tenantsCount}
+                    </span>
                   ),
                 },
                 {
@@ -877,7 +936,7 @@ const ExpensesPage = () => {
                   header: isAr ? 'سعر الباقة/شهر' : 'Monthly Price',
                   accessorKey: 'unitPriceEgp',
                   cell: ({ row }) => (
-                    <span className="font-mono text-xs text-[var(--text-secondary)]">
+                    <span className="font-mono text-xs text-[var(--text-secondary)] tabular-nums">
                       {row.unitPriceEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
                     </span>
                   ),
@@ -889,7 +948,7 @@ const ExpensesPage = () => {
                   align: 'end',
                   sortable: true,
                   cell: ({ row }) => (
-                    <span className="font-mono font-bold text-emerald-500">
+                    <span className="font-mono font-bold text-[#5EEAD4] tabular-nums">
                       {row.monthlyRevenueEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
                     </span>
                   ),
@@ -900,7 +959,7 @@ const ExpensesPage = () => {
                   accessorKey: 'sharePct',
                   align: 'end',
                   cell: ({ row }) => (
-                    <span className="font-mono text-xs text-[var(--text-muted)]">
+                    <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
                       {row.sharePct}%
                     </span>
                   ),
@@ -913,312 +972,312 @@ const ExpensesPage = () => {
 
       {/* ─── SECTION 3: VERIFIABLE P&L, BREAK-EVEN & UNIT COST ANALYSIS ──────── */}
       {activeTab === 'analysis' && (
-        <div className="space-y-5">
+        <div className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <SpotlightCard variant="sky" className="lg:col-span-6">
-              <div className="p-5 space-y-3">
+            <div className="lg:col-span-6 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-3">
+              <div className="pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
                 <h2 className="text-sm font-bold text-[#F8FAFC]">
                   {isAr ? 'مقارنة الإيرادات والمصاريف وصافي الربح' : 'Monthly P&L Breakdown (EGP)'}
                 </h2>
-                <div className="h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={pnlWaterfallData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                      <XAxis dataKey="name" stroke="#94A3B8" fontSize={11} />
-                      <YAxis stroke="#94A3B8" fontSize={11} />
-                      <Tooltip contentStyle={TOOLTIP_STYLE} />
-                      <Bar dataKey="amount" radius={[8, 8, 0, 0]}>
-                        {pnlWaterfallData.map((entry, idx) => (
-                          <Cell key={idx} fill={entry.fill} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
               </div>
-            </SpotlightCard>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={pnlWaterfallData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                    <XAxis dataKey="name" stroke="#94A3B8" fontSize={11} />
+                    <YAxis stroke="#94A3B8" fontSize={11} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Bar dataKey="amount" radius={[6, 6, 0, 0]}>
+                      {pnlWaterfallData.map((entry, idx) => (
+                        <Cell key={idx} fill={entry.fill} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
 
-            <SpotlightCard variant="default" className="lg:col-span-6">
-              <div className="p-5 space-y-4">
-                <h2 className="text-sm font-bold text-[#F8FAFC] pb-2 border-b border-[rgba(255,255,255,0.08)]">
+            <div className="lg:col-span-6 rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-4">
+              <div className="pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
                   {isAr ? 'الربحية ونقطة التعادل (Real Metrics)' : 'Profitability & Break-Even'}
                 </h2>
+              </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  <div className="rounded-xl glass-obsidian-recessed p-3">
-                    <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'العائد التشغيلي (ROI)' : 'Operating ROI'}
-                    </span>
-                    <span className="text-lg font-black text-[#5EEAD4] mt-1 block font-mono">
-                      {operatingRoiPct.toLocaleString()}%
-                    </span>
-                  </div>
-                  <div className="rounded-xl glass-obsidian-recessed p-3">
-                    <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'هامش الربح الصافي' : 'Net Profit Margin'}
-                    </span>
-                    <span className="text-lg font-black text-[#38BDF8] mt-1 block font-mono">
-                      {netMarginPct}%
-                    </span>
-                  </div>
-                  <div className="rounded-xl glass-obsidian-recessed p-3">
-                    <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'تغطية المصاريف' : 'Cost Coverage'}
-                    </span>
-                    <span className="text-lg font-black text-[#F8FAFC] mt-1 block font-mono">
-                      {coverageMultiple}x
-                    </span>
-                  </div>
-                  <div className="rounded-xl glass-obsidian-recessed p-3">
-                    <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'متوسط العائد/مدفوع' : 'Paid ARPU'}
-                    </span>
-                    <span className="text-base font-bold text-[#F8FAFC] mt-1 block font-mono">
-                      {arpuEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
-                    </span>
-                  </div>
-                  <div className="rounded-xl glass-obsidian-recessed p-3">
-                    <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'التكلفة لكل مطعم نشط' : 'Cost / Active Tenant'}
-                    </span>
-                    <span className="text-base font-bold text-[#FBBF24] mt-1 block font-mono">
-                      {costPerTenantEgp} {isAr ? 'ج.م' : 'EGP'}
-                    </span>
-                  </div>
-                  <div className="rounded-xl glass-obsidian-recessed p-3">
-                    <span className="text-[11px] text-[#94A3B8] block">
-                      {isAr ? 'نقطة التعادل' : 'Break-Even'}
-                    </span>
-                    <span className="text-base font-bold text-[#F8FAFC] mt-1 block font-mono">
-                      {breakEvenProTenants} Pro / {breakEvenStarterTenants} Starter
-                    </span>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-[#38BDF8]/25 bg-[#38BDF8]/8 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="text-[#CBD5E1]">
-                    {isAr ? 'صافي الربح السنوي المتوقع:' : 'Projected Annualized Net Profit:'}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-3">
+                  <span className="text-[11px] text-[#94A3B8] block">
+                    {isAr ? 'العائد التشغيلي (ROI)' : 'Operating ROI'}
                   </span>
-                  <span className="font-mono font-black text-base text-[#5EEAD4]">
-                    {annualizedNetProfitEgp.toLocaleString()} {isAr ? 'ج.م / سنة' : 'EGP / yr'}
+                  <span className="text-lg font-extrabold text-[#5EEAD4] mt-1 block font-mono tabular-nums">
+                    {operatingRoiPct.toLocaleString()}%
+                  </span>
+                </div>
+                <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-3">
+                  <span className="text-[11px] text-[#94A3B8] block">
+                    {isAr ? 'هامش الربح الصافي' : 'Net Profit Margin'}
+                  </span>
+                  <span className="text-lg font-extrabold text-[#38BDF8] mt-1 block font-mono tabular-nums">
+                    {netMarginPct}%
+                  </span>
+                </div>
+                <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-3">
+                  <span className="text-[11px] text-[#94A3B8] block">
+                    {isAr ? 'تغطية المصاريف' : 'Cost Coverage'}
+                  </span>
+                  <span className="text-lg font-extrabold text-[#F8FAFC] mt-1 block font-mono tabular-nums">
+                    {coverageMultiple}x
+                  </span>
+                </div>
+                <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-3">
+                  <span className="text-[11px] text-[#94A3B8] block">
+                    {isAr ? 'متوسط العائد/مدفوع' : 'Paid ARPU'}
+                  </span>
+                  <span className="text-sm font-bold text-[#F8FAFC] mt-1 block font-mono tabular-nums">
+                    {arpuEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+                  </span>
+                </div>
+                <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-3">
+                  <span className="text-[11px] text-[#94A3B8] block">
+                    {isAr ? 'التكلفة لكل مطعم نشط' : 'Cost / Active Tenant'}
+                  </span>
+                  <span className="text-sm font-bold text-[#FBBF24] mt-1 block font-mono tabular-nums">
+                    {costPerTenantEgp} {isAr ? 'ج.م' : 'EGP'}
+                  </span>
+                </div>
+                <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-3">
+                  <span className="text-[11px] text-[#94A3B8] block">
+                    {isAr ? 'نقطة التعادل' : 'Break-Even'}
+                  </span>
+                  <span className="text-sm font-bold text-[#F8FAFC] mt-1 block font-mono tabular-nums">
+                    {breakEvenProTenants} Pro / {breakEvenStarterTenants} Starter
                   </span>
                 </div>
               </div>
-            </SpotlightCard>
+
+              <div className="rounded-lg border border-[#38BDF8]/25 bg-[#38BDF8]/8 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-[#CBD5E1]">
+                  {isAr ? 'صافي الربح السنوي المتوقع:' : 'Projected Annualized Net Profit:'}
+                </span>
+                <span className="font-mono font-extrabold text-sm text-[#5EEAD4] tabular-nums">
+                  {annualizedNetProfitEgp.toLocaleString()} {isAr ? 'ج.م / سنة' : 'EGP / yr'}
+                </span>
+              </div>
+            </div>
           </div>
 
-          <SpotlightCard variant="default">
-            <div className="p-5 space-y-3">
+          <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-3">
+            <div className="pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
               <h3 className="text-sm font-bold text-[#F8FAFC]">
                 {isAr ? 'ملخص الأداء الفعلي' : 'Real Financial Summary'}
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                <div className="rounded-xl glass-obsidian-recessed p-3.5 flex items-start gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#5EEAD4] shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-bold text-[#F8FAFC]">
-                      {isAr ? 'المصاريف الثابتة مقابل المتغيرة' : 'Fixed vs. Variable Burn'}
-                    </p>
-                    <p className="text-[#94A3B8] mt-1">
-                      {isAr
-                        ? `التكاليف الثابتة ${fixedCostsEgp.toLocaleString()} ج.م/شهر والمتغيرة ${variableCostsEgp.toLocaleString()} ج.م/شهر.`
-                        : `Fixed baseline is ${fixedCostsEgp.toLocaleString()} EGP/mo; usage-based spend is ${variableCostsEgp.toLocaleString()} EGP/mo.`}
-                    </p>
-                  </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-3.5 flex items-start gap-2.5">
+                <CheckCircle2 className="h-4 w-4 text-[#5EEAD4] shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-[#F8FAFC]">
+                    {isAr ? 'المصاريف الثابتة مقابل المتغيرة' : 'Fixed vs. Variable Burn'}
+                  </p>
+                  <p className="text-[#94A3B8] mt-1 tabular-nums">
+                    {isAr
+                      ? `التكاليف الثابتة ${fixedCostsEgp.toLocaleString()} ج.م/شهر والمتغيرة ${variableCostsEgp.toLocaleString()} ج.م/شهر.`
+                      : `Fixed baseline is ${fixedCostsEgp.toLocaleString()} EGP/mo; usage-based spend is ${variableCostsEgp.toLocaleString()} EGP/mo.`}
+                  </p>
                 </div>
+              </div>
 
-                <div className="rounded-xl glass-obsidian-recessed p-3.5 flex items-start gap-2.5">
-                  <Sparkles className="h-4 w-4 text-[#38BDF8] shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-bold text-[#F8FAFC]">
-                      {isAr ? 'كفاءة تكلفة الـ AI' : 'AI Cost Efficiency'}
-                    </p>
-                    <p className="text-[#94A3B8] mt-1">
-                      {isAr
-                        ? `استهلاك الـ AI (${monthlyCosts.aiCostEgp} ج.م) يمثل ${aiSharePct}% من المصاريف، بعائد ${aiRoiMultiple}x مقابل MRR.`
-                        : `AI spend (${monthlyCosts.aiCostEgp} EGP) is ${aiSharePct}% of total costs (${aiRoiMultiple}x MRR multiple).`}
-                    </p>
-                  </div>
+              <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-3.5 flex items-start gap-2.5">
+                <Sparkles className="h-4 w-4 text-[#38BDF8] shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-[#F8FAFC]">
+                    {isAr ? 'كفاءة تكلفة الـ AI' : 'AI Cost Efficiency'}
+                  </p>
+                  <p className="text-[#94A3B8] mt-1 tabular-nums">
+                    {isAr
+                      ? `استهلاك الـ AI (${monthlyCosts.aiCostEgp} ج.م) يمثل ${aiSharePct}% من المصاريف، بعائد ${aiRoiMultiple}x مقابل MRR.`
+                      : `AI spend (${monthlyCosts.aiCostEgp} EGP) is ${aiSharePct}% of total costs (${aiRoiMultiple}x MRR multiple).`}
+                  </p>
                 </div>
+              </div>
 
-                <div className="rounded-xl glass-obsidian-recessed p-3.5 flex items-start gap-2.5">
-                  <AlertTriangle className="h-4 w-4 text-[#FBBF24] shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-bold text-[#F8FAFC]">
-                      {isAr ? 'هامش الأمان فوق التعادل' : 'Break-Even Safety Margin'}
-                    </p>
-                    <p className="text-[#94A3B8] mt-1">
-                      {isAr
-                        ? `لديك ${paidTenants} مطعم مدفوع مقابل نقطة تعادل ${breakEvenProTenants} مطاعم Pro فقط.`
-                        : `You have ${paidTenants} paid tenants vs. a break-even requirement of ${breakEvenProTenants} Pro tenants.`}
-                    </p>
-                  </div>
+              <div className="rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#050914] p-3.5 flex items-start gap-2.5">
+                <AlertTriangle className="h-4 w-4 text-[#FBBF24] shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-[#F8FAFC]">
+                    {isAr ? 'هامش الأمان فوق التعادل' : 'Break-Even Safety Margin'}
+                  </p>
+                  <p className="text-[#94A3B8] mt-1 tabular-nums">
+                    {isAr
+                      ? `لديك ${paidTenants} مطعم مدفوع مقابل نقطة تعادل ${breakEvenProTenants} مطاعم Pro فقط.`
+                      : `You have ${paidTenants} paid tenants vs. a break-even requirement of ${breakEvenProTenants} Pro tenants.`}
+                  </p>
                 </div>
               </div>
             </div>
-          </SpotlightCard>
+          </div>
         </div>
       )}
 
       {/* Add / Edit Expense Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040813]/80 backdrop-blur-md p-4">
-          <div className="w-full max-w-lg rounded-[22px] glass-bezel-sky">
-            <div className="glass-obsidian rounded-[20.5px] p-5 space-y-4 text-xs">
-              <h3 className="text-base font-bold text-[#F8FAFC]">
-                {draft.id
-                  ? isAr
-                    ? 'تعديل المصروف'
-                    : 'Edit Expense'
-                  : isAr
-                    ? 'إضافة مصروف شهري جديد'
-                    : 'Add Monthly Expense'}
-              </h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040813]/80 backdrop-blur-sm p-4">
+          <div className="w-full max-w-lg rounded-xl border border-[rgba(255,255,255,0.12)] bg-[#070D1D] p-5 space-y-4 text-xs">
+            <h3 className="text-base font-bold text-[#F8FAFC] pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+              {draft.id
+                ? isAr
+                  ? 'تعديل المصروف'
+                  : 'Edit Expense'
+                : isAr
+                  ? 'إضافة مصروف شهري جديد'
+                  : 'Add Monthly Expense'}
+            </h3>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="space-y-1">
-                  <span className="text-[11px] text-[#94A3B8]">
-                    {isAr ? 'الاسم (عربي)' : 'Name (AR)'}
-                  </span>
-                  <input
-                    type="text"
-                    value={draft.nameAr}
-                    onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })}
-                    placeholder="مثال: إعلانات فيسبوك"
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[11px] text-[#94A3B8]">
-                    {isAr ? 'الاسم (إنجليزي)' : 'Name (EN)'}
-                  </span>
-                  <input
-                    type="text"
-                    value={draft.nameEn}
-                    onChange={(e) => setDraft({ ...draft, nameEn: e.target.value })}
-                    placeholder="e.g. Meta Ads"
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                  />
-                </label>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <span className="text-[11px] text-[#94A3B8] block">
-                    {isAr ? 'التصنيف' : 'Category'}
-                  </span>
-                  <Select
-                    value={draft.category}
-                    onChange={(v) => setDraft({ ...draft, category: v as ExpenseCategory })}
-                    options={Object.entries(CATEGORY_LABELS).map(([k, label]) => ({
-                      value: k,
-                      label: isAr ? label.ar : label.en,
-                    }))}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <span className="text-[11px] text-[#94A3B8] block">
-                    {isAr ? 'دورة الدفع' : 'Billing Cycle'}
-                  </span>
-                  <Select
-                    value={draft.billingCycle}
-                    onChange={(v) =>
-                      setDraft({
-                        ...draft,
-                        billingCycle: v as MonthlyExpenseItem['billingCycle'],
-                      })
-                    }
-                    options={Object.entries(CYCLE_LABELS).map(([k, label]) => ({
-                      value: k,
-                      label: isAr ? label.ar : label.en,
-                    }))}
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <label className="space-y-1">
-                  <span className="text-[11px] text-[#94A3B8]">
-                    {isAr ? 'المزوّد' : 'Provider'}
-                  </span>
-                  <input
-                    type="text"
-                    value={draft.provider}
-                    onChange={(e) => setDraft({ ...draft, provider: e.target.value })}
-                    placeholder="Vercel / AWS / ..."
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[11px] text-[#94A3B8]">
-                    {isAr ? 'التكلفة (ج.م)' : 'Cost (EGP)'}
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.5"
-                    value={draft.monthlyCostEgp}
-                    onChange={(e) => {
-                      const egp = Number(e.target.value) || 0;
-                      setDraft({
-                        ...draft,
-                        monthlyCostEgp: egp,
-                        monthlyCostUsd: Number((egp / 50).toFixed(2)),
-                      });
-                    }}
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[11px] text-[#94A3B8]">USD</span>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.1"
-                    value={draft.monthlyCostUsd}
-                    onChange={(e) =>
-                      setDraft({ ...draft, monthlyCostUsd: Number(e.target.value) || 0 })
-                    }
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 num-mono text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
-                  />
-                </label>
-              </div>
-
-              <label className="space-y-1 block">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="space-y-1">
                 <span className="text-[11px] text-[#94A3B8]">
-                  {isAr ? 'وصف الاستهلاك' : 'Usage Summary'}
+                  {isAr ? 'الاسم (عربي)' : 'Name (AR)'}
                 </span>
                 <input
                   type="text"
-                  value={isAr ? draft.usageSummaryAr : draft.usageSummaryEn}
-                  onChange={(e) =>
-                    setDraft(
-                      isAr
-                        ? { ...draft, usageSummaryAr: e.target.value }
-                        : { ...draft, usageSummaryEn: e.target.value }
-                    )
-                  }
-                  placeholder={isAr ? 'تفاصيل الباقة أو الاستهلاك...' : 'Plan tier or usage notes...'}
-                  className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0B1226] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                  value={draft.nameAr}
+                  onChange={(e) => setDraft({ ...draft, nameAr: e.target.value })}
+                  placeholder="مثال: إعلانات فيسبوك"
+                  className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
                 />
               </label>
+              <label className="space-y-1">
+                <span className="text-[11px] text-[#94A3B8]">
+                  {isAr ? 'الاسم (إنجليزي)' : 'Name (EN)'}
+                </span>
+                <input
+                  type="text"
+                  value={draft.nameEn}
+                  onChange={(e) => setDraft({ ...draft, nameEn: e.target.value })}
+                  placeholder="e.g. Meta Ads"
+                  className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                />
+              </label>
+            </div>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="btn-secondary min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-                >
-                  {isAr ? 'إلغاء' : 'Cancel'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleSaveExpense()}
-                  className="btn-primary min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
-                >
-                  {isAr ? 'حفظ المصروف' : 'Save Expense'}
-                </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <span className="text-[11px] text-[#94A3B8] block">
+                  {isAr ? 'التصنيف' : 'Category'}
+                </span>
+                <Select
+                  value={draft.category}
+                  onChange={(v) => setDraft({ ...draft, category: v as ExpenseCategory })}
+                  options={Object.entries(CATEGORY_LABELS).map(([k, label]) => ({
+                    value: k,
+                    label: isAr ? label.ar : label.en,
+                  }))}
+                />
               </div>
+              <div className="space-y-1">
+                <span className="text-[11px] text-[#94A3B8] block">
+                  {isAr ? 'دورة الدفع' : 'Billing Cycle'}
+                </span>
+                <Select
+                  value={draft.billingCycle}
+                  onChange={(v) =>
+                    setDraft({
+                      ...draft,
+                      billingCycle: v as MonthlyExpenseItem['billingCycle'],
+                    })
+                  }
+                  options={Object.entries(CYCLE_LABELS).map(([k, label]) => ({
+                    value: k,
+                    label: isAr ? label.ar : label.en,
+                  }))}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label className="space-y-1">
+                <span className="text-[11px] text-[#94A3B8]">
+                  {isAr ? 'المزوّد' : 'Provider'}
+                </span>
+                <input
+                  type="text"
+                  value={draft.provider}
+                  onChange={(e) => setDraft({ ...draft, provider: e.target.value })}
+                  placeholder="Vercel / AWS / ..."
+                  className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] text-[#94A3B8]">
+                  {isAr ? 'التكلفة (ج.م)' : 'Cost (EGP)'}
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.5"
+                  value={draft.monthlyCostEgp}
+                  onChange={(e) => {
+                    const egp = Number(e.target.value) || 0;
+                    setDraft({
+                      ...draft,
+                      monthlyCostEgp: egp,
+                      monthlyCostUsd: Number((egp / 50).toFixed(2)),
+                    });
+                  }}
+                  className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-2 num-mono tabular-nums text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] text-[#94A3B8]">USD</span>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.1"
+                  value={draft.monthlyCostUsd}
+                  onChange={(e) =>
+                    setDraft({ ...draft, monthlyCostUsd: Number(e.target.value) || 0 })
+                  }
+                  className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-2 num-mono tabular-nums text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+                />
+              </label>
+            </div>
+
+            <label className="space-y-1 block">
+              <span className="text-[11px] text-[#94A3B8]">
+                {isAr ? 'وصف الاستهلاك' : 'Usage Summary'}
+              </span>
+              <input
+                type="text"
+                value={isAr ? draft.usageSummaryAr : draft.usageSummaryEn}
+                onChange={(e) =>
+                  setDraft(
+                    isAr
+                      ? { ...draft, usageSummaryAr: e.target.value }
+                      : { ...draft, usageSummaryEn: e.target.value }
+                  )
+                }
+                placeholder={
+                  isAr ? 'تفاصيل الباقة أو الاستهلاك...' : 'Plan tier or usage notes...'
+                }
+                className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-2 text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
+              />
+            </label>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="btn-secondary px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+              >
+                {isAr ? 'إلغاء' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveExpense()}
+                className="btn-primary px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+              >
+                {isAr ? 'حفظ المصروف' : 'Save Expense'}
+              </button>
             </div>
           </div>
         </div>
