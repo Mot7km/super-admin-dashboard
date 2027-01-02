@@ -28,6 +28,8 @@ import type {
   RoadmapWaitlistEntry,
   RoiCalculatorSettings,
   SeoOverrideItem,
+  SocialChannelConfig,
+  SocialPostItem,
   SubscriptionPlanConfig,
   SupportTicketItem,
   SystemHealthStatus,
@@ -202,6 +204,89 @@ export const INITIAL_CUSTOM_OFFERS: CustomOfferItem[] = [
     isActive: true,
     notes: 'Help trial restaurants finish large paper menus.',
     createdAt: daysAgo(2),
+  },
+];
+
+export const INITIAL_SOCIAL_CHANNELS: SocialChannelConfig[] = [
+  {
+    platform: 'facebook',
+    label: 'Facebook Page',
+    handle: '@mot7km.eg',
+    profileUrl: 'https://facebook.com/mot7km',
+    isConnected: true,
+    followersCount: 4280,
+    lastSyncedAt: minsAgo(12),
+  },
+  {
+    platform: 'instagram',
+    label: 'Instagram',
+    handle: '@mot7km.store',
+    profileUrl: 'https://instagram.com/mot7km.store',
+    isConnected: true,
+    followersCount: 3150,
+    lastSyncedAt: minsAgo(12),
+  },
+  {
+    platform: 'tiktok',
+    label: 'TikTok',
+    handle: '@mot7km',
+    profileUrl: 'https://tiktok.com/@mot7km',
+    isConnected: true,
+    followersCount: 6890,
+    lastSyncedAt: minsAgo(25),
+  },
+  {
+    platform: 'linkedin',
+    label: 'LinkedIn',
+    handle: 'Mot7km SaaS',
+    profileUrl: 'https://linkedin.com/company/mot7km',
+    isConnected: true,
+    followersCount: 940,
+    lastSyncedAt: daysAgo(1),
+  },
+  {
+    platform: 'x',
+    label: 'X (Twitter)',
+    handle: '@mot7km_eg',
+    profileUrl: 'https://x.com/mot7km_eg',
+    isConnected: false,
+    followersCount: 410,
+    lastSyncedAt: daysAgo(4),
+  },
+];
+
+export const INITIAL_SOCIAL_POSTS: SocialPostItem[] = [
+  {
+    id: 'soc-1',
+    title: 'AI Menu Importer 60s Launch',
+    captionAr:
+      'صوّر منيو مطعمك الورقي وسيب الباقي على ذكاء متحكم! استخراج الأصناف والأسعار والإضافات في أقل من 60 ثانية.',
+    captionEn:
+      'Snap a photo of your paper menu and let Mot7km AI extract items, prices, and add-ons in under 60 seconds.',
+    mediaUrl: 'https://mot7km.store/features/feat-ai-import.webp',
+    hashtags: '#Mot7km #منيو_رقمي #مطاعم_مصر #كافيهات',
+    ctaUrl: 'https://mot7km.store/demo',
+    platforms: ['facebook', 'instagram', 'tiktok', 'linkedin'],
+    status: 'scheduled',
+    scheduledAt: daysFromNow(2),
+    publishedAt: null,
+    createdAt: daysAgo(1),
+  },
+  {
+    id: 'soc-2',
+    title: 'Zero Commission WhatsApp Ordering',
+    captionAr:
+      'استقبل طلبات مطعمك مباشرة على واتساب بدون أي عمولات (0% عمولة) وبمنيو سريع بهوية مطعمك.',
+    captionEn:
+      'Receive restaurant orders directly on WhatsApp with 0% commission and a fast branded digital menu.',
+    mediaUrl: 'https://mot7km.store/features/feat-whatsapp.webp',
+    hashtags: '#Mot7km #طلبات_واتساب #إدارة_مطاعم',
+    ctaUrl: 'https://mot7km.store/pricing',
+    platforms: ['facebook', 'instagram', 'linkedin'],
+    status: 'published',
+    scheduledAt: null,
+    publishedAt: daysAgo(3),
+    createdAt: daysAgo(4),
   },
 ];
 

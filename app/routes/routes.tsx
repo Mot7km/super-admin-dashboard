@@ -27,6 +27,7 @@ export const router = createBrowserRouter([
           // P1: Operations & Growth
           { path: 'ai-imports', element: lazyPage(() => import('./pages/AiImportsPage')) },
           { path: 'growth', element: lazyPage(() => import('./pages/GrowthPage')) },
+          { path: 'social', element: lazyPage(() => import('./pages/SocialMediaPage')) },
           { path: 'support', element: lazyPage(() => import('./pages/SupportPage')) },
 
           // P2: Governance & Team

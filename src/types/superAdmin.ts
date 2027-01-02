@@ -717,3 +717,32 @@ export interface CustomOfferItem {
   notes?: string;
   createdAt: string;
 }
+
+export type SocialPlatform = 'facebook' | 'instagram' | 'tiktok' | 'linkedin' | 'x';
+export type SocialPostStatus = 'draft' | 'scheduled' | 'published' | 'failed';
+
+export interface SocialChannelConfig {
+  platform: SocialPlatform;
+  label: string;
+  handle: string;
+  profileUrl: string;
+  isConnected: boolean;
+  followersCount: number;
+  lastSyncedAt: string;
+}
+
+export interface SocialPostItem {
+  id: string;
+  title: string;
+  captionAr: string;
+  captionEn: string;
+  mediaUrl: string;
+  hashtags: string;
+  ctaUrl: string;
+  platforms: SocialPlatform[];
+  platformOverrides?: Partial<Record<SocialPlatform, string>>;
+  status: SocialPostStatus;
+  scheduledAt: string | null;
+  publishedAt: string | null;
+  createdAt: string;
+}

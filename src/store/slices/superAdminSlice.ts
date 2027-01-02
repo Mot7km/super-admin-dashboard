@@ -40,6 +40,9 @@ import type {
   RoadmapWaitlistEntry,
   RoiCalculatorSettings,
   SeoOverrideItem,
+  SocialChannelConfig,
+  SocialPlatform,
+  SocialPostItem,
   SubscriptionPlanConfig,
   SupportTicketItem,
   SystemHealthStatus,
@@ -66,6 +69,8 @@ interface SuperAdminState {
   plans: SubscriptionPlanConfig[];
   promoCodes: PromoCodeItem[];
   customOffers: CustomOfferItem[];
+  socialChannels: SocialChannelConfig[];
+  socialPosts: SocialPostItem[];
   paymentConfig: PaymentGatewayConfig | null;
   plansLoading: boolean;
   aiJobs: AiImportJob[];
@@ -119,6 +124,8 @@ const initialState: SuperAdminState = {
   plans: [],
   promoCodes: [],
   customOffers: [],
+  socialChannels: [],
+  socialPosts: [],
   paymentConfig: null,
   plansLoading: false,
   aiJobs: [],
@@ -434,6 +441,63 @@ export const deleteCustomOfferThunk = createAsyncThunk(
     dispatch(startLoading({ mode: 'spinner' }));
     try {
       return await superAdminApi.deleteCustomOffer(id);
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const fetchSocialMediaThunk = createAsyncThunk(
+  'superAdmin/fetchSocialMedia',
+  async (_, { dispatch }) => {
+    const data = await superAdminApi.getSocialMediaData();
+    dispatch(setDemoMode(superAdminApi.isDemoMode()));
+    return data;
+  }
+);
+
+export const upsertSocialPostThunk = createAsyncThunk(
+  'superAdmin/upsertSocialPost',
+  async (post: SocialPostItem, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      return await superAdminApi.upsertSocialPost(post);
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const publishSocialPostNowThunk = createAsyncThunk(
+  'superAdmin/publishSocialPostNow',
+  async (id: string, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      return await superAdminApi.publishSocialPostNow(id);
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const deleteSocialPostThunk = createAsyncThunk(
+  'superAdmin/deleteSocialPost',
+  async (id: string, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      return await superAdminApi.deleteSocialPost(id);
+    } finally {
+      dispatch(stopLoading());
+    }
+  }
+);
+
+export const toggleSocialChannelThunk = createAsyncThunk(
+  'superAdmin/toggleSocialChannel',
+  async (payload: { platform: SocialPlatform; isConnected: boolean }, { dispatch }) => {
+    dispatch(startLoading({ mode: 'spinner' }));
+    try {
+      return await superAdminApi.toggleSocialChannel(payload.platform, payload.isConnected);
     } finally {
       dispatch(stopLoading());
     }
@@ -1162,6 +1226,30 @@ const superAdminSlice = createSlice({
       })
       .addCase(deleteCustomOfferThunk.fulfilled, (state, action) => {
         state.customOffers = state.customOffers.filter((o) => o.id !== action.payload);
+      })
+      .addCase(fetchSocialMediaThunk.fulfilled, (state, action) => {
+        state.socialChannels = action.payload.channels;
+        state.socialPosts = action.payload.posts;
+      })
+      .addCase(upsertSocialPostThunk.fulfilled, (state, action) => {
+        const idx = state.socialPosts.findIndex((p) => p.id === action.payload.id);
+        if (idx >= 0) state.socialPosts[idx] = action.payload;
+        else state.socialPosts.unshift(action.payload);
+      })
+      .addCase(publishSocialPostNowThunk.fulfilled, (state, action) => {
+        if (!action.payload) return;
+        const idx = state.socialPosts.findIndex((p) => p.id === action.payload?.id);
+        if (idx >= 0) state.socialPosts[idx] = action.payload;
+      })
+      .addCase(deleteSocialPostThunk.fulfilled, (state, action) => {
+        state.socialPosts = state.socialPosts.filter((p) => p.id !== action.payload);
+      })
+      .addCase(toggleSocialChannelThunk.fulfilled, (state, action) => {
+        if (!action.payload) return;
+        const idx = state.socialChannels.findIndex(
+          (c) => c.platform === action.payload?.platform
+        );
+        if (idx >= 0) state.socialChannels[idx] = action.payload;
       })
       .addCase(fetchAiImportsThunk.pending, (state) => {
         state.aiLoading = true;

@@ -28,6 +28,7 @@ import {
   Trash2,
   Layers,
   Receipt,
+  Share2,
   Wallet,
 } from 'lucide-react';
 import { useAuth } from '../../../app/context/useAuth';
@@ -298,6 +299,33 @@ const AppLayout = () => {
               tabParam: 'partners',
               labelEn: 'Partner ?ref= Attribution',
               labelAr: 'شركاء التسويق وتتبع ?ref=',
+            },
+          ],
+        },
+        {
+          to: '/social',
+          labelEn: 'Social Media',
+          labelAr: 'السوشيال ميديا',
+          icon: Share2,
+          children: [
+            {
+              to: '/social?tab=composer',
+              tabParam: 'composer',
+              isDefault: true,
+              labelEn: 'Compose & Preview',
+              labelAr: 'إنشاء ومعاينة',
+            },
+            {
+              to: '/social?tab=calendar',
+              tabParam: 'calendar',
+              labelEn: 'Scheduled & Published',
+              labelAr: 'المجدول والمنشور',
+            },
+            {
+              to: '/social?tab=accounts',
+              tabParam: 'accounts',
+              labelEn: 'Connected Channels',
+              labelAr: 'الحسابات المتصلة',
             },
           ],
         },

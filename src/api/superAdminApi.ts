@@ -29,6 +29,8 @@ import {
   INITIAL_ROI_SETTINGS,
   INITIAL_SEO_OVERRIDES,
   INITIAL_SIMULATOR_PRESETS,
+  INITIAL_SOCIAL_CHANNELS,
+  INITIAL_SOCIAL_POSTS,
   INITIAL_SYSTEM_HEALTH,
   INITIAL_SYSTEM_LOGS,
   INITIAL_TEAM_MEMBERS,
@@ -78,6 +80,9 @@ import type {
   RoadmapWaitlistEntry,
   RoiCalculatorSettings,
   SeoOverrideItem,
+  SocialChannelConfig,
+  SocialPlatform,
+  SocialPostItem,
   SubscriptionPlanConfig,
   SupportTicketItem,
   SystemHealthStatus,
@@ -137,6 +142,8 @@ const demoState = {
   mediaAssets: structuredClone(INITIAL_MEDIA_ASSETS),
   monthlyCosts: structuredClone(INITIAL_MONTHLY_COSTS),
   systemLogs: structuredClone(INITIAL_SYSTEM_LOGS),
+  socialChannels: structuredClone(INITIAL_SOCIAL_CHANNELS),
+  socialPosts: structuredClone(INITIAL_SOCIAL_POSTS),
   lastRevalidation: null as RevalidateResult | null,
   isDemoMode: true,
 };
@@ -596,6 +603,99 @@ export const superAdminApi = {
       appendDemoAudit('CUSTOM_OFFER_DELETED', 'CustomOffer', id, null, 'Deleted');
     }
     return id;
+  },
+
+  async getSocialMediaData(): Promise<{
+    channels: SocialChannelConfig[];
+    posts: SocialPostItem[];
+  }> {
+    const res = await requestBackend<{
+      channels: SocialChannelConfig[];
+      posts: SocialPostItem[];
+    }>('/api/SuperAdmin/social');
+    return res.ok
+      ? res.data
+      : {
+          channels: structuredClone(demoState.socialChannels),
+          posts: structuredClone(demoState.socialPosts),
+        };
+  },
+
+  async upsertSocialPost(post: SocialPostItem): Promise<SocialPostItem> {
+    const isNew = !demoState.socialPosts.some((p) => p.id === post.id);
+    const res = await requestBackend<SocialPostItem>('/api/SuperAdmin/social/posts', {
+      method: isNew ? 'POST' : 'PUT',
+      body: JSON.stringify(post),
+    });
+    if (res.ok) return res.data;
+    const idx = demoState.socialPosts.findIndex((p) => p.id === post.id);
+    if (idx >= 0) demoState.socialPosts[idx] = structuredClone(post);
+    else demoState.socialPosts.unshift(structuredClone(post));
+    appendDemoAudit(
+      'SOCIAL_POST_SAVED',
+      'SocialPost',
+      post.id,
+      null,
+      `${post.title} (${post.platforms.join(', ')}) [${post.status}]`
+    );
+    return structuredClone(post);
+  },
+
+  async publishSocialPostNow(id: string): Promise<SocialPostItem | null> {
+    const res = await requestBackend<SocialPostItem>(
+      `/api/SuperAdmin/social/posts/${id}/publish`,
+      { method: 'POST' }
+    );
+    if (res.ok) return res.data;
+    const post = demoState.socialPosts.find((p) => p.id === id);
+    if (!post) return null;
+    post.status = 'published';
+    post.publishedAt = new Date().toISOString();
+    appendDemoAudit(
+      'SOCIAL_POST_PUBLISHED',
+      'SocialPost',
+      id,
+      null,
+      `Published to ${post.platforms.join(', ')}`
+    );
+    return structuredClone(post);
+  },
+
+  async deleteSocialPost(id: string): Promise<string> {
+    const res = await requestBackend<boolean>(`/api/SuperAdmin/social/posts/${id}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      demoState.socialPosts = demoState.socialPosts.filter((p) => p.id !== id);
+      appendDemoAudit('SOCIAL_POST_DELETED', 'SocialPost', id, null, 'Deleted');
+    }
+    return id;
+  },
+
+  async toggleSocialChannel(
+    platform: SocialPlatform,
+    isConnected: boolean
+  ): Promise<SocialChannelConfig | null> {
+    const res = await requestBackend<SocialChannelConfig>(
+      `/api/SuperAdmin/social/channels/${platform}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ isConnected }),
+      }
+    );
+    if (res.ok) return res.data;
+    const ch = demoState.socialChannels.find((c) => c.platform === platform);
+    if (!ch) return null;
+    ch.isConnected = isConnected;
+    ch.lastSyncedAt = new Date().toISOString();
+    appendDemoAudit(
+      'SOCIAL_CHANNEL_TOGGLED',
+      'SocialChannel',
+      platform,
+      null,
+      `Connected: ${isConnected}`
+    );
+    return structuredClone(ch);
   },
 
   async getAiImports(status?: AiImportStatus | 'all'): Promise<AiImportJob[]> {
