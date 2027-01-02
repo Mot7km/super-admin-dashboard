@@ -8,6 +8,7 @@ import {
   Clock,
   ExternalLink,
   Eye,
+  MessageCircle,
   MoreVertical,
   Plus,
   Search,
@@ -31,13 +32,11 @@ import {
 import { PageHeader } from '../../../src/components/common/header';
 import { useToast } from '../../../src/components/common/useToast';
 import Select from '../../../src/components/ui/Select';
-import Tabs from '../../../src/components/ui/Tabs';
 import { DropdownMenu } from '../../../src/components/ui/DropdownMenu';
 import LtrNumber from '../../../src/components/ui/LtrNumber';
 import type { PlanId, TenantStatus } from '../../../src/types/superAdmin';
 
 type SmartFilter = 'all' | 'expiring_48h' | 'zero_products' | 'free_limit_reached';
-type DetailTab = 'overview' | 'billing' | 'ai' | 'usage' | 'actions';
 
 const MENU_BASE_URL = 'https://menu.mot7km.store';
 
@@ -61,7 +60,6 @@ const BusinessesPage = () => {
   const [smartFilter, setSmartFilter] = useState<SmartFilter>(
     (searchParams.get('filter') as SmartFilter) || 'all'
   );
-  const [activeTab, setActiveTab] = useState<DetailTab>('overview');
 
   // Action states
   const [overridePlan, setOverridePlan] = useState<PlanId>('pro_brand');
@@ -98,9 +96,11 @@ const BusinessesPage = () => {
 
   // ─── TENANT DETAIL 360° VIEW (/tenants/:id) ────────────────────────────────
   if (tenantIdParam && detail) {
+    const waDigits = detail.ownerPhone.replace(/\D/g, '');
     return (
-      <div className="space-y-4">
-        <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="space-y-5">
+        {/* Top Tenant Identity Bar */}
+        <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -115,122 +115,133 @@ const BusinessesPage = () => {
                 <h1 className="text-base sm:text-lg font-bold text-[#F8FAFC] truncate">
                   {detail.businessName}
                 </h1>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#38BDF8]/12 text-[#7DD3FC]">
+                  {detail.planId} · {detail.status}
+                </span>
                 {detail.isFoundingMember && (
                   <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F3D98B]/14 text-[#F3D98B]">
                     Founding 30%
                   </span>
                 )}
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#38BDF8]/12 text-[#7DD3FC]">
-                  {detail.planId} · {detail.status}
-                </span>
               </div>
               <p className="text-xs text-[#94A3B8] mt-0.5 truncate">
-                {detail.ownerName} · <LtrNumber variant="mono">{detail.ownerEmail}</LtrNumber> ·{' '}
+                {detail.ownerName} · {detail.city} ·{' '}
+                <LtrNumber variant="mono">{detail.ownerEmail}</LtrNumber> ·{' '}
                 <LtrNumber variant="mono">{detail.ownerPhone}</LtrNumber>
               </p>
             </div>
           </div>
 
-          <a
-            href={`${MENU_BASE_URL}/${detail.slug}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.04)] hover:bg-[rgba(255,255,255,0.08)] px-3 py-1.5 text-xs font-semibold text-[#7DD3FC] transition-colors"
-          >
-            <LtrNumber variant="mono">menu.mot7km.store/{detail.slug}</LtrNumber>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={`https://wa.me/${waDigits}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-whatsapp-solid inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              <span>{isAr ? 'واتساب' : 'WhatsApp'}</span>
+            </a>
+            <a
+              href={`${MENU_BASE_URL}/${detail.slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(255,255,255,0.10)] bg-[rgba(255,255,255,0.04)] hover:bg-[rgba(255,255,255,0.08)] px-3 py-1.5 text-xs font-semibold text-[#7DD3FC] transition-colors"
+            >
+              <LtrNumber variant="mono">menu.mot7km.store/{detail.slug}</LtrNumber>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
         </div>
 
-        <Tabs<DetailTab>
-          activeKey={activeTab}
-          onChange={setActiveTab}
-          items={[
-            { key: 'overview', label: isAr ? '1. الملخص' : '1. Overview' },
-            { key: 'billing', label: isAr ? '2. الاشتراك والفواتير' : '2. Billing & Trial' },
-            { key: 'ai', label: isAr ? '3. سجل الـ AI' : '3. AI Imports' },
-            { key: 'usage', label: isAr ? '4. النشاط والشكاوى' : '4. Usage & Reviews' },
-            { key: 'actions', label: isAr ? '5. الإجراءات الحساسة' : '5. Admin Actions' },
-          ]}
-        />
-
-        {activeTab === 'overview' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
-              <span className="text-xs font-medium text-[#94A3B8]">
-                {isAr ? 'الفروع' : 'Branches'}
+        {/* Row 1: 4 Dense KPI Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+            <span className="text-xs font-medium text-[#94A3B8]">
+              {isAr ? 'الفروع والأصناف' : 'Branches & Products'}
+            </span>
+            <p className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums mt-1.5">
+              {detail.branchesUsed}/{detail.branchesLimit}{' '}
+              <span className="text-xs font-semibold text-[#94A3B8]">
+                · {detail.productsUsed}/{detail.productsLimit ?? '∞'} {isAr ? 'صنف' : 'items'}
               </span>
-              <p className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums mt-1.5">
-                {detail.branchesUsed} / {detail.branchesLimit}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
-              <span className="text-xs font-medium text-[#94A3B8]">
-                {isAr ? 'الأصناف' : 'Products'}
-              </span>
-              <p className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums mt-1.5">
-                {detail.productsUsed} / {detail.productsLimit ?? '∞'}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
-              <span className="text-xs font-medium text-[#94A3B8]">
-                {isAr ? 'استيراد AI' : 'AI Imports'}
-              </span>
-              <p className="text-2xl font-extrabold text-[#7DD3FC] tabular-nums mt-1.5">
-                {detail.aiImportsUsed} / {detail.aiImportsLimit}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
-              <span className="text-xs font-medium text-[#94A3B8]">
-                {isAr ? 'اكتمال الإعداد' : 'Setup Completion'}
-              </span>
-              <p className="text-2xl font-extrabold text-[#5EEAD4] tabular-nums mt-1.5">
-                {detail.setupCompletionPercent}%
-              </p>
-            </div>
+            </p>
           </div>
-        )}
+          <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+            <span className="text-xs font-medium text-[#94A3B8]">
+              {isAr ? 'استيراد المنيو بالـ AI' : 'AI Imports Quota'}
+            </span>
+            <p className="text-2xl font-extrabold text-[#7DD3FC] tabular-nums mt-1.5">
+              {detail.aiImportsUsed} / {detail.aiImportsLimit}
+            </p>
+          </div>
+          <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+            <span className="text-xs font-medium text-[#94A3B8]">
+              {isAr ? 'التفاعل والطلبات' : 'Scans & WhatsApp Orders'}
+            </span>
+            <p className="text-2xl font-extrabold text-[#5EEAD4] tabular-nums mt-1.5">
+              {detail.menuScansTotal.toLocaleString()}{' '}
+              <span className="text-xs font-semibold text-[#94A3B8]">
+                · {detail.whatsappOrdersTotal.toLocaleString()} {isAr ? 'طلب' : 'orders'}
+              </span>
+            </p>
+          </div>
+          <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4">
+            <span className="text-xs font-medium text-[#94A3B8]">
+              {isAr ? 'الإعداد والشكاوى' : 'Setup & Feedback'}
+            </span>
+            <p className="text-2xl font-extrabold text-[#F8FAFC] tabular-nums mt-1.5">
+              {detail.setupCompletionPercent}%{' '}
+              <span className="text-xs font-semibold text-[#FBBF24]">
+                · {detail.lowRatingComplaintsCount} {isAr ? 'شكوى 1–3★' : '1–3★'}
+              </span>
+            </p>
+          </div>
+        </div>
 
-        {activeTab === 'billing' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Row 2: Full 360° Workspace (No Empty Inner Tabs) */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+          {/* Left 7 cols: Subscription, Payment History & AI Jobs */}
+          <div className="xl:col-span-7 space-y-4">
+            {/* Subscription, Trial & Plan Override */}
             <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-4">
-              <div className="pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
-                <h3 className="text-sm font-bold text-[#F8FAFC]">
-                  {isAr ? 'تمديد التجربة' : 'Extend Trial'}
-                </h3>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {[7, 14].map((days) => (
-                  <button
-                    key={days}
-                    type="button"
-                    disabled={!can('extend_trial')}
-                    onClick={async () => {
-                      await dispatch(
-                        extendTrialThunk({
-                          tenantId: detail.tenantId,
-                          days,
-                          reason: `Extended +${days}d`,
-                        })
-                      );
-                      showToast(
-                        isAr ? `تم تمديد التجربة +${days} يوم` : `Extended +${days} days`,
-                        'success'
-                      );
-                    }}
-                    className="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-45 cursor-pointer"
-                  >
-                    +<LtrNumber variant="mono">{days}</LtrNumber> {isAr ? 'أيام' : 'Days'}
-                  </button>
-                ))}
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,255,255,0.08)]">
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'الاشتراك وتمديد التجربة' : 'Subscription & Trial Control'}
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {[7, 14].map((days) => (
+                    <button
+                      key={days}
+                      type="button"
+                      disabled={!can('extend_trial')}
+                      onClick={async () => {
+                        await dispatch(
+                          extendTrialThunk({
+                            tenantId: detail.tenantId,
+                            days,
+                            reason: `Extended +${days}d`,
+                          })
+                        );
+                        showToast(
+                          isAr ? `تم تمديد التجربة +${days} يوم` : `Extended +${days} days`,
+                          'success'
+                        );
+                      }}
+                      className="btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-45 cursor-pointer"
+                    >
+                      +<LtrNumber variant="mono">{days}</LtrNumber> {isAr ? 'أيام' : 'Days'}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {can('override_plan') && (
-                <div className="pt-3 border-t border-[rgba(255,255,255,0.08)] space-y-3">
-                  <h3 className="text-sm font-bold text-[#F8FAFC]">
+                <div className="space-y-3">
+                  <h3 className="text-xs font-bold text-[#CBD5E1]">
                     {isAr ? 'ترقية / تعديل الباقة يدوياً' : 'Manual Plan Override'}
                   </h3>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <Select
                       value={overridePlan}
                       onChange={(val) => setOverridePlan(val as PlanId)}
@@ -248,97 +259,95 @@ const BusinessesPage = () => {
                       onChange={(e) => setOverrideDays(Number(e.target.value) || 30)}
                       className="rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-2 text-xs num-mono tabular-nums text-[#F8FAFC] outline-none focus:border-[#38BDF8]"
                     />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await dispatch(
+                          overrideSubscriptionThunk({
+                            tenantId: detail.tenantId,
+                            planId: overridePlan,
+                            durationDays: overrideDays,
+                            isFoundingMember: overrideFounding,
+                            reason: overrideReason || 'Manual override',
+                          })
+                        );
+                        showToast(isAr ? 'تم تحديث الباقة' : 'Subscription updated', 'success');
+                      }}
+                      className="btn-primary px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+                    >
+                      {isAr ? 'حفظ تعديل الباقة' : 'Apply Plan Override'}
+                    </button>
                   </div>
-                  <label className="flex items-center gap-2 text-xs font-medium text-[#F3D98B] cursor-pointer">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="flex items-center gap-2 text-xs font-medium text-[#F3D98B] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={overrideFounding}
+                        onChange={(e) => setOverrideFounding(e.target.checked)}
+                        className="accent-[#D4AF37]"
+                      />
+                      <span>
+                        {isAr ? 'تفعيل وسم Founding Member (30%)' : 'Enable Founding Member (30%)'}
+                      </span>
+                    </label>
                     <input
-                      type="checkbox"
-                      checked={overrideFounding}
-                      onChange={(e) => setOverrideFounding(e.target.checked)}
-                      className="accent-[#D4AF37]"
+                      type="text"
+                      value={overrideReason}
+                      onChange={(e) => setOverrideReason(e.target.value)}
+                      placeholder={
+                        isAr ? 'السبب (يسجل في Audit Log)...' : 'Reason (logged in Audit Log)...'
+                      }
+                      className="flex-1 min-w-[200px] rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-1.5 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
                     />
-                    <span>
-                      {isAr ? 'تفعيل وسم Founding Member (30%)' : 'Enable Founding Member (30%)'}
-                    </span>
-                  </label>
-                  <input
-                    type="text"
-                    value={overrideReason}
-                    onChange={(e) => setOverrideReason(e.target.value)}
-                    placeholder={
-                      isAr ? 'السبب (يسجل في Audit Log)...' : 'Reason (logged in Audit Log)...'
-                    }
-                    className="w-full rounded-lg border border-[rgba(255,255,255,0.12)] bg-[#050914] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-[#64748B] outline-none focus:border-[#38BDF8]"
-                  />
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await dispatch(
-                        overrideSubscriptionThunk({
-                          tenantId: detail.tenantId,
-                          planId: overridePlan,
-                          durationDays: overrideDays,
-                          isFoundingMember: overrideFounding,
-                          reason: overrideReason || 'Manual override',
-                        })
-                      );
-                      showToast(isAr ? 'تم تحديث الباقة' : 'Subscription updated', 'success');
-                    }}
-                    className="btn-primary px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer"
-                  >
-                    {isAr ? 'حفظ تعديل الباقة' : 'Apply Plan Override'}
-                  </button>
+                  </div>
                 </div>
               )}
-            </div>
 
-            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5">
-              <div className="pb-2.5 mb-1 border-b border-[rgba(255,255,255,0.08)]">
-                <h3 className="text-sm font-bold text-[#F8FAFC]">
-                  {isAr ? 'سجل طلبات الدفع' : 'Manual Payment History'}
+              {/* Payment History */}
+              <div className="pt-3 border-t border-[rgba(255,255,255,0.08)]">
+                <h3 className="text-xs font-bold text-[#CBD5E1] mb-1">
+                  {isAr ? 'سجل طلبات الدفع (InstaPay)' : 'Manual Payment History'}
                 </h3>
+                {detail.paymentHistory.length === 0 ? (
+                  <p className="text-xs text-[#94A3B8] py-4 text-center">
+                    {isAr ? 'لا توجد طلبات دفع سابقة' : 'No payment requests yet'}
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[rgba(255,255,255,0.06)]">
+                    {detail.paymentHistory.map((p) => (
+                      <div key={p.id} className="py-2.5 text-xs flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[#F8FAFC] truncate">
+                            <LtrNumber variant="mono" className="text-[#7DD3FC]">
+                              {p.requestCode}
+                            </LtrNumber>{' '}
+                            · {p.planId} ({p.billingCycle})
+                          </p>
+                          <LtrNumber variant="mono" className="text-[11px] text-[#94A3B8]">
+                            {p.senderReference}
+                          </LtrNumber>
+                        </div>
+                        <div className="text-end shrink-0">
+                          <p className="font-bold text-[#5EEAD4] tabular-nums">
+                            {p.expectedAmountEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
+                          </p>
+                          <p className="text-[11px] text-[#94A3B8]">{p.status}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-              {detail.paymentHistory.length === 0 ? (
-                <p className="text-xs text-[#94A3B8] py-8 text-center">
-                  {isAr ? 'لا توجد طلبات دفع سابقة' : 'No payment requests yet'}
-                </p>
-              ) : (
-                <div className="divide-y divide-[rgba(255,255,255,0.06)]">
-                  {detail.paymentHistory.map((p) => (
-                    <div key={p.id} className="py-2.5 text-xs flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-semibold text-[#F8FAFC] truncate">
-                          <LtrNumber variant="mono" className="text-[#7DD3FC]">
-                            {p.requestCode}
-                          </LtrNumber>{' '}
-                          · {p.planId}
-                        </p>
-                        <LtrNumber variant="mono" className="text-[11px] text-[#94A3B8]">
-                          {p.senderReference}
-                        </LtrNumber>
-                      </div>
-                      <div className="text-end shrink-0">
-                        <p className="font-bold text-[#5EEAD4] tabular-nums">
-                          {p.expectedAmountEgp.toLocaleString()} {isAr ? 'ج.م' : 'EGP'}
-                        </p>
-                        <p className="text-[11px] text-[#94A3B8]">{p.status}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
-          </div>
-        )}
 
-        {activeTab === 'ai' && (
-          <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-1 border-b border-[rgba(255,255,255,0.08)]">
-              <h3 className="text-sm font-bold text-[#F8FAFC]">
-                {isAr ? 'استهلاك ومحاولات AI Menu Importer' : 'AI Menu Importer Jobs'}
-              </h3>
-              <div className="flex flex-wrap gap-2">
+            {/* AI Menu Importer Jobs */}
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-1 border-b border-[rgba(255,255,255,0.08)]">
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'استهلاك ومحاولات AI Menu Importer' : 'AI Menu Importer Jobs'}
+                </h2>
                 {can('manage_ai') && (
-                  <>
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={async () => {
@@ -375,101 +384,130 @@ const BusinessesPage = () => {
                       <Upload className="h-3.5 w-3.5" />
                       <span>{isAr ? 'رفع منيو بالنيابة' : 'White-Glove Import'}</span>
                     </button>
-                  </>
+                  </div>
                 )}
               </div>
-            </div>
-            {detail.aiJobs.length === 0 ? (
-              <p className="text-xs text-[#94A3B8] py-8 text-center">
-                {isAr ? 'لا توجد مهام AI لهذا المطعم' : 'No AI import jobs for this tenant'}
-              </p>
-            ) : (
-              <div className="divide-y divide-[rgba(255,255,255,0.06)]">
-                {detail.aiJobs.map((job) => (
-                  <div key={job.id} className="py-2.5 text-xs flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-[#F8FAFC] flex items-center gap-1.5">
-                        <Sparkles className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
-                        <LtrNumber variant="mono">{job.id}</LtrNumber> · {job.status}
-                      </p>
-                      <p className="text-[11px] text-[#94A3B8] mt-0.5 tabular-nums">
-                        {job.sourceImagesCount} images · {job.extractedItemsCount} items
-                      </p>
-                    </div>
-                    <div className="text-end shrink-0 tabular-nums">
-                      <span className="font-mono text-[#F8FAFC] block">
-                        {job.tokensUsed.toLocaleString()} tok
-                      </span>
-                      <span className="font-mono text-[#5EEAD4]">{job.estimatedCostEgp} EGP</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {activeTab === 'usage' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5">
-              <div className="pb-2.5 mb-1 border-b border-[rgba(255,255,255,0.08)]">
-                <h3 className="text-sm font-bold text-[#F8FAFC]">
-                  {isAr ? 'إحصائيات المنيو' : 'Menu Engagement'}
-                </h3>
-              </div>
-              <div className="divide-y divide-[rgba(255,255,255,0.06)] text-xs">
-                <div className="py-2.5 flex items-center justify-between">
-                  <span className="text-[#94A3B8]">{isAr ? 'إجمالي مسحات QR' : 'Total QR Scans'}</span>
-                  <span className="font-bold text-[#F8FAFC] tabular-nums">
-                    {detail.menuScansTotal.toLocaleString()}
-                  </span>
-                </div>
-                <div className="py-2.5 flex items-center justify-between">
-                  <span className="text-[#94A3B8]">{isAr ? 'طلبات واتساب' : 'WhatsApp Orders'}</span>
-                  <span className="font-bold text-[#5EEAD4] tabular-nums">
-                    {detail.whatsappOrdersTotal.toLocaleString()}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5">
-              <div className="pb-2.5 mb-1 border-b border-[rgba(255,255,255,0.08)]">
-                <h3 className="text-sm font-bold text-[#F8FAFC]">
-                  {isAr
-                    ? `شكاوى 1–3★ (${detail.lowRatingComplaintsCount})`
-                    : `Low-Rating Feedback (${detail.lowRatingComplaintsCount})`}
-                </h3>
-              </div>
-              {detail.recentComplaints.length === 0 ? (
-                <p className="text-xs text-[#94A3B8] py-6 text-center">
-                  {isAr ? 'لا توجد شكاوى مسجلة' : 'No complaints'}
+              {detail.aiJobs.length === 0 ? (
+                <p className="text-xs text-[#94A3B8] py-5 text-center">
+                  {isAr ? 'لا توجد مهام AI لهذا المطعم' : 'No AI import jobs for this tenant'}
                 </p>
               ) : (
                 <div className="divide-y divide-[rgba(255,255,255,0.06)]">
-                  {detail.recentComplaints.map((c) => (
-                    <div key={c.id} className="py-2.5 text-xs text-[#CBD5E1]">
-                      <span className="font-bold text-[#FBBF24] tabular-nums">{c.rating}★</span> —{' '}
-                      {c.comment}
+                  {detail.aiJobs.map((job) => (
+                    <div key={job.id} className="py-2.5 text-xs flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[#F8FAFC] flex items-center gap-1.5">
+                          <Sparkles className="h-3.5 w-3.5 text-[#38BDF8] shrink-0" />
+                          <LtrNumber variant="mono">{job.id}</LtrNumber> · {job.status}
+                        </p>
+                        <p className="text-[11px] text-[#94A3B8] mt-0.5 tabular-nums">
+                          {job.sourceImagesCount} images · {job.extractedItemsCount} items
+                        </p>
+                      </div>
+                      <div className="text-end shrink-0 tabular-nums">
+                        <span className="font-mono text-[#F8FAFC] block">
+                          {job.tokensUsed.toLocaleString()} tok
+                        </span>
+                        <span className="font-mono text-[#5EEAD4]">{job.estimatedCostEgp} EGP</span>
+                      </div>
                     </div>
                   ))}
                 </div>
               )}
             </div>
           </div>
-        )}
 
-        {activeTab === 'actions' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Right 5 cols: Account Info, Feedback & Moderation Actions */}
+          <div className="xl:col-span-5 space-y-4">
+            {/* Account Metadata */}
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5">
+              <div className="pb-2.5 mb-1 border-b border-[rgba(255,255,255,0.08)]">
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr ? 'بيانات الحساب والجدول الزمني' : 'Account Details & Timeline'}
+                </h2>
+              </div>
+              <div className="divide-y divide-[rgba(255,255,255,0.06)] text-xs tabular-nums">
+                <div className="py-2.5 flex items-center justify-between">
+                  <span className="text-[#94A3B8]">{isAr ? 'معرّف المطعم' : 'Tenant ID'}</span>
+                  <LtrNumber variant="mono" className="text-[#CBD5E1]">{detail.tenantId}</LtrNumber>
+                </div>
+                <div className="py-2.5 flex items-center justify-between">
+                  <span className="text-[#94A3B8]">{isAr ? 'تاريخ التسجيل' : 'Created At'}</span>
+                  <LtrNumber variant="mono" className="text-[#F8FAFC]">
+                    {new Date(detail.createdAt).toLocaleDateString()}
+                  </LtrNumber>
+                </div>
+                <div className="py-2.5 flex items-center justify-between">
+                  <span className="text-[#94A3B8]">{isAr ? 'آخر نشاط' : 'Last Active'}</span>
+                  <LtrNumber variant="mono" className="text-[#F8FAFC]">
+                    {new Date(detail.lastActiveAt).toLocaleString()}
+                  </LtrNumber>
+                </div>
+                {(detail.trialEndsAt || detail.subscriptionEndsAt) && (
+                  <div className="py-2.5 flex items-center justify-between">
+                    <span className="text-[#94A3B8]">
+                      {detail.trialEndsAt
+                        ? isAr
+                          ? 'نهاية التجربة'
+                          : 'Trial Ends'
+                        : isAr
+                          ? 'نهاية الاشتراك'
+                          : 'Period Ends'}
+                    </span>
+                    <LtrNumber variant="mono" className="text-[#FBBF24] font-semibold">
+                      {new Date(detail.trialEndsAt ?? detail.subscriptionEndsAt ?? '').toLocaleDateString()}
+                    </LtrNumber>
+                  </div>
+                )}
+                {detail.suspendedReason && (
+                  <div className="py-2.5 flex items-center justify-between gap-2">
+                    <span className="text-[#FDA4AF]">{isAr ? 'سبب الإيقاف' : 'Suspend Reason'}</span>
+                    <span className="text-[#FDA4AF] text-end">{detail.suspendedReason}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Low-Rating Feedback */}
+            <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5">
+              <div className="pb-2.5 mb-1 border-b border-[rgba(255,255,255,0.08)]">
+                <h2 className="text-sm font-bold text-[#F8FAFC]">
+                  {isAr
+                    ? `شكاوى وتقييمات 1–3★ (${detail.lowRatingComplaintsCount})`
+                    : `Low-Rating Feedback (${detail.lowRatingComplaintsCount})`}
+                </h2>
+              </div>
+              {detail.recentComplaints.length === 0 ? (
+                <p className="text-xs text-[#94A3B8] py-5 text-center">
+                  {isAr ? 'لا توجد شكاوى مسجلة' : 'No complaints recorded'}
+                </p>
+              ) : (
+                <div className="divide-y divide-[rgba(255,255,255,0.06)]">
+                  {detail.recentComplaints.map((c) => (
+                    <div key={c.id} className="py-2.5 text-xs space-y-1">
+                      <div className="flex items-center justify-between text-[#94A3B8]">
+                        <span className="font-bold text-[#FBBF24] tabular-nums">{c.rating}★</span>
+                        <LtrNumber variant="mono" className="text-[11px]">
+                          {new Date(c.createdAt).toLocaleDateString()}
+                        </LtrNumber>
+                      </div>
+                      <p className="text-[#CBD5E1]">{c.comment}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Support Impersonation & Suspension */}
             {can('impersonate_readonly') && (
               <div className="rounded-xl border border-[rgba(255,255,255,0.09)] bg-[#070D1D]/90 p-4 sm:p-5 space-y-3">
                 <div className="pb-2.5 border-b border-[rgba(255,255,255,0.08)] flex items-center gap-2">
                   <Eye className="h-4 w-4 text-[#38BDF8]" />
-                  <h3 className="text-sm font-bold text-[#F8FAFC]">
+                  <h2 className="text-sm font-bold text-[#F8FAFC]">
                     {isAr
                       ? 'دخول قراءة فقط للدعم (View-as-Tenant)'
                       : 'Read-Only Support Impersonation'}
-                  </h3>
+                  </h2>
                 </div>
                 <p className="text-xs text-[#94A3B8]">
                   {isAr
@@ -504,7 +542,7 @@ const BusinessesPage = () => {
               <div className="rounded-xl border border-[#F43F5E]/30 bg-[#070D1D]/90 p-4 sm:p-5 space-y-3">
                 <div className="pb-2.5 border-b border-[rgba(255,255,255,0.08)] flex items-center gap-2">
                   <Ban className="h-4 w-4 text-[#F43F5E]" />
-                  <h3 className="text-sm font-bold text-[#FDA4AF]">
+                  <h2 className="text-sm font-bold text-[#FDA4AF]">
                     {detail.status === 'suspended'
                       ? isAr
                         ? 'إعادة تفعيل المطعم'
@@ -512,7 +550,7 @@ const BusinessesPage = () => {
                       : isAr
                         ? 'إيقاف مؤقت للمطعم (Suspend)'
                         : 'Suspend Tenant'}
-                  </h3>
+                  </h2>
                 </div>
                 <input
                   type="text"
@@ -563,7 +601,7 @@ const BusinessesPage = () => {
               </div>
             )}
           </div>
-        )}
+        </div>
       </div>
     );
   }
